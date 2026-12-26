@@ -1278,38 +1278,106 @@
     return (baseSlopeY(x + dx) - baseSlopeY(x - dx)) / (dx * 2);
   }
 
+  // Safe clearance math so NO obstacle ever spawns in a ramp landing zone
+  // and every obstacle has clean approach snow to jump over cleanly!
+  function getSafeClearances(trail) {
+    return {
+      afterRampLanding: Math.max(920, Math.round(trail.tuckMax * 1.52)),
+      beforeRampTakeoff: 260,
+      afterObstacleBeforeRamp: Math.max(460, Math.round(trail.maxSpeed * 0.85)),
+      betweenObstacles: Math.max(760, Math.round(trail.maxSpeed * 1.15 + 180)),
+      betweenRamps: Math.max(620, Math.round(trail.maxSpeed * 1.05)),
+    };
+  }
+
+  function canPlaceObstacleAt(obsX, trail) {
+    const c = getSafeClearances(trail);
+    for (let i = 0; i < ramps.length; i++) {
+      const r = ramps[i];
+      if (obsX >= r.xStart - c.beforeRampTakeoff && obsX <= r.xEnd + c.afterRampLanding) {
+        return false;
+      }
+    }
+    for (let i = 0; i < obstacles.length; i++) {
+      if (Math.abs(obsX - obstacles[i].x) < c.betweenObstacles) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function canPlaceRampAt(rampStart, trail) {
+    const c = getSafeClearances(trail);
+    for (let i = 0; i < obstacles.length; i++) {
+      const o = obstacles[i];
+      if (rampStart >= o.x - c.beforeRampTakeoff && rampStart <= o.x + c.afterObstacleBeforeRamp) {
+        return false;
+      }
+    }
+    for (let i = 0; i < ramps.length; i++) {
+      const r = ramps[i];
+      if (rampStart <= r.xEnd + c.betweenRamps) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function spawnObstacleWithArc(obsX, trail, coinVal, coinPts, radius = 22, bigArc = true) {
+    if (!canPlaceObstacleAt(obsX, trail)) return false;
+    obstacles.push({
+      x: obsX,
+      type: Math.random() < 0.55 ? "rock" : "stump",
+      radius,
+      cleared: false,
+      hit: false,
+    });
+
+    if (bigArc) {
+      for (let i = 0; i < 5; i++) {
+        const u = i / 4;
+        const cx = obsX - 110 + u * 220;
+        const cy = baseSlopeY(cx) - 42 - Math.sin(u * Math.PI) * 98;
+        const isStar = i === 2;
+        coins.push({
+          x: cx,
+          y: cy,
+          value: coinVal(isStar),
+          points: coinPts(isStar),
+          isStar,
+          collected: false,
+          phase: i * 0.4,
+        });
+      }
+    } else {
+      for (let j = -1; j <= 1; j++) {
+        const cx = obsX + j * 56;
+        const cy = baseSlopeY(cx) - (j === 0 ? 118 : 74);
+        coins.push({
+          x: cx,
+          y: cy,
+          value: coinVal(j === 0),
+          points: coinPts(j === 0),
+          isStar: j === 0,
+          collected: false,
+          phase: j * 0.6,
+        });
+      }
+    }
+    return true;
+  }
+
   // Procedural chunk spawner for ramps, coin arcs, obstacles, pine trees, and distance signs
   function spawnWorldAhead(targetX) {
     const trail = getSelectedTrail();
+    const clearances = getSafeClearances(trail);
     const coinVal = (isStar) => Math.max(1, Math.round((isStar ? 5 : 1) * trail.coinMult));
     const coinPts = (isStar) => Math.round((isStar ? 100 : 25) * trail.scoreMult);
 
     while (generatedUntilX < targetX) {
       segmentIndex++;
       const segStart = generatedUntilX;
-      const difficulty = clamp(segStart / 30000, 0, 1);
-      const segLen = trail.segMin + Math.random() * trail.segVar;
-
-      // Background & foreground pine trees along the slope
-      const treeCount = 4 + Math.floor(Math.random() * 4);
-      for (let i = 0; i < treeCount; i++) {
-        const tx = segStart + Math.random() * segLen;
-        trees.push({
-          x: tx,
-          scale: 0.72 + Math.random() * 0.68,
-          layer: Math.random() < 0.72 ? "back" : "front",
-          tint: Math.random(),
-        });
-      }
-
-      // Distance milestone signs every 250m (1m = 12px)
-      while (nextMilestoneM * 12 < segStart + segLen) {
-        signs.push({
-          x: nextMilestoneM * 12,
-          label: `${nextMilestoneM}m`,
-        });
-        nextMilestoneM += 250;
-      }
+      let segLen = trail.segMin + Math.random() * trail.segVar;
 
       // Choose feature type based on trail difficulty
       let feature;
@@ -1332,97 +1400,90 @@
       if (feature === "ramp_big") {
         const rampWidth = 170 + Math.random() * 52;
         const rampHeight = (60 + Math.random() * 26) * trail.rampHeightScale;
-        const rampStart = segStart + 100 + Math.random() * 90;
-        const rampEnd = rampStart + rampWidth;
-        const rampId = segmentIndex * 10 + 1;
+        let rampStart = segStart + 100 + Math.random() * 90;
+        if (!canPlaceRampAt(rampStart, trail)) {
+          feature = "coins_slope";
+        } else {
+          const rampEnd = rampStart + rampWidth;
+          const rampId = segmentIndex * 10 + 1;
 
-        ramps.push({
-          id: rampId,
-          xStart: rampStart,
-          xEnd: rampEnd,
-          height: rampHeight,
-          boost: 1.06 + Math.random() * 0.14,
-        });
-
-        // Parabolic arc of coins tuned to natural ramp launch & big-air trajectory
-        const arcCount = 7;
-        const arcSpan = 440 + rampHeight * 1.4;
-        for (let i = 0; i < arcCount; i++) {
-          const u = i / (arcCount - 1);
-          const cx = rampEnd + 48 + u * arcSpan;
-          const groundAtC = baseSlopeY(cx);
-          const isStar = i === Math.floor(arcCount / 2);
-          const archLift =
-            Math.sin(u * Math.PI) * (150 + rampHeight * 0.92) +
-            44 +
-            (isStar ? 24 : 0);
-          const cy = groundAtC - archLift;
-          coins.push({
-            x: cx,
-            y: cy,
-            value: coinVal(isStar),
-            points: coinPts(isStar),
-            isStar,
-            collected: false,
-            phase: i * 0.45,
+          ramps.push({
+            id: rampId,
+            xStart: rampStart,
+            xEnd: rampEnd,
+            height: rampHeight,
+            boost: 1.06 + Math.random() * 0.14,
           });
+
+          // Parabolic arc of coins tuned to natural ramp launch & big-air trajectory
+          const arcCount = 7;
+          const arcSpan = 440 + rampHeight * 1.4;
+          for (let i = 0; i < arcCount; i++) {
+            const u = i / (arcCount - 1);
+            const cx = rampEnd + 48 + u * arcSpan;
+            const groundAtC = baseSlopeY(cx);
+            const isStar = i === Math.floor(arcCount / 2);
+            const archLift =
+              Math.sin(u * Math.PI) * (150 + rampHeight * 0.92) +
+              44 +
+              (isStar ? 24 : 0);
+            const cy = groundAtC - archLift;
+            coins.push({
+              x: cx,
+              y: cy,
+              value: coinVal(isStar),
+              points: coinPts(isStar),
+              isStar,
+              collected: false,
+              phase: i * 0.45,
+            });
+          }
+
+          // Guarantee segment extends well into the clean landing zone
+          segLen = Math.max(segLen, rampEnd - segStart + Math.min(clearances.afterRampLanding * 0.7, 760));
         }
       } else if (feature === "ramp_double") {
-        // Quick roller kicker + coin ribbon
         const rampStart = segStart + 115;
-        const rampEnd = rampStart + 150;
-        const rampHeight = 52 * trail.rampHeightScale;
-        ramps.push({
-          id: segmentIndex * 10 + 2,
-          xStart: rampStart,
-          xEnd: rampEnd,
-          height: rampHeight,
-          boost: 1.0,
-        });
-
-        const arcCount = 6;
-        for (let i = 0; i < arcCount; i++) {
-          const u = i / (arcCount - 1);
-          const cx = rampEnd + 46 + u * 370;
-          const cy = baseSlopeY(cx) - 44 - Math.sin(u * Math.PI) * 142;
-          coins.push({
-            x: cx,
-            y: cy,
-            value: coinVal(false),
-            points: coinPts(false),
-            isStar: false,
-            collected: false,
-            phase: i * 0.5,
+        if (!canPlaceRampAt(rampStart, trail)) {
+          feature = "coins_slope";
+        } else {
+          const rampEnd = rampStart + 150;
+          const rampHeight = 52 * trail.rampHeightScale;
+          ramps.push({
+            id: segmentIndex * 10 + 2,
+            xStart: rampStart,
+            xEnd: rampEnd,
+            height: rampHeight,
+            boost: 1.0,
           });
-        }
 
-        // Optional hazard well after landing (scaled by trail difficulty)
-        if (Math.random() < trail.obstacleChance + difficulty * 0.18) {
-          const obsX = rampEnd + 470;
-          if (obsX < segStart + segLen - 70) {
-            obstacles.push({
-              x: obsX,
-              type: Math.random() < 0.55 ? "rock" : "stump",
-              radius: 21,
-              cleared: false,
-              hit: false,
+          const arcCount = 6;
+          for (let i = 0; i < arcCount; i++) {
+            const u = i / (arcCount - 1);
+            const cx = rampEnd + 46 + u * 370;
+            const cy = baseSlopeY(cx) - 44 - Math.sin(u * Math.PI) * 142;
+            coins.push({
+              x: cx,
+              y: cy,
+              value: coinVal(false),
+              points: coinPts(false),
+              isStar: false,
+              collected: false,
+              phase: i * 0.5,
             });
-            for (let j = -1; j <= 1; j++) {
-              const cx = obsX + j * 54;
-              const cy = baseSlopeY(cx) - (j === 0 ? 115 : 74);
-              coins.push({
-                x: cx,
-                y: cy,
-                value: coinVal(false),
-                points: coinPts(false),
-                isStar: false,
-                collected: false,
-                phase: j * 0.6,
-              });
+          }
+
+          // Optional hazard strictly AFTER the full safe landing + recovery zone!
+          if (Math.random() < trail.obstacleChance * 0.85) {
+            const obsX = rampEnd + clearances.afterRampLanding + 80;
+            if (spawnObstacleWithArc(obsX, trail, coinVal, coinPts, 21, false)) {
+              segLen = Math.max(segLen, obsX - segStart + 260);
             }
           }
         }
-      } else if (feature === "coins_slope") {
+      }
+
+      if (feature === "coins_slope") {
         // Fast downhill ribbon of coins hugging the snow
         const count = 8 + Math.floor(Math.random() * 4);
         const startX = segStart + 90;
@@ -1441,68 +1502,55 @@
           });
         }
 
-        // On harder black-diamond runs, place a sneaky boulder at the tail of fast coin lines
+        // Trailing boulder on black-diamond runs — only if strictly outside all ramp landings!
         if (trail.obstacleChance >= 0.45 && Math.random() < trail.obstacleChance * 0.65) {
-          const obsX = startX + count * spacing + 110;
-          if (obsX < segStart + segLen - 70) {
-            obstacles.push({
-              x: obsX,
-              type: Math.random() < 0.6 ? "rock" : "stump",
-              radius: 22,
-              cleared: false,
-              hit: false,
-            });
+          const obsX = startX + count * spacing + 140;
+          if (spawnObstacleWithArc(obsX, trail, coinVal, coinPts, 22, false)) {
+            segLen = Math.max(segLen, obsX - segStart + 240);
           }
         }
       } else if (feature === "obstacle_jump") {
-        // Obstacle section (single on easier runs, double gauntlet on Black / Double / Triple Black!)
-        const obsX = segStart + 210 + Math.random() * 90;
-        obstacles.push({
-          x: obsX,
-          type: Math.random() < 0.55 ? "rock" : "stump",
-          radius: 22,
-          cleared: false,
-          hit: false,
-        });
+        // Push obstacle safely past any prior ramp landing zone & prior obstacle jump arc
+        const lastRampEnd = ramps.length > 0 ? ramps[ramps.length - 1].xEnd : -Infinity;
+        const lastObsX = obstacles.length > 0 ? obstacles[obstacles.length - 1].x : -Infinity;
+        const obsX = Math.max(
+          segStart + 210 + Math.random() * 90,
+          lastRampEnd + clearances.afterRampLanding + 40,
+          lastObsX + clearances.betweenObstacles + 20
+        );
 
-        for (let i = 0; i < 5; i++) {
-          const u = i / 4;
-          const cx = obsX - 110 + u * 220;
-          const cy = baseSlopeY(cx) - 42 - Math.sin(u * Math.PI) * 95;
-          const isStar = i === 2;
-          coins.push({
-            x: cx,
-            y: cy,
-            value: coinVal(isStar),
-            points: coinPts(isStar),
-            isStar,
-            collected: false,
-            phase: i * 0.4,
-          });
-        }
+        if (spawnObstacleWithArc(obsX, trail, coinVal, coinPts, 22, true)) {
+          segLen = Math.max(segLen, obsX - segStart + 280);
 
-        // Paired second hazard on steep/extreme trails
-        if (Math.random() < trail.doubleHazardChance) {
-          const obs2X = obsX + 340 + Math.random() * 75;
-          if (obs2X < segStart + segLen - 60) {
-            obstacles.push({
-              x: obs2X,
-              type: Math.random() < 0.5 ? "rock" : "stump",
-              radius: 23,
-              cleared: false,
-              hit: false,
-            });
-            coins.push({
-              x: obs2X,
-              y: baseSlopeY(obs2X) - 125,
-              value: coinVal(true),
-              points: coinPts(true),
-              isStar: true,
-              collected: false,
-              phase: 1.2,
-            });
+          // Optional second obstacle with full guaranteed jump + landing + reaction runway between them!
+          if (Math.random() < trail.doubleHazardChance) {
+            const obs2X = obsX + clearances.betweenObstacles + 60 + Math.random() * 90;
+            if (spawnObstacleWithArc(obs2X, trail, coinVal, coinPts, 22, false)) {
+              segLen = Math.max(segLen, obs2X - segStart + 280);
+            }
           }
         }
+      }
+
+      // Background & foreground pine trees along the full finalized segment
+      const treeCount = 4 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < treeCount; i++) {
+        const tx = segStart + Math.random() * segLen;
+        trees.push({
+          x: tx,
+          scale: 0.72 + Math.random() * 0.68,
+          layer: Math.random() < 0.72 ? "back" : "front",
+          tint: Math.random(),
+        });
+      }
+
+      // Distance milestone signs every 250m (1m = 12px)
+      while (nextMilestoneM * 12 < segStart + segLen) {
+        signs.push({
+          x: nextMilestoneM * 12,
+          label: `${nextMilestoneM}m`,
+        });
+        nextMilestoneM += 250;
       }
 
       generatedUntilX = segStart + segLen;
