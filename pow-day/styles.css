@@ -504,11 +504,13 @@ kbd {
   margin: 0 auto 12px;
 }
 
-/* Rider Style Toggle (Ski vs Snowboard) */
+/* Rider Style Toggle (Skis, Snowboard, Yeti, Blake, Tube) */
 .ride-style-bar {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
   padding: 5px;
   margin-bottom: 12px;
   border-radius: 999px;
@@ -520,15 +522,15 @@ kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 7px 16px;
+  gap: 5px;
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1.5px solid transparent;
   background: transparent;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   cursor: pointer;
   transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -554,12 +556,13 @@ kbd {
   margin-bottom: 0;
   width: 100%;
   justify-content: center;
+  gap: 4px;
 }
 
 .shop-ride-toggle .ride-style-btn {
   flex: 1;
-  padding: 6px 10px;
-  font-size: 12px;
+  padding: 6px 4px;
+  font-size: 15px;
 }
 
 .shop-tab.tab-dimmed {

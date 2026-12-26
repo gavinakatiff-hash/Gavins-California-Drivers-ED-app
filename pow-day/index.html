@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Pow Day — Side-Scroller Ski Tricks</title>
-  <link rel="stylesheet" href="/pow-day/styles.css?v=rave30" />
+  <link rel="stylesheet" href="/pow-day/styles.css?v=rave31" />
 </head>
 <body>
   <div id="game-shell">
@@ -151,14 +151,26 @@
 
         <!-- Rider Style & Username Row -->
         <div class="rider-setup-row">
-          <div class="ride-style-bar" role="radiogroup" aria-label="Choose Ski or Snowboard">
+          <div class="ride-style-bar" role="radiogroup" aria-label="Choose what to ride">
             <button class="ride-style-btn active" data-ride-style="ski" type="button" role="radio" aria-checked="true">
               <span class="ride-icon">⛷️</span>
               <span>Skis</span>
             </button>
             <button class="ride-style-btn" data-ride-style="snowboard" type="button" role="radio" aria-checked="false">
               <span class="ride-icon">🏂</span>
-              <span>Snowboard</span>
+              <span>Board</span>
+            </button>
+            <button class="ride-style-btn" data-ride-style="yeti" type="button" role="radio" aria-checked="false" title="Ride the Abominable Snowman!">
+              <span class="ride-icon">🐾</span>
+              <span>Yeti</span>
+            </button>
+            <button class="ride-style-btn" data-ride-style="blake" type="button" role="radio" aria-checked="false" title="Ride your brother Blake!">
+              <span class="ride-icon">🧑</span>
+              <span>Blake</span>
+            </button>
+            <button class="ride-style-btn" data-ride-style="tube" type="button" role="radio" aria-checked="false" title="Ride a Turbo Snow Tube!">
+              <span class="ride-icon">🛷</span>
+              <span>Tube</span>
             </button>
           </div>
           <button class="rider-name-chip" data-edit-username type="button" title="Change Rider Username">
@@ -401,14 +413,21 @@
               <canvas id="shop-preview-canvas" width="240" height="240" aria-label="Equipped gear preview"></canvas>
               <div id="shop-preview-badge" class="shop-preview-badge hidden">PREVIEWING</div>
             </div>
-            <div class="ride-style-bar shop-ride-toggle" role="radiogroup" aria-label="Switch Ski or Snowboard preview">
-              <button class="ride-style-btn active" data-ride-style="ski" type="button" role="radio" aria-checked="true">
+            <div class="ride-style-bar shop-ride-toggle" role="radiogroup" aria-label="Switch ride preview">
+              <button class="ride-style-btn active" data-ride-style="ski" type="button" role="radio" aria-checked="true" title="Skis">
                 <span class="ride-icon">⛷️</span>
-                <span>Skis</span>
               </button>
-              <button class="ride-style-btn" data-ride-style="snowboard" type="button" role="radio" aria-checked="false">
+              <button class="ride-style-btn" data-ride-style="snowboard" type="button" role="radio" aria-checked="false" title="Snowboard">
                 <span class="ride-icon">🏂</span>
-                <span>Board</span>
+              </button>
+              <button class="ride-style-btn" data-ride-style="yeti" type="button" role="radio" aria-checked="false" title="Abominable Snowman">
+                <span class="ride-icon">🐾</span>
+              </button>
+              <button class="ride-style-btn" data-ride-style="blake" type="button" role="radio" aria-checked="false" title="Brother Blake">
+                <span class="ride-icon">🧑</span>
+              </button>
+              <button class="ride-style-btn" data-ride-style="tube" type="button" role="radio" aria-checked="false" title="Snow Tube">
+                <span class="ride-icon">🛷</span>
               </button>
             </div>
             <div class="equipped-summary" id="shop-equipped-summary">
@@ -522,6 +541,6 @@
   </div>
 
   <script src="/pow-day/audio.js?v=rave26"></script>
-  <script src="/pow-day/game.js?v=rave30"></script>
+  <script src="/pow-day/game.js?v=rave31"></script>
 </body>
 </html>

@@ -301,7 +301,7 @@
         username,
         distance: Math.max(0, distance),
         score: Math.max(0, sc),
-        rideStyle: item.rideStyle === "snowboard" ? "snowboard" : "ski",
+        rideStyle: RIDE_STYLES[item.rideStyle] ? item.rideStyle : "ski",
         updatedAt: Number(item.updatedAt) || Date.now(),
       };
       const isBetter = !prev
@@ -405,7 +405,7 @@
         const riderEl = document.createElement("span");
         riderEl.className = "lb-rider";
         const iconSpan = document.createElement("span");
-        iconSpan.textContent = entry.rideStyle === "snowboard" ? "🏂" : "⛷️";
+        iconSpan.textContent = getRideMeta(entry.rideStyle).icon;
         const nameSpan = document.createElement("span");
         nameSpan.className = "lb-rider-name";
         nameSpan.textContent = entry.username;
@@ -588,10 +588,72 @@
     }
   }
 
+  const RIDE_STYLES = {
+    ski: {
+      id: "ski",
+      icon: "⛷️",
+      tab: "⛷️ Skis (10)",
+      eqLabel: "Skis:",
+      playAgain: "SKI AGAIN",
+      trailWidth: 3.5,
+      previewTrail: 4.5,
+      previewScale: 2.35,
+      usesPoles: true,
+    },
+    snowboard: {
+      id: "snowboard",
+      icon: "🏂",
+      tab: "🏂 Boards (10)",
+      eqLabel: "Board:",
+      playAgain: "SHRED AGAIN",
+      trailWidth: 5.6,
+      previewTrail: 6.8,
+      previewScale: 2.35,
+      usesPoles: false,
+    },
+    yeti: {
+      id: "yeti",
+      icon: "🐾",
+      tab: "🐾 Yeti Style (10)",
+      eqLabel: "Yeti Style:",
+      playAgain: "RIDE YETI AGAIN",
+      trailWidth: 7.5,
+      previewTrail: 8.5,
+      previewScale: 1.92,
+      usesPoles: false,
+    },
+    blake: {
+      id: "blake",
+      icon: "🧑",
+      tab: "🧑 Blake Hoodie (10)",
+      eqLabel: "Blake Style:",
+      playAgain: "RIDE BLAKE AGAIN",
+      trailWidth: 6.0,
+      previewTrail: 7.0,
+      previewScale: 2.15,
+      usesPoles: false,
+    },
+    tube: {
+      id: "tube",
+      icon: "🛷",
+      tab: "🛷 Tubes (10)",
+      eqLabel: "Tube:",
+      playAgain: "TUBE AGAIN",
+      trailWidth: 7.2,
+      previewTrail: 8.2,
+      previewScale: 2.2,
+      usesPoles: false,
+    },
+  };
+
+  function getRideMeta(style) {
+    return RIDE_STYLES[style] || RIDE_STYLES.ski;
+  }
+
   function loadRideStyle() {
     try {
       const saved = localStorage.getItem(RIDE_STYLE_STORAGE_KEY);
-      return saved === "snowboard" ? "snowboard" : "ski";
+      return RIDE_STYLES[saved] ? saved : "ski";
     } catch {
       return "ski";
     }
@@ -607,35 +669,32 @@
 
   let rideStyle = loadRideStyle();
 
-  function isSnowboardMode() {
-    return rideStyle === "snowboard";
-  }
-
   function updateRideStyleUI() {
-    const isBoard = isSnowboardMode();
+    const meta = getRideMeta(rideStyle);
+    const hidePoles = !meta.usesPoles;
     rideStyleButtons.forEach((btn) => {
       const active = btn.dataset.rideStyle === rideStyle;
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-checked", String(active));
     });
     if (shopTabSkisEl) {
-      shopTabSkisEl.textContent = isBoard ? "🏂 Boards (10)" : "⛷️ Skis (10)";
+      shopTabSkisEl.textContent = meta.tab;
     }
     if (shopTabPolesEl) {
-      shopTabPolesEl.textContent = isBoard ? "🥢 Poles (Ski)" : "🥢 Poles (10)";
-      shopTabPolesEl.classList.toggle("tab-dimmed", isBoard);
+      shopTabPolesEl.textContent = hidePoles ? "🥢 Poles (Ski)" : "🥢 Poles (10)";
+      shopTabPolesEl.classList.toggle("tab-dimmed", hidePoles);
     }
     if (eqSkiLabelEl) {
-      eqSkiLabelEl.textContent = isBoard ? "Board:" : "Skis:";
+      eqSkiLabelEl.textContent = meta.eqLabel;
     }
     if (eqPoleRowEl) {
-      eqPoleRowEl.style.display = isBoard ? "none" : "";
+      eqPoleRowEl.style.display = hidePoles ? "none" : "";
     }
     if (playAgainLabelEl) {
-      playAgainLabelEl.textContent = isBoard ? "SHRED AGAIN" : "SKI AGAIN";
+      playAgainLabelEl.textContent = meta.playAgain;
     }
     if (shopOpen) {
-      if (isBoard && activeShopTab === "poles") {
+      if (hidePoles && activeShopTab === "poles") {
         activeShopTab = "skis";
       }
       renderShopItems();
@@ -643,7 +702,7 @@
   }
 
   function setRideStyle(style, playFeedback = true) {
-    const next = style === "snowboard" ? "snowboard" : "ski";
+    const next = RIDE_STYLES[style] ? style : "ski";
     if (next === rideStyle) return;
     rideStyle = next;
     saveRideStyle(rideStyle);
@@ -3470,7 +3529,7 @@
           ctx.strokeStyle = ski.trail;
           ctx.globalAlpha = clamp(p2.life, 0, 1);
         }
-        ctx.lineWidth = isSnowboardMode() ? 5.6 : 3.5;
+        ctx.lineWidth = getRideMeta(rideStyle).trailWidth;
         ctx.beginPath();
         ctx.moveTo(p1.x, p1.y);
         ctx.lineTo(p2.x, p2.y);
@@ -4254,9 +4313,672 @@
     targetCtx.fill();
   }
 
+  // Shared helper for equipped board/ride theme colors
+  function getGearAccentColors(gear) {
+    const { ski } = gear;
+    const auroraHue = 155 + Math.sin(elapsedTime * 2.4) * 65;
+    const primary = ski.rainbow
+      ? `hsl(${(elapsedTime * 190) % 360}, 92%, 56%)`
+      : ski.aurora
+        ? `hsl(${auroraHue}, 88%, 58%)`
+        : ski.primary;
+    const secondary = ski.rainbow
+      ? `hsl(${(elapsedTime * 190 + 75) % 360}, 96%, 68%)`
+      : ski.aurora
+        ? `hsl(${auroraHue + 55}, 92%, 68%)`
+        : ski.secondary;
+    return { primary, secondary, glowing: Boolean(ski.rainbow || ski.aurora) };
+  }
+
+  function drawTrickAura(targetCtx, trickColor, isCork, cy = -24, r = 34) {
+    if (!trickColor) return;
+    targetCtx.save();
+    targetCtx.strokeStyle = trickColor;
+    targetCtx.globalAlpha = 0.52;
+    targetCtx.lineWidth = 2.8;
+    targetCtx.beginPath();
+    targetCtx.arc(0, cy, r, 0, Math.PI * 2);
+    targetCtx.stroke();
+    if (isCork) {
+      targetCtx.globalAlpha = 0.42;
+      targetCtx.lineWidth = 2.2;
+      targetCtx.beginPath();
+      targetCtx.ellipse(0, cy, r + 7, r * 0.52, elapsedTime * 8, 0, Math.PI * 2);
+      targetCtx.stroke();
+    }
+    targetCtx.restore();
+  }
+
+  // Ride 3: ABOMINABLE SNOWMAN (Yeti!) — Huge shaggy snow beast carrying YOU on his shoulders!
+  function drawYetiRig(targetCtx, gear, pose) {
+    const { outfit } = gear;
+    const { primary, secondary, glowing } = getGearAccentColors(gear);
+    const {
+      isTuck,
+      grabAmt = 0,
+      japanAmt = 0,
+      eagleAmt = 0,
+      grabTweak = 0,
+      isGrabLocked = false,
+      isCork = false,
+      trickColor = null,
+    } = pose;
+
+    drawTrickAura(targetCtx, trickColor, isCork, -30, 42);
+
+    const stride = Math.sin(elapsedTime * 10.5) * (1 - Math.max(grabAmt, japanAmt, eagleAmt));
+    const yetiLean = (-0.28 - grabTweak * 0.08) * grabAmt + (0.34 + grabTweak * 0.08) * japanAmt;
+
+    targetCtx.save();
+    targetCtx.rotate(yetiLean);
+
+    // 1. Yeti Big Shaggy Legs & Snow Feet
+    const footLift = (grabAmt * 7 + japanAmt * 9 + grabTweak * 2);
+    const bFootX = -9 - stride * 5 - japanAmt * 5;
+    const bFootY = -2 - footLift;
+    const fFootX = 10 + stride * 5 - japanAmt * 3;
+    const fFootY = -2 - footLift;
+
+    targetCtx.lineCap = "round";
+    targetCtx.lineJoin = "round";
+    targetCtx.strokeStyle = "#cbd5e1";
+    targetCtx.lineWidth = 9.5;
+    targetCtx.beginPath();
+    targetCtx.moveTo(bFootX, bFootY);
+    targetCtx.lineTo(-7, -14);
+    targetCtx.stroke();
+
+    targetCtx.strokeStyle = "#f1f5f9";
+    targetCtx.lineWidth = 10;
+    targetCtx.beginPath();
+    targetCtx.moveTo(fFootX, fFootY);
+    targetCtx.lineTo(8, -14);
+    targetCtx.stroke();
+
+    // Chunky Yeti Feet
+    targetCtx.fillStyle = "#e2e8f0";
+    targetCtx.beginPath();
+    targetCtx.ellipse(bFootX + 2, bFootY + 1, 7.5, 4, 0, 0, Math.PI * 2);
+    targetCtx.ellipse(fFootX + 3, fFootY + 1, 8, 4.2, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    // 2. Massive Shaggy Yeti Torso (frosty white fur + equipped ice-crystal crest!)
+    targetCtx.save();
+    if (glowing) {
+      targetCtx.shadowColor = primary;
+      targetCtx.shadowBlur = 10;
+    }
+    targetCtx.fillStyle = "#f8fafc";
+    targetCtx.strokeStyle = "#bae6fd";
+    targetCtx.lineWidth = 2.2;
+    targetCtx.beginPath();
+    targetCtx.ellipse(1, -22, 16.5, 14.5, isTuck ? 0.25 : 0.08, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.stroke();
+    targetCtx.restore();
+
+    // Shaggy frost belly fur & Pro Shop color ice spikes on Yeti's back!
+    targetCtx.fillStyle = secondary;
+    targetCtx.beginPath();
+    targetCtx.moveTo(-14, -27);
+    targetCtx.lineTo(-22, -31);
+    targetCtx.lineTo(-15, -21);
+    targetCtx.lineTo(-21, -21);
+    targetCtx.lineTo(-14, -15);
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    targetCtx.fillStyle = "#e0f2fe";
+    targetCtx.beginPath();
+    targetCtx.ellipse(6, -21, 9, 8.5, 0.1, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    // 3. Yeti Swinging Furry Arms
+    const armOutX = isTuck ? 18 : lerp(19, 25, eagleAmt) + stride * 3;
+    const armOutY = isTuck ? -16 : lerp(-19, -31, eagleAmt) - grabAmt * 5;
+    targetCtx.strokeStyle = "#f1f5f9";
+    targetCtx.lineWidth = 7.5;
+    targetCtx.beginPath();
+    targetCtx.moveTo(8, -26);
+    targetCtx.lineTo(armOutX, armOutY);
+    targetCtx.stroke();
+    if (eagleAmt > 0.05) {
+      targetCtx.beginPath();
+      targetCtx.moveTo(-8, -26);
+      targetCtx.lineTo(lerp(-14, -26, eagleAmt), lerp(-18, -32, eagleAmt));
+      targetCtx.stroke();
+    }
+    // Yeti paw
+    targetCtx.fillStyle = "#cbd5e1";
+    targetCtx.beginPath();
+    targetCtx.arc(armOutX + 1, armOutY, 4.3, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    // 4. Yeti Head + Curved Horns + Glowing Icy Eyes + Roaring Grin!
+    const yHeadX = isTuck ? 14 : 11;
+    const yHeadY = isTuck ? -32 : -36;
+
+    // Fur ruff around head
+    targetCtx.fillStyle = "#f8fafc";
+    targetCtx.beginPath();
+    targetCtx.arc(yHeadX, yHeadY, 10.5, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    // Frosty Yeti face
+    targetCtx.fillStyle = "#94a3b8";
+    targetCtx.beginPath();
+    targetCtx.ellipse(yHeadX + 3.5, yHeadY + 1, 6.8, 6.2, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    // Curved Yeti Horns (your rider grabs right onto these during Mute Grab!)
+    const hornTipX = yHeadX + 5;
+    const hornTipY = yHeadY - 14;
+    targetCtx.strokeStyle = primary;
+    targetCtx.lineWidth = 3.6;
+    targetCtx.beginPath();
+    targetCtx.moveTo(yHeadX - 1, yHeadY - 8);
+    targetCtx.quadraticCurveTo(yHeadX + 3, yHeadY - 15, hornTipX + 3, hornTipY + 1);
+    targetCtx.moveTo(yHeadX - 5, yHeadY - 7);
+    targetCtx.quadraticCurveTo(yHeadX - 6, yHeadY - 15, yHeadX - 1, hornTipY + 2);
+    targetCtx.stroke();
+
+    // Fierce glowing Yeti eye
+    targetCtx.fillStyle = secondary;
+    targetCtx.beginPath();
+    targetCtx.arc(yHeadX + 5.5, yHeadY - 1.5, 2.2, 0, Math.PI * 2);
+    targetCtx.fill();
+    // Fanged grin
+    targetCtx.fillStyle = "#0f172a";
+    targetCtx.beginPath();
+    targetCtx.ellipse(yHeadX + 5.5, yHeadY + 3.8, 4.2, 2.1, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.fillStyle = "#ffffff";
+    targetCtx.fillRect(yHeadX + 3.2, yHeadY + 2.2, 1.8, 2.2);
+    targetCtx.fillRect(yHeadX + 6.8, yHeadY + 2.2, 1.8, 2.2);
+
+    // 5. YOUR RIDER Riding on the Yeti's Shoulders!
+    const rHipX = -3;
+    const rHipY = -36;
+    const rShX = isTuck ? 2 : lerp(-1, 3, grabAmt) - japanAmt * 3;
+    const rShY = isTuck ? -46 : lerp(-50, -47, grabAmt);
+
+    // Rider legs straddling Yeti's shoulders
+    targetCtx.strokeStyle = outfit.pants;
+    targetCtx.lineWidth = 4.6;
+    targetCtx.beginPath();
+    targetCtx.moveTo(rHipX, rHipY);
+    targetCtx.lineTo(rHipX + 5, rHipY + 8);
+    targetCtx.lineTo(rHipX + 1, rHipY + 14);
+    targetCtx.stroke();
+
+    // Rider jacket torso
+    targetCtx.strokeStyle = outfit.jacket;
+    targetCtx.lineWidth = 8.4;
+    targetCtx.beginPath();
+    targetCtx.moveTo(rHipX, rHipY);
+    targetCtx.lineTo(rShX, rShY);
+    targetCtx.stroke();
+    targetCtx.strokeStyle = outfit.stripe;
+    targetCtx.lineWidth = 2.6;
+    targetCtx.beginPath();
+    targetCtx.moveTo(rHipX + 1, (rHipY + rShY) * 0.5);
+    targetCtx.lineTo(rShX, rShY + 2);
+    targetCtx.stroke();
+
+    // Rider articulated arms: Mute Grab clamps Yeti's Horn! Japan Grab grabs Yeti's Back!
+    let grabHandX = lerp(rShX + 9, hornTipX + 1, grabAmt);
+    let grabHandY = lerp(rShY + 7, hornTipY + 2, grabAmt);
+    let freeHandX = lerp(rShX - 8, -16, grabAmt);
+    let freeHandY = lerp(rShY + 4, rShY - 12, grabAmt);
+    let lockMain = isGrabLocked && grabAmt > 0.5;
+    let lockBack = false;
+
+    if (eagleAmt > 0.02) {
+      grabHandX = lerp(rShX + 9, rShX + 18, eagleAmt);
+      grabHandY = lerp(rShY + 7, rShY - 12, eagleAmt);
+      freeHandX = lerp(rShX - 8, rShX - 18, eagleAmt);
+      freeHandY = lerp(rShY + 4, rShY - 12, eagleAmt);
+    } else if (japanAmt > grabAmt && japanAmt > 0.02) {
+      freeHandX = lerp(rShX - 8, -15, japanAmt);
+      freeHandY = lerp(rShY + 4, -27, japanAmt);
+      grabHandX = lerp(rShX + 9, rShX + 16, japanAmt);
+      grabHandY = lerp(rShY + 7, rShY - 13, japanAmt);
+      lockMain = false;
+      lockBack = isGrabLocked;
+    }
+
+    targetCtx.strokeStyle = outfit.sleeve;
+    targetCtx.lineWidth = 3.8;
+    targetCtx.beginPath();
+    targetCtx.moveTo(rShX, rShY);
+    targetCtx.lineTo(lerp(rShX, grabHandX, 0.5) + 2, lerp(rShY, grabHandY, 0.5) + 2);
+    targetCtx.lineTo(grabHandX, grabHandY);
+    targetCtx.moveTo(rShX, rShY);
+    targetCtx.lineTo(lerp(rShX, freeHandX, 0.5) - 2, lerp(rShY, freeHandY, 0.5) + 2);
+    targetCtx.lineTo(freeHandX, freeHandY);
+    targetCtx.stroke();
+
+    drawGloveAndLock(targetCtx, grabHandX, grabHandY, outfit, lockMain, trickColor);
+    drawGloveAndLock(targetCtx, freeHandX, freeHandY, outfit, lockBack, trickColor);
+
+    // Rider head + helmet + goggles
+    const rHeadX = rShX + 1.5;
+    const rHeadY = rShY - 7;
+    targetCtx.fillStyle = "#fde68a";
+    targetCtx.beginPath();
+    targetCtx.arc(rHeadX, rHeadY, 6.2, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.fillStyle = outfit.helmet;
+    targetCtx.beginPath();
+    targetCtx.arc(rHeadX - 0.5, rHeadY - 1, 6.6, Math.PI * 0.92, Math.PI * 2.08);
+    targetCtx.fill();
+    targetCtx.fillStyle = outfit.aurora
+      ? `hsl(${155 + Math.sin(elapsedTime * 2.8) * 65}, 92%, 62%)`
+      : outfit.goggles;
+    drawRoundedRectOn(targetCtx, rHeadX + 1.2, rHeadY - 2.6, 5.6, 3.8, 1.8);
+    targetCtx.fill();
+
+    targetCtx.restore();
+  }
+
+  // Ride 4: YOUR BROTHER BLAKE! — Sliding belly-down Superman-style with backwards cap & "BLAKE" hoodie while YOU surf his back!
+  function drawBlakeRig(targetCtx, gear, pose) {
+    const { outfit } = gear;
+    const { primary, secondary, glowing } = getGearAccentColors(gear);
+    const {
+      isTuck,
+      grabAmt = 0,
+      japanAmt = 0,
+      eagleAmt = 0,
+      grabTweak = 0,
+      isGrabLocked = false,
+      isCork = false,
+      trickColor = null,
+    } = pose;
+
+    drawTrickAura(targetCtx, trickColor, isCork, -26, 38);
+
+    // Blake's body tweaks/arches just like a surfboard when you do grabs!
+    const blakeY =
+      -6 +
+      lerp(0, -8.5 - grabTweak * 2, grabAmt) +
+      lerp(0, -10.5 - grabTweak * 2, japanAmt) +
+      lerp(0, -6, eagleAmt);
+    const blakeAngle =
+      (-0.26 - grabTweak * 0.08) * grabAmt +
+      (0.42 + grabTweak * 0.09) * japanAmt +
+      (-0.34) * eagleAmt;
+
+    const cosB = Math.cos(blakeAngle);
+    const sinB = Math.sin(blakeAngle);
+    const kick = Math.sin(elapsedTime * 11) * 2.5;
+
+    // 1. Draw Blake sliding horizontally like a human sled/surfboard!
+    targetCtx.save();
+    targetCtx.translate(0, blakeY);
+    targetCtx.rotate(blakeAngle);
+    targetCtx.lineCap = "round";
+    targetCtx.lineJoin = "round";
+
+    // Blake's jeans / legs kicking behind
+    targetCtx.strokeStyle = "#1e293b";
+    targetCtx.lineWidth = 6.2;
+    targetCtx.beginPath();
+    targetCtx.moveTo(-6, 0);
+    targetCtx.lineTo(-22, -1 + kick * 0.5);
+    targetCtx.moveTo(-6, 1.5);
+    targetCtx.lineTo(-20, -4 - kick * 0.5);
+    targetCtx.stroke();
+
+    // Blake's bright sneakers! (Target for Japan Grab!)
+    targetCtx.fillStyle = "#ef4444";
+    drawRoundedRectOn(targetCtx, -28, -4.5 + kick * 0.5, 7, 4.2, 2);
+    targetCtx.fill();
+    targetCtx.fillStyle = "#ffffff";
+    targetCtx.fillRect(-27, -1 + kick * 0.5, 5.5, 1.3);
+
+    // Blake's hoodie torso (tinted by Pro Shop board color!)
+    targetCtx.save();
+    if (glowing) {
+      targetCtx.shadowColor = primary;
+      targetCtx.shadowBlur = 10;
+    }
+    targetCtx.fillStyle = primary;
+    targetCtx.strokeStyle = secondary;
+    targetCtx.lineWidth = 2;
+    drawRoundedRectOn(targetCtx, -10, -6.5, 24, 11.5, 5.5);
+    targetCtx.fill();
+    targetCtx.stroke();
+    targetCtx.restore();
+
+    // Crisp "BLAKE" label on his hoodie!
+    targetCtx.fillStyle = "#ffffff";
+    targetCtx.font = "900 5.4px sans-serif";
+    targetCtx.textAlign = "center";
+    targetCtx.textBaseline = "middle";
+    targetCtx.fillText("BLAKE", 2, -0.5);
+
+    // Blake's Superman outstretched arms steering ahead!
+    targetCtx.strokeStyle = primary;
+    targetCtx.lineWidth = 4.2;
+    targetCtx.beginPath();
+    targetCtx.moveTo(12, -2);
+    targetCtx.lineTo(25, -5 - eagleAmt * 6);
+    targetCtx.stroke();
+    targetCtx.fillStyle = "#fde68a";
+    targetCtx.beginPath();
+    targetCtx.arc(26, -5 - eagleAmt * 6, 2.6, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    // Blake's head + backwards baseball cap + hilarious wide grin!
+    const bHeadX = 18;
+    const bHeadY = -8;
+    targetCtx.fillStyle = "#fde68a";
+    targetCtx.beginPath();
+    targetCtx.arc(bHeadX, bHeadY, 6.2, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    // Backwards baseball cap (bill pointing back!)
+    targetCtx.fillStyle = secondary;
+    targetCtx.beginPath();
+    targetCtx.arc(bHeadX, bHeadY - 1, 6.4, Math.PI * 0.95, Math.PI * 2.05);
+    targetCtx.fill();
+    targetCtx.fillRect(bHeadX - 10, bHeadY - 2.6, 6.5, 2.2);
+
+    // Excited eyes & huge shouting grin
+    targetCtx.fillStyle = "#0f172a";
+    targetCtx.beginPath();
+    targetCtx.arc(bHeadX + 2.8, bHeadY - 1.2, 1.3, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.fillStyle = "#991b1b";
+    targetCtx.beginPath();
+    targetCtx.arc(bHeadX + 2.8, bHeadY + 2.4, 2.2, 0, Math.PI);
+    targetCtx.fill();
+    targetCtx.restore();
+
+    // 2. YOUR RIDER Surfing on Blake's Back!
+    const backFootX = -7 * cosB;
+    const backFootY = blakeY - 7 * sinB - 6;
+    const frontFootX = 8 * cosB;
+    const frontFootY = blakeY + 8 * sinB - 6;
+
+    const hipX = lerp(0, 2, grabAmt) + lerp(0, 3, japanAmt);
+    const hipY = blakeY - (isTuck ? 18 : 22);
+    const shX = hipX + (isTuck ? 5 : 2) + grabAmt * 3;
+    const shY = hipY - (isTuck ? 11 : 15) + grabAmt * 2;
+
+    targetCtx.strokeStyle = outfit.pants;
+    targetCtx.lineWidth = 5.0;
+    targetCtx.lineCap = "round";
+    targetCtx.lineJoin = "round";
+    targetCtx.beginPath();
+    targetCtx.moveTo(backFootX, backFootY);
+    targetCtx.lineTo(lerp(backFootX, hipX, 0.5) - 2, lerp(backFootY, hipY, 0.5) - 2);
+    targetCtx.lineTo(hipX - 2, hipY);
+    targetCtx.moveTo(frontFootX, frontFootY);
+    targetCtx.lineTo(lerp(frontFootX, hipX, 0.5) + 3, lerp(frontFootY, hipY, 0.5) - 2);
+    targetCtx.lineTo(hipX + 2, hipY);
+    targetCtx.stroke();
+
+    // Rider jacket
+    targetCtx.strokeStyle = outfit.jacket;
+    targetCtx.lineWidth = 9.4;
+    targetCtx.beginPath();
+    targetCtx.moveTo(hipX, hipY);
+    targetCtx.lineTo(shX, shY);
+    targetCtx.stroke();
+    targetCtx.strokeStyle = outfit.stripe;
+    targetCtx.lineWidth = 3;
+    targetCtx.beginPath();
+    targetCtx.moveTo(hipX - 1, (hipY + shY) * 0.5);
+    targetCtx.lineTo(shX + 2, (hipY + shY) * 0.5 - 2);
+    targetCtx.stroke();
+
+    // Rider articulated arms: Mute Grab clamps Blake's hoodie! Japan Grab clamps Blake's sneaker!
+    const sway = Math.sin(elapsedTime * 5.2) * 1.4;
+    let bHandX = isTuck ? -9 : -15;
+    let bHandY = isTuck ? shY + 6 : shY + 5 + sway;
+    let fHandX = isTuck ? 14 : 16;
+    let fHandY = isTuck ? shY + 7 : shY + 6 - sway;
+    let lockBack = false;
+    let lockFront = false;
+
+    if (eagleAmt > 0.02) {
+      bHandX = lerp(bHandX, -22, eagleAmt);
+      bHandY = lerp(bHandY, shY - 12, eagleAmt);
+      fHandX = lerp(fHandX, 22, eagleAmt);
+      fHandY = lerp(fHandY, shY - 12, eagleAmt);
+    } else if (japanAmt > grabAmt && japanAmt > 0.02) {
+      // Reach behind to grab Blake's sneaker!
+      const shoeX = -22 * cosB;
+      const shoeY = blakeY - 22 * sinB - 2;
+      bHandX = lerp(bHandX, shoeX, japanAmt);
+      bHandY = lerp(bHandY, shoeY, japanAmt);
+      fHandX = lerp(fHandX, 20, japanAmt);
+      fHandY = lerp(fHandY, shY - 12, japanAmt);
+      lockBack = isGrabLocked;
+    } else if (grabAmt > 0.02) {
+      // Reach down to grab Blake's hoodie collar!
+      const collarX = 8 * cosB;
+      const collarY = blakeY + 8 * sinB - 5;
+      fHandX = lerp(fHandX, collarX, grabAmt);
+      fHandY = lerp(fHandY, collarY, grabAmt);
+      bHandX = lerp(bHandX, -18, grabAmt);
+      bHandY = lerp(bHandY, shY - 11, grabAmt);
+      lockFront = isGrabLocked;
+    }
+
+    targetCtx.strokeStyle = outfit.sleeve;
+    targetCtx.lineWidth = 4.0;
+    targetCtx.beginPath();
+    targetCtx.moveTo(shX - 2, shY);
+    targetCtx.lineTo(lerp(shX, bHandX, 0.5) - 2, lerp(shY, bHandY, 0.5) + 2);
+    targetCtx.lineTo(bHandX, bHandY);
+    targetCtx.moveTo(shX + 2, shY);
+    targetCtx.lineTo(lerp(shX, fHandX, 0.5) + 2, lerp(shY, fHandY, 0.5) + 2);
+    targetCtx.lineTo(fHandX, fHandY);
+    targetCtx.stroke();
+
+    drawGloveAndLock(targetCtx, bHandX, bHandY, outfit, lockBack, trickColor);
+    drawGloveAndLock(targetCtx, fHandX, fHandY, outfit, lockFront, trickColor);
+
+    // Rider head + helmet + goggles
+    const headX = shX + (isTuck ? 3 : 1.5);
+    const headY = shY - 7.5;
+    targetCtx.fillStyle = "#fde68a";
+    targetCtx.beginPath();
+    targetCtx.arc(headX, headY, 6.5, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.fillStyle = outfit.helmet;
+    targetCtx.beginPath();
+    targetCtx.arc(headX - 0.5, headY - 1.1, 6.9, Math.PI * 0.92, Math.PI * 2.08);
+    targetCtx.fill();
+    targetCtx.fillStyle = outfit.aurora
+      ? `hsl(${155 + Math.sin(elapsedTime * 2.8) * 65}, 92%, 62%)`
+      : outfit.goggles;
+    drawRoundedRectOn(targetCtx, headX + 1.4, headY - 2.8, 5.9, 4.0, 2);
+    targetCtx.fill();
+  }
+
+  // Ride 5: TURBO SNOW TUBE! — Glossy bouncy inflatable snow tube with grab handles!
+  function drawTubeRig(targetCtx, gear, pose) {
+    const { outfit } = gear;
+    const { primary, secondary, glowing } = getGearAccentColors(gear);
+    const {
+      isTuck,
+      grabAmt = 0,
+      japanAmt = 0,
+      eagleAmt = 0,
+      grabTweak = 0,
+      isGrabLocked = false,
+      isCork = false,
+      trickColor = null,
+    } = pose;
+
+    drawTrickAura(targetCtx, trickColor, isCork, -24, 36);
+
+    const bounce = Math.sin(elapsedTime * 9) * 0.8;
+    const tubeY =
+      -7 +
+      bounce +
+      lerp(0, -8.5 - grabTweak * 2, grabAmt) +
+      lerp(0, -10 - grabTweak * 2, japanAmt);
+    const tubeAngle =
+      (-0.32 - grabTweak * 0.08) * grabAmt +
+      (0.46 + grabTweak * 0.09) * japanAmt +
+      (-0.38) * eagleAmt;
+
+    const cosT = Math.cos(tubeAngle);
+    const sinT = Math.sin(tubeAngle);
+
+    // 1. Inflatable Turbo Snow Tube
+    targetCtx.save();
+    targetCtx.translate(0, tubeY);
+    targetCtx.rotate(tubeAngle);
+    if (glowing) {
+      targetCtx.shadowColor = primary;
+      targetCtx.shadowBlur = 12;
+    }
+
+    // Main outer inflated donut
+    targetCtx.fillStyle = primary;
+    targetCtx.strokeStyle = "#0f172a";
+    targetCtx.lineWidth = 2;
+    targetCtx.beginPath();
+    targetCtx.ellipse(0, 0, 26, 9.5, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.stroke();
+
+    // Accent racing stripe band
+    targetCtx.strokeStyle = secondary;
+    targetCtx.lineWidth = 3.2;
+    targetCtx.beginPath();
+    targetCtx.ellipse(0, -1, 21, 5.5, 0, 0.15, Math.PI - 0.15);
+    targetCtx.stroke();
+
+    // Dark recessed center pocket
+    targetCtx.fillStyle = "#0f172a";
+    targetCtx.beginPath();
+    targetCtx.ellipse(0, -2, 11.5, 3.8, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    // Glossy vinyl shine
+    targetCtx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+    targetCtx.lineWidth = 2;
+    targetCtx.beginPath();
+    targetCtx.arc(10, -3.5, 7, Math.PI * 1.1, Math.PI * 1.75);
+    targetCtx.stroke();
+
+    // Front & back grab handles on the rim!
+    targetCtx.strokeStyle = "#f8fafc";
+    targetCtx.lineWidth = 2.6;
+    targetCtx.beginPath();
+    targetCtx.moveTo(-18, -5.5);
+    targetCtx.quadraticCurveTo(-15, -10.5, -12, -5.5);
+    targetCtx.moveTo(12, -5.5);
+    targetCtx.quadraticCurveTo(15, -10.5, 18, -5.5);
+    targetCtx.stroke();
+    targetCtx.restore();
+
+    // 2. Rider perched/surfing in the Turbo Snow Tube!
+    const hipX = 0;
+    const hipY = tubeY - (isTuck ? 10 : 14);
+    const shX = isTuck ? 5 : 2 + grabAmt * 3;
+    const shY = hipY - (isTuck ? 11 : 15);
+
+    // Legs tucked into tube pocket
+    targetCtx.strokeStyle = outfit.pants;
+    targetCtx.lineWidth = 5.2;
+    targetCtx.lineCap = "round";
+    targetCtx.lineJoin = "round";
+    targetCtx.beginPath();
+    targetCtx.moveTo(hipX - 2, hipY);
+    targetCtx.lineTo(hipX + 8, hipY + 5);
+    targetCtx.lineTo(hipX + 3, tubeY - 2);
+    targetCtx.stroke();
+
+    // Torso
+    targetCtx.strokeStyle = outfit.jacket;
+    targetCtx.lineWidth = 9.4;
+    targetCtx.beginPath();
+    targetCtx.moveTo(hipX, hipY);
+    targetCtx.lineTo(shX, shY);
+    targetCtx.stroke();
+    targetCtx.strokeStyle = outfit.stripe;
+    targetCtx.lineWidth = 3;
+    targetCtx.beginPath();
+    targetCtx.moveTo(hipX, (hipY + shY) * 0.5);
+    targetCtx.lineTo(shX, shY + 3);
+    targetCtx.stroke();
+
+    // Articulated arms grabbing front/back tube handles!
+    const fHandleX = 15 * cosT;
+    const fHandleY = tubeY + 15 * sinT - 8;
+    const bHandleX = -15 * cosT;
+    const bHandleY = tubeY - 15 * sinT - 8;
+
+    let fHandX = lerp(shX + 12, fHandleX, grabAmt);
+    let fHandY = lerp(shY + 9, fHandleY, grabAmt);
+    let bHandX = lerp(shX - 11, -18, grabAmt);
+    let bHandY = lerp(shY + 8, shY - 10, grabAmt);
+    let lockFront = isGrabLocked && grabAmt > 0.5;
+    let lockBack = false;
+
+    if (eagleAmt > 0.02) {
+      fHandX = lerp(shX + 12, 22, eagleAmt);
+      fHandY = lerp(shY + 9, shY - 13, eagleAmt);
+      bHandX = lerp(shX - 11, -22, eagleAmt);
+      bHandY = lerp(shY + 8, shY - 13, eagleAmt);
+    } else if (japanAmt > grabAmt && japanAmt > 0.02) {
+      bHandX = lerp(shX - 11, bHandleX, japanAmt);
+      bHandY = lerp(shY + 8, bHandleY, japanAmt);
+      fHandX = lerp(shX + 12, 20, japanAmt);
+      fHandY = lerp(shY + 9, shY - 12, japanAmt);
+      lockFront = false;
+      lockBack = isGrabLocked;
+    }
+
+    targetCtx.strokeStyle = outfit.sleeve;
+    targetCtx.lineWidth = 4.0;
+    targetCtx.beginPath();
+    targetCtx.moveTo(shX + 2, shY);
+    targetCtx.lineTo(lerp(shX, fHandX, 0.5) + 2, lerp(shY, fHandY, 0.5) + 2);
+    targetCtx.lineTo(fHandX, fHandY);
+    targetCtx.moveTo(shX - 2, shY);
+    targetCtx.lineTo(lerp(shX, bHandX, 0.5) - 2, lerp(shY, bHandY, 0.5) + 2);
+    targetCtx.lineTo(bHandX, bHandY);
+    targetCtx.stroke();
+
+    drawGloveAndLock(targetCtx, fHandX, fHandY, outfit, lockFront, trickColor);
+    drawGloveAndLock(targetCtx, bHandX, bHandY, outfit, lockBack, trickColor);
+
+    // Rider head + helmet + goggles
+    const headX = shX + (isTuck ? 3 : 1.5);
+    const headY = shY - 7.5;
+    targetCtx.fillStyle = "#fde68a";
+    targetCtx.beginPath();
+    targetCtx.arc(headX, headY, 6.5, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.fillStyle = outfit.helmet;
+    targetCtx.beginPath();
+    targetCtx.arc(headX - 0.5, headY - 1.1, 6.9, Math.PI * 0.92, Math.PI * 2.08);
+    targetCtx.fill();
+    targetCtx.fillStyle = outfit.aurora
+      ? `hsl(${155 + Math.sin(elapsedTime * 2.8) * 65}, 92%, 62%)`
+      : outfit.goggles;
+    drawRoundedRectOn(targetCtx, headX + 1.4, headY - 2.8, 5.9, 4.0, 2);
+    targetCtx.fill();
+  }
+
   function drawRiderRig(targetCtx, gear, pose) {
-    if (isSnowboardMode()) {
+    if (rideStyle === "snowboard") {
       drawSnowboarderRig(targetCtx, gear, pose);
+    } else if (rideStyle === "yeti") {
+      drawYetiRig(targetCtx, gear, pose);
+    } else if (rideStyle === "blake") {
+      drawBlakeRig(targetCtx, gear, pose);
+    } else if (rideStyle === "tube") {
+      drawTubeRig(targetCtx, gear, pose);
     } else {
       drawSkierRig(targetCtx, gear, pose);
     }
@@ -4382,10 +5104,11 @@
     pCtx.closePath();
     pCtx.fill();
 
-    // Preview carved ski/board trail on the showcase slope
+    // Preview carved ski/board/ride trail on the showcase slope
+    const rideMeta = getRideMeta(rideStyle);
     pCtx.save();
     pCtx.lineCap = "round";
-    pCtx.lineWidth = isSnowboardMode() ? 6.8 : 4.5;
+    pCtx.lineWidth = rideMeta.previewTrail;
     if (gear.ski.trail === "rainbow") {
       const grad = pCtx.createLinearGradient(0, h * 0.72, w * 0.5, h * 0.78);
       grad.addColorStop(0, "rgba(244, 63, 94, 0.05)");
@@ -4411,8 +5134,8 @@
     // Flowing scarf in showcase breeze
     const bob = Math.sin(elapsedTime * 3.2) * 2.5;
     pCtx.save();
-    pCtx.translate(w * 0.5, h * 0.77 + bob);
-    pCtx.scale(2.35, 2.35);
+    pCtx.translate(w * 0.5, h * 0.78 + bob);
+    pCtx.scale(rideMeta.previewScale, rideMeta.previewScale);
     pCtx.rotate(0.11);
 
     pCtx.strokeStyle = gear.outfit.aurora

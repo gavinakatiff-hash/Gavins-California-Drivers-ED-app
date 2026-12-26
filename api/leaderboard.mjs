@@ -8,6 +8,7 @@
  */
 
 const VALID_TRAILS = new Set(["green", "blue", "black", "double-black", "triple-black"]);
+const VALID_RIDE_STYLES = new Set(["ski", "snowboard", "yeti", "blake", "tube"]);
 const MAX_ENTRIES_PER_TRAIL = 25;
 const REDIS_KEY_PREFIX = "powday:lb:v2:";
 
@@ -82,7 +83,7 @@ function normalizeEntries(list, metric) {
       username,
       distance: Math.max(0, Math.min(500000, distance)),
       score: Math.max(0, Math.min(50000000, score)),
-      rideStyle: item.rideStyle === "snowboard" ? "snowboard" : "ski",
+      rideStyle: VALID_RIDE_STYLES.has(item.rideStyle) ? item.rideStyle : "ski",
       updatedAt: Number(item.updatedAt) || Date.now(),
     };
     if (isBetterEntry(entry, byUser.get(key), metric)) {
@@ -187,7 +188,7 @@ export async function POST(request) {
     const username = sanitizeUsername(body && body.username);
     const distance = Math.floor(Number(body && body.distance) || 0);
     const score = Math.floor(Number(body && body.score) || 0);
-    const rideStyle = body && body.rideStyle === "snowboard" ? "snowboard" : "ski";
+    const rideStyle = body && VALID_RIDE_STYLES.has(body.rideStyle) ? body.rideStyle : "ski";
 
     if (!VALID_TRAILS.has(trail)) {
       return jsonResponse({ error: "Invalid trail id" }, 400);
