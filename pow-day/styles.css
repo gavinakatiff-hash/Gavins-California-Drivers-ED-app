@@ -190,8 +190,9 @@ body {
 
 .menu-music-label {
   font-size: 12px;
-  font-weight: 700;
-  color: var(--text-muted);
+  font-weight: 800;
+  color: #e0f2fe;
+  white-space: nowrap;
 }
 
 .music-mute-btn {

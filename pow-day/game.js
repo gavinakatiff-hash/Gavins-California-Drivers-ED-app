@@ -50,6 +50,7 @@
   const btnMusicToggles = Array.from(document.querySelectorAll("[data-music-toggle]"));
   const musicSliders = Array.from(document.querySelectorAll("[data-music-slider]"));
   const musicPctEls = Array.from(document.querySelectorAll("[data-music-pct]"));
+  const trackNameEls = Array.from(document.querySelectorAll("[data-track-name]"));
   const btnMute = document.getElementById("btn-mute");
   const btnPause = document.getElementById("btn-pause");
   const btnShopStart = document.getElementById("btn-shop-start");
@@ -255,6 +256,13 @@
     if (gameoverTrailTagEl) {
       gameoverTrailTagEl.className = `gameover-trail-tag trail-${trail.id}`;
       gameoverTrailTagEl.textContent = `${trail.symbol} ${trail.label} • ${trail.title}`;
+    }
+
+    const track = audio.setTrackForTrail(trail.id);
+    if (track) {
+      trackNameEls.forEach((el) => {
+        el.textContent = track.name;
+      });
     }
   }
 
