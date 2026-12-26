@@ -628,9 +628,9 @@
       tab: "🧑 Blake Hoodie (10)",
       eqLabel: "Blake Style:",
       playAgain: "RIDE BLAKE AGAIN",
-      trailWidth: 6.0,
-      previewTrail: 7.0,
-      previewScale: 2.15,
+      trailWidth: 6.4,
+      previewTrail: 7.2,
+      previewScale: 1.85,
       usesPoles: false,
     },
     tube: {
@@ -4581,7 +4581,7 @@
     targetCtx.restore();
   }
 
-  // Ride 4: YOUR BROTHER BLAKE! — Sliding belly-down Superman-style with backwards cap & "BLAKE" hoodie while YOU surf his back!
+  // Ride 4: YOUR BROTHER BLAKE! — Tall, brown curly hair, sliding belly-down Superman-style with "BLAKE" hoodie while YOU surf his back!
   function drawBlakeRig(targetCtx, gear, pose) {
     const { outfit } = gear;
     const { primary, secondary, glowing } = getGearAccentColors(gear);
@@ -4596,11 +4596,11 @@
       trickColor = null,
     } = pose;
 
-    drawTrickAura(targetCtx, trickColor, isCork, -26, 38);
+    drawTrickAura(targetCtx, trickColor, isCork, -26, 44);
 
-    // Blake's body tweaks/arches just like a surfboard when you do grabs!
+    // Blake's body tweaks/arches just like a longboard when you do grabs!
     const blakeY =
-      -6 +
+      -6.5 +
       lerp(0, -8.5 - grabTweak * 2, grabAmt) +
       lerp(0, -10.5 - grabTweak * 2, japanAmt) +
       lerp(0, -6, eagleAmt);
@@ -4613,31 +4613,31 @@
     const sinB = Math.sin(blakeAngle);
     const kick = Math.sin(elapsedTime * 11) * 2.5;
 
-    // 1. Draw Blake sliding horizontally like a human sled/surfboard!
+    // 1. Draw tall Blake sliding horizontally like a human longboard!
     targetCtx.save();
     targetCtx.translate(0, blakeY);
     targetCtx.rotate(blakeAngle);
     targetCtx.lineCap = "round";
     targetCtx.lineJoin = "round";
 
-    // Blake's jeans / legs kicking behind
+    // Blake's extra-long legs / jeans kicking behind
     targetCtx.strokeStyle = "#1e293b";
-    targetCtx.lineWidth = 6.2;
+    targetCtx.lineWidth = 6.4;
     targetCtx.beginPath();
-    targetCtx.moveTo(-6, 0);
-    targetCtx.lineTo(-22, -1 + kick * 0.5);
-    targetCtx.moveTo(-6, 1.5);
-    targetCtx.lineTo(-20, -4 - kick * 0.5);
+    targetCtx.moveTo(-10, 0);
+    targetCtx.lineTo(-34, -1 + kick * 0.55);
+    targetCtx.moveTo(-10, 1.8);
+    targetCtx.lineTo(-31, -4.5 - kick * 0.55);
     targetCtx.stroke();
 
     // Blake's bright sneakers! (Target for Japan Grab!)
     targetCtx.fillStyle = "#ef4444";
-    drawRoundedRectOn(targetCtx, -28, -4.5 + kick * 0.5, 7, 4.2, 2);
+    drawRoundedRectOn(targetCtx, -41, -4.8 + kick * 0.55, 7.6, 4.4, 2);
     targetCtx.fill();
     targetCtx.fillStyle = "#ffffff";
-    targetCtx.fillRect(-27, -1 + kick * 0.5, 5.5, 1.3);
+    targetCtx.fillRect(-40, -1.1 + kick * 0.55, 6, 1.3);
 
-    // Blake's hoodie torso (tinted by Pro Shop board color!)
+    // Tall Blake's hoodie torso (tinted by Pro Shop board color!)
     targetCtx.save();
     if (glowing) {
       targetCtx.shadowColor = primary;
@@ -4645,65 +4645,97 @@
     }
     targetCtx.fillStyle = primary;
     targetCtx.strokeStyle = secondary;
-    targetCtx.lineWidth = 2;
-    drawRoundedRectOn(targetCtx, -10, -6.5, 24, 11.5, 5.5);
+    targetCtx.lineWidth = 2.1;
+    drawRoundedRectOn(targetCtx, -14, -7, 34, 12.6, 6);
     targetCtx.fill();
     targetCtx.stroke();
     targetCtx.restore();
 
     // Crisp "BLAKE" label on his hoodie!
     targetCtx.fillStyle = "#ffffff";
-    targetCtx.font = "900 5.4px sans-serif";
+    targetCtx.font = "900 6.4px sans-serif";
     targetCtx.textAlign = "center";
     targetCtx.textBaseline = "middle";
-    targetCtx.fillText("BLAKE", 2, -0.5);
+    targetCtx.fillText("BLAKE", 3, -0.5);
 
-    // Blake's Superman outstretched arms steering ahead!
+    // Blake's long Superman outstretched arms steering ahead!
     targetCtx.strokeStyle = primary;
-    targetCtx.lineWidth = 4.2;
+    targetCtx.lineWidth = 4.4;
     targetCtx.beginPath();
-    targetCtx.moveTo(12, -2);
-    targetCtx.lineTo(25, -5 - eagleAmt * 6);
+    targetCtx.moveTo(17, -2);
+    targetCtx.lineTo(35, -5.5 - eagleAmt * 6);
     targetCtx.stroke();
     targetCtx.fillStyle = "#fde68a";
     targetCtx.beginPath();
-    targetCtx.arc(26, -5 - eagleAmt * 6, 2.6, 0, Math.PI * 2);
+    targetCtx.arc(36, -5.5 - eagleAmt * 6, 2.7, 0, Math.PI * 2);
     targetCtx.fill();
 
-    // Blake's head + backwards baseball cap + hilarious wide grin!
-    const bHeadX = 18;
-    const bHeadY = -8;
+    // Blake's head + lush brown curly hair + hilarious wide grin!
+    const bHeadX = 25;
+    const bHeadY = -9;
     targetCtx.fillStyle = "#fde68a";
     targetCtx.beginPath();
-    targetCtx.arc(bHeadX, bHeadY, 6.2, 0, Math.PI * 2);
+    targetCtx.arc(bHeadX, bHeadY, 6.6, 0, Math.PI * 2);
     targetCtx.fill();
 
-    // Backwards baseball cap (bill pointing back!)
-    targetCtx.fillStyle = secondary;
+    // Lush brown curly hair puffs (layered dark chocolate, chestnut & warm brown curls!)
+    const curlWave = Math.sin(elapsedTime * 12) * 0.55;
+    const darkCurls = [
+      [-5.5, -3.2, 3.1],
+      [-4.2, -6.2, 3.3],
+      [-1.0, -7.6, 3.4],
+      [2.5, -7.1, 3.1],
+      [5.2, -5.2, 2.7],
+      [-6.5, -0.4, 2.7],
+    ];
+    targetCtx.fillStyle = "#5c3317";
+    for (let i = 0; i < darkCurls.length; i++) {
+      const [cx, cy, cr] = darkCurls[i];
+      targetCtx.beginPath();
+      targetCtx.arc(bHeadX + cx, bHeadY + cy + (i % 2 === 0 ? curlWave : -curlWave) * 0.5, cr, 0, Math.PI * 2);
+      targetCtx.fill();
+    }
+    const midCurls = [
+      [-3.4, -4.8, 2.6],
+      [0.2, -6.4, 2.7],
+      [3.4, -5.5, 2.4],
+      [-5.2, -1.6, 2.3],
+      [-1.8, -7.8, 2.4],
+    ];
+    targetCtx.fillStyle = "#854d27";
+    for (let i = 0; i < midCurls.length; i++) {
+      const [cx, cy, cr] = midCurls[i];
+      targetCtx.beginPath();
+      targetCtx.arc(bHeadX + cx, bHeadY + cy - curlWave * 0.4, cr, 0, Math.PI * 2);
+      targetCtx.fill();
+    }
+    // Subtle sunlit curl highlights
+    targetCtx.fillStyle = "#a16236";
     targetCtx.beginPath();
-    targetCtx.arc(bHeadX, bHeadY - 1, 6.4, Math.PI * 0.95, Math.PI * 2.05);
+    targetCtx.arc(bHeadX - 1.5, bHeadY - 6.8, 1.5, 0, Math.PI * 2);
+    targetCtx.arc(bHeadX + 2.0, bHeadY - 6.1, 1.4, 0, Math.PI * 2);
+    targetCtx.arc(bHeadX - 4.4, bHeadY - 4.4, 1.3, 0, Math.PI * 2);
     targetCtx.fill();
-    targetCtx.fillRect(bHeadX - 10, bHeadY - 2.6, 6.5, 2.2);
 
     // Excited eyes & huge shouting grin
     targetCtx.fillStyle = "#0f172a";
     targetCtx.beginPath();
-    targetCtx.arc(bHeadX + 2.8, bHeadY - 1.2, 1.3, 0, Math.PI * 2);
+    targetCtx.arc(bHeadX + 3.0, bHeadY - 1.0, 1.35, 0, Math.PI * 2);
     targetCtx.fill();
     targetCtx.fillStyle = "#991b1b";
     targetCtx.beginPath();
-    targetCtx.arc(bHeadX + 2.8, bHeadY + 2.4, 2.2, 0, Math.PI);
+    targetCtx.arc(bHeadX + 3.0, bHeadY + 2.5, 2.3, 0, Math.PI);
     targetCtx.fill();
     targetCtx.restore();
 
-    // 2. YOUR RIDER Surfing on Blake's Back!
-    const backFootX = -7 * cosB;
-    const backFootY = blakeY - 7 * sinB - 6;
-    const frontFootX = 8 * cosB;
-    const frontFootY = blakeY + 8 * sinB - 6;
+    // 2. YOUR RIDER Surfing on tall Blake's Back!
+    const backFootX = -9 * cosB;
+    const backFootY = blakeY - 9 * sinB - 6.5;
+    const frontFootX = 11 * cosB;
+    const frontFootY = blakeY + 11 * sinB - 6.5;
 
-    const hipX = lerp(0, 2, grabAmt) + lerp(0, 3, japanAmt);
-    const hipY = blakeY - (isTuck ? 18 : 22);
+    const hipX = lerp(1, 3, grabAmt) + lerp(0, 3, japanAmt);
+    const hipY = blakeY - (isTuck ? 18.5 : 22.5);
     const shX = hipX + (isTuck ? 5 : 2) + grabAmt * 3;
     const shY = hipY - (isTuck ? 11 : 15) + grabAmt * 2;
 
@@ -4749,18 +4781,18 @@
       fHandX = lerp(fHandX, 22, eagleAmt);
       fHandY = lerp(fHandY, shY - 12, eagleAmt);
     } else if (japanAmt > grabAmt && japanAmt > 0.02) {
-      // Reach behind to grab Blake's sneaker!
-      const shoeX = -22 * cosB;
-      const shoeY = blakeY - 22 * sinB - 2;
+      // Reach behind to grab tall Blake's sneaker!
+      const shoeX = -32 * cosB;
+      const shoeY = blakeY - 32 * sinB - 2;
       bHandX = lerp(bHandX, shoeX, japanAmt);
       bHandY = lerp(bHandY, shoeY, japanAmt);
-      fHandX = lerp(fHandX, 20, japanAmt);
+      fHandX = lerp(fHandX, 22, japanAmt);
       fHandY = lerp(fHandY, shY - 12, japanAmt);
       lockBack = isGrabLocked;
     } else if (grabAmt > 0.02) {
       // Reach down to grab Blake's hoodie collar!
-      const collarX = 8 * cosB;
-      const collarY = blakeY + 8 * sinB - 5;
+      const collarX = 14 * cosB;
+      const collarY = blakeY + 14 * sinB - 6;
       fHandX = lerp(fHandX, collarX, grabAmt);
       fHandY = lerp(fHandY, collarY, grabAmt);
       bHandX = lerp(bHandX, -18, grabAmt);
