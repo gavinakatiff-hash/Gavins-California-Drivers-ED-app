@@ -483,6 +483,14 @@
     },
   };
 
+  // Simultaneous Flip + Grab/Eagle Fusion Combos!
+  const FUSION_TRICKS = {
+    "backflip+grab": { name: "MUTE BACKFLIP", points: 500, color: "#fde047" },
+    "backflip+eagle": { name: "EAGLE BACKFLIP", points: 550, color: "#34d399" },
+    "frontflip+grab": { name: "MUTE FRONTFLIP", points: 550, color: "#f472b6" },
+    "frontflip+eagle": { name: "EAGLE FRONTFLIP", points: 600, color: "#c084fc" },
+  };
+
   // Sky palettes that smoothly cycle as you descend further down the mountain
   const SKY_PALETTES = [
     {
@@ -940,8 +948,10 @@
     invulnTimer: 0,
     crashTimer: 0,
     boostTimer: 0,
-    currentTrick: null,
-    queuedTrick: null,
+    activeFlip: null,
+    activePose: null,
+    queuedFlip: null,
+    queuedPose: null,
     airComboCount: 0,
     airComboPoints: 0,
     airComboNames: [],
@@ -1312,8 +1322,10 @@
     skier.invulnTimer = 0;
     skier.crashTimer = 0;
     skier.boostTimer = 0;
-    skier.currentTrick = null;
-    skier.queuedTrick = null;
+    skier.activeFlip = null;
+    skier.activePose = null;
+    skier.queuedFlip = null;
+    skier.queuedPose = null;
     skier.airComboCount = 0;
     skier.airComboPoints = 0;
     skier.airComboNames = [];
@@ -1406,15 +1418,15 @@
 
     flashControlButton(`[data-trick="${trickId}"]`);
 
-    // Allow tricks when airborne (or give a mini-hop if player hits a trick key right on a ramp lip!)
+    // Allow tricks when airborne (or auto-jump + queue if pressed on a ramp!)
     const clearance = getTerrainY(skier.x) - skier.y;
     const canTrick = !skier.grounded && (clearance > 14 || skier.airTime > 0.04 || skier.vy < -40);
 
     if (!canTrick) {
-      // Helpful nudge: if player presses a trick button while on a ramp, auto-jump so it feels responsive!
       if (skier.grounded && getRampAt(skier.x)) {
         skier.jumpBuffer = 0.15;
-        skier.queuedTrick = trickId;
+        if (trick.type === "flip") skier.queuedFlip = trickId;
+        else skier.queuedPose = trickId;
       } else if (skier.grounded && elapsedTime - lastGroundTrickHint > 2.5) {
         lastGroundTrickHint = elapsedTime;
         spawnPopup(skier.x, skier.y - 54, "JUMP FIRST! (SPACE)", "#bae6fd", 15);
@@ -1422,59 +1434,129 @@
       return;
     }
 
-    if (!skier.currentTrick) {
-      startTrick(trick);
-    } else if (skier.currentTrick.elapsed / skier.currentTrick.duration >= 0.45) {
-      // Queue the next trick smoothly so combos feel effortless
-      skier.queuedTrick = trickId;
+    if (trick.type === "flip") {
+      if (!skier.activeFlip) {
+        startFlipTrick(trick);
+      } else if (skier.activeFlip.elapsed / skier.activeFlip.duration >= 0.45) {
+        skier.queuedFlip = trickId;
+      }
+    } else {
+      if (!skier.activePose) {
+        startPoseTrick(trick);
+      } else if (
+        skier.activePose.id !== trick.id &&
+        !skier.activePose.fusedWithFlip &&
+        skier.activePose.elapsed / skier.activePose.duration >= 0.45
+      ) {
+        skier.queuedPose = trickId;
+      }
     }
   }
 
-  function startTrick(trick) {
-    skier.currentTrick = {
+  function startFlipTrick(trick) {
+    const fusedPoseId = skier.activePose ? skier.activePose.id : null;
+    skier.activeFlip = {
       ...trick,
       elapsed: 0,
       startAngle: skier.angle,
+      fusedWithPoseId: fusedPoseId,
     };
-    skier.queuedTrick = null;
+    if (skier.activePose) {
+      skier.activePose.fusedWithFlip = true;
+    }
+    skier.queuedFlip = null;
     audio.playTrickStart(trick.id);
-    spawnSparkles(skier.x, skier.y - 24, trick.color, 9);
+    spawnSparkles(skier.x, skier.y - 24, fusedPoseId ? "#fde047" : trick.color, fusedPoseId ? 14 : 9);
     updateTrickDockHighlight();
   }
 
-  function completeCurrentTrick() {
-    const tr = skier.currentTrick;
-    if (!tr) return;
+  function startPoseTrick(trick) {
+    const hasFlip = Boolean(skier.activeFlip);
+    skier.activePose = {
+      ...trick,
+      elapsed: 0,
+      fusedWithFlip: hasFlip,
+    };
+    if (skier.activeFlip) {
+      skier.activeFlip.fusedWithPoseId = trick.id;
+    }
+    skier.queuedPose = null;
+    audio.playTrickStart(trick.id);
+    spawnSparkles(skier.x, skier.y - 24, hasFlip ? "#fde047" : trick.color, hasFlip ? 14 : 9);
+    updateTrickDockHighlight();
+  }
 
-    skier.airComboCount += 1;
-    skier.airComboPoints += tr.points;
-    skier.airComboNames.push(tr.name);
-    skier.currentTrick = null;
+  function completeActiveFlip() {
+    const fl = skier.activeFlip;
+    if (!fl) return;
+
+    const fusionKey = fl.fusedWithPoseId ? `${fl.id}+${fl.fusedWithPoseId}` : null;
+    const fusion = fusionKey ? FUSION_TRICKS[fusionKey] : null;
+
+    skier.activeFlip = null;
+    if (fusion && skier.activePose && skier.activePose.fusedWithFlip) {
+      skier.activePose = null;
+    }
+
+    if (fusion) {
+      skier.airComboCount += 2;
+      skier.airComboPoints += fusion.points;
+      skier.airComboNames.push(fusion.name);
+      audio.playTrickComplete(skier.airComboCount, true);
+      spawnSparkles(skier.x, skier.y - 26, fusion.color, 22);
+      spawnPopup(skier.x, skier.y - 68, `★ ${fusion.name}! +${fusion.points}`, fusion.color, 22);
+    } else {
+      skier.airComboCount += 1;
+      skier.airComboPoints += fl.points;
+      skier.airComboNames.push(fl.name);
+      audio.playTrickComplete(skier.airComboCount, false);
+      spawnSparkles(skier.x, skier.y - 26, fl.color, 15);
+      spawnPopup(skier.x, skier.y - 62, `${fl.name}! +${fl.points}`, fl.color, 20);
+    }
 
     // Normalize angle gently after a full 360 flip
     skier.angle = clamp(getTerrainSlope(skier.x) * 0.5, -0.35, 0.35);
 
-    audio.playTrickComplete(skier.airComboCount);
-    spawnSparkles(skier.x, skier.y - 26, tr.color, 15);
-    spawnPopup(
-      skier.x,
-      skier.y - 62,
-      `${tr.name}! +${tr.points}`,
-      tr.color,
-      20
-    );
+    updateComboBanner();
+    updateTrickDockHighlight();
+
+    // Immediately chain queued flip/pose if still high enough
+    const clearance = getTerrainY(skier.x) - skier.y;
+    if (skier.queuedFlip && !skier.grounded && clearance > 26) {
+      const nextFlip = TRICKS[skier.queuedFlip];
+      if (nextFlip) startFlipTrick(nextFlip);
+    } else {
+      skier.queuedFlip = null;
+    }
+    if (skier.queuedPose && !skier.activePose && !skier.grounded && clearance > 26) {
+      const nextPose = TRICKS[skier.queuedPose];
+      if (nextPose) startPoseTrick(nextPose);
+    }
+  }
+
+  function completeActivePose() {
+    const ps = skier.activePose;
+    if (!ps) return;
+
+    skier.activePose = null;
+    skier.airComboCount += 1;
+    skier.airComboPoints += ps.points;
+    skier.airComboNames.push(ps.name);
+
+    audio.playTrickComplete(skier.airComboCount, false);
+    spawnSparkles(skier.x, skier.y - 26, ps.color, 14);
+    spawnPopup(skier.x, skier.y - 62, `${ps.name}! +${ps.points}`, ps.color, 19);
 
     updateComboBanner();
     updateTrickDockHighlight();
 
-    // Immediately chain queued trick if still well above the snow
-    if (skier.queuedTrick && !skier.grounded) {
-      const nextTrick = TRICKS[skier.queuedTrick];
+    if (skier.queuedPose && !skier.grounded) {
+      const nextPose = TRICKS[skier.queuedPose];
       const clearance = getTerrainY(skier.x) - skier.y;
-      if (nextTrick && clearance > 26) {
-        startTrick(nextTrick);
+      if (nextPose && clearance > 26) {
+        startPoseTrick(nextPose);
       } else {
-        skier.queuedTrick = null;
+        skier.queuedPose = null;
       }
     }
   }
@@ -1488,8 +1570,10 @@
     skier.vx = Math.max(240, skier.vx * 0.56);
     skier.vy = -120;
     skier.grounded = false;
-    skier.currentTrick = null;
-    skier.queuedTrick = null;
+    skier.activeFlip = null;
+    skier.activePose = null;
+    skier.queuedFlip = null;
+    skier.queuedPose = null;
 
     const lostCombo = skier.airComboCount > 0;
     skier.airComboCount = 0;
@@ -1546,7 +1630,11 @@
     const isAir = !skier.grounded && mode === "playing" && skier.crashTimer <= 0;
     trickDockEl.classList.toggle("airborne", isAir);
     trickButtons.forEach((btn) => {
-      const active = Boolean(skier.currentTrick && skier.currentTrick.id === btn.dataset.trick);
+      const id = btn.dataset.trick;
+      const active = Boolean(
+        (skier.activeFlip && skier.activeFlip.id === id) ||
+        (skier.activePose && skier.activePose.id === id)
+      );
       btn.classList.toggle("active-trick", active);
     });
   }
@@ -1666,10 +1754,16 @@
       if ((upcomingRamp || upcomingObs) && skier.grounded) {
         skier.jumpBuffer = 0.12;
       }
-      if (!skier.grounded && !skier.currentTrick && skier.vy < -60 && getTerrainY(skier.x) - skier.y > 70) {
-        const demoTricks = ["backflip", "grab", "eagle"];
-        const chosen = TRICKS[demoTricks[Math.floor(Math.random() * demoTricks.length)]];
-        skier.currentTrick = { ...chosen, elapsed: 0, startAngle: skier.angle };
+      if (!skier.grounded && !skier.activeFlip && !skier.activePose && skier.vy < -60 && getTerrainY(skier.x) - skier.y > 70) {
+        const roll = Math.random();
+        if (roll < 0.45) {
+          skier.activeFlip = { ...TRICKS.backflip, elapsed: 0, startAngle: skier.angle, fusedWithPoseId: "grab" };
+          skier.activePose = { ...TRICKS.grab, elapsed: 0, fusedWithFlip: true };
+        } else if (roll < 0.75) {
+          skier.activeFlip = { ...TRICKS.backflip, elapsed: 0, startAngle: skier.angle, fusedWithPoseId: null };
+        } else {
+          skier.activePose = { ...TRICKS.eagle, elapsed: 0, fusedWithFlip: false };
+        }
       }
     } else {
       skier.tucking = keys.tuck && skier.grounded && skier.crashTimer <= 0;
@@ -1728,10 +1822,14 @@
       if (!isTitleDemo) audio.playJump(Boolean(onRamp));
       spawnSnowSpray(skier.x, skier.y, onRamp ? 16 : 10, 1.0);
 
-      // Immediately launch queued trick if player tapped trick on ramp
-      if (skier.queuedTrick) {
-        const queued = TRICKS[skier.queuedTrick];
-        if (queued) startTrick(queued);
+      // Immediately launch queued tricks if player tapped trick buttons on ramp
+      if (skier.queuedFlip) {
+        const queuedF = TRICKS[skier.queuedFlip];
+        if (queuedF) startFlipTrick(queuedF);
+      }
+      if (skier.queuedPose) {
+        const queuedP = TRICKS[skier.queuedPose];
+        if (queuedP) startPoseTrick(queuedP);
       }
     }
 
@@ -1786,7 +1884,7 @@
       // Airborne physics
       skier.airTime += dt;
       const glideFactor =
-        skier.currentTrick && skier.currentTrick.glide && skier.vy > 0 ? 0.62 : 1.0;
+        skier.activePose && skier.activePose.glide && skier.vy > 0 ? 0.62 : 1.0;
       const gravity = 1040 * glideFactor;
       skier.vy += gravity * dt;
       skier.y += skier.vy * dt;
@@ -1797,29 +1895,22 @@
         skier.peakClearance = clearance;
       }
 
-      // Advance active trick
-      if (skier.currentTrick) {
-        const tr = skier.currentTrick;
-        tr.elapsed += dt;
-        const progress = clamp(tr.elapsed / tr.duration, 0, 1);
+      // Advance active flip (rotation channel)
+      if (skier.activeFlip) {
+        const fl = skier.activeFlip;
+        fl.elapsed += dt;
+        const progress = clamp(fl.elapsed / fl.duration, 0, 1);
+        const eased = progress < 0.5
+          ? 2 * progress * progress
+          : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+        skier.angle = fl.startAngle + fl.dir * Math.PI * 2 * eased;
 
-        if (tr.type === "flip") {
-          // Smooth eased 360° rotation
-          const eased = progress < 0.5
-            ? 2 * progress * progress
-            : 1 - Math.pow(-2 * progress + 2, 2) / 2;
-          skier.angle = tr.startAngle + tr.dir * Math.PI * 2 * eased;
-        } else {
-          // Stylish air posture
-          const targetAngle = clamp(skier.vy * 0.00055, -0.35, 0.42);
-          skier.angle = lerp(skier.angle, targetAngle, clamp(dt * 10, 0, 1));
-        }
-
-        if (tr.elapsed >= tr.duration) {
+        if (fl.elapsed >= fl.duration) {
           if (isTitleDemo) {
-            skier.currentTrick = null;
+            skier.activeFlip = null;
+            if (skier.activePose && skier.activePose.fusedWithFlip) skier.activePose = null;
           } else {
-            completeCurrentTrick();
+            completeActiveFlip();
           }
         }
       } else if (skier.crashTimer > 0) {
@@ -1830,6 +1921,19 @@
         skier.angle = lerp(skier.angle, targetAngle, clamp(dt * 6, 0, 1));
       }
 
+      // Advance active pose (grab / eagle channel — held through flip if fused!)
+      if (skier.activePose) {
+        const ps = skier.activePose;
+        ps.elapsed += dt;
+        if (!ps.fusedWithFlip && ps.elapsed >= ps.duration) {
+          if (isTitleDemo) {
+            skier.activePose = null;
+          } else {
+            completeActivePose();
+          }
+        }
+      }
+
       // Touchdown detection
       if (skier.y >= groundY && skier.vy >= 0) {
         skier.y = groundY;
@@ -1838,8 +1942,8 @@
 
         // Check if skier landed mid-flip (upside down!)
         let botchedFlip = false;
-        if (!isTitleDemo && skier.currentTrick && skier.currentTrick.type === "flip") {
-          const p = skier.currentTrick.elapsed / skier.currentTrick.duration;
+        if (!isTitleDemo && skier.activeFlip) {
+          const p = skier.activeFlip.elapsed / skier.activeFlip.duration;
           if (p > 0.22 && p < 0.8) {
             botchedFlip = true;
           }
@@ -1851,16 +1955,25 @@
         if (botchedFlip) {
           triggerCrash("BOTCHED FLIP!");
         } else {
-          // If a flip was >= 80% done on landing, generously credit it!
-          if (!isTitleDemo && skier.currentTrick) {
-            const p = skier.currentTrick.elapsed / skier.currentTrick.duration;
-            if (p >= 0.78 || (skier.currentTrick.type === "pose" && p >= 0.55)) {
-              completeCurrentTrick();
+          // Generously credit a flip >= 78% done (including its fused grab/eagle!)
+          if (!isTitleDemo && skier.activeFlip) {
+            const p = skier.activeFlip.elapsed / skier.activeFlip.duration;
+            if (p >= 0.78) {
+              completeActiveFlip();
             } else {
-              skier.currentTrick = null;
+              skier.activeFlip = null;
             }
           }
-          skier.queuedTrick = null;
+          if (!isTitleDemo && skier.activePose && !skier.activePose.fusedWithFlip) {
+            const p = skier.activePose.elapsed / skier.activePose.duration;
+            if (p >= 0.55) {
+              completeActivePose();
+            }
+          }
+          skier.activeFlip = null;
+          skier.activePose = null;
+          skier.queuedFlip = null;
+          skier.queuedPose = null;
           skier.angle = landingAngle;
 
           // Bank combo points on clean landing (scaled by trail score multiplier!)
@@ -2707,13 +2820,21 @@
     ctx.fill();
     ctx.restore();
 
-    // Active trick pose info
-    const trickId = skier.currentTrick ? skier.currentTrick.id : null;
+    // Active trick pose info (supports simultaneous Flip + Grab/Eagle fusion!)
+    const isGrab = Boolean(skier.activePose && skier.activePose.id === "grab");
+    const isEagle = Boolean(skier.activePose && skier.activePose.id === "eagle");
+    const isFusion = Boolean(skier.activeFlip && skier.activePose);
     const pose = {
-      isTuck: skier.tucking || trickId === "backflip" || trickId === "frontflip",
-      isGrab: trickId === "grab",
-      isEagle: trickId === "eagle",
-      trickColor: skier.currentTrick ? skier.currentTrick.color : null,
+      isTuck: !isGrab && !isEagle && (skier.tucking || Boolean(skier.activeFlip)),
+      isGrab,
+      isEagle,
+      trickColor: isFusion
+        ? "#fde047"
+        : skier.activeFlip
+          ? skier.activeFlip.color
+          : skier.activePose
+            ? skier.activePose.color
+            : null,
     };
 
     ctx.save();
