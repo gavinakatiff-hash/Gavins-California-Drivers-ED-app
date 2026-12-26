@@ -166,6 +166,10 @@ body {
   transform: scale(0.94);
 }
 
+.icon-btn.muted-off {
+  opacity: 0.48;
+}
+
 /* Combo Banner */
 .combo-banner {
   display: flex;
@@ -842,12 +846,45 @@ kbd {
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
+.shop-preview-frame {
+  position: relative;
+  display: inline-flex;
+}
+
 #shop-preview-canvas {
   width: 196px;
   height: 196px;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: linear-gradient(180deg, #1d4ed8, #60a5fa 65%, #e0f2fe 100%);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.shop-preview-frame.is-previewing #shop-preview-canvas {
+  border-color: rgba(56, 189, 248, 0.85);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+}
+
+.shop-preview-badge {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #e0f2fe;
+  background: rgba(14, 165, 233, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.45);
+}
+
+.equipped-summary strong.preview-highlight {
+  color: #7dd3fc;
 }
 
 .equipped-summary {

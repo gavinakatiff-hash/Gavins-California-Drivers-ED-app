@@ -14,6 +14,8 @@
   const shopScreenEl = document.getElementById("screen-shop");
   const shopPreviewCanvas = document.getElementById("shop-preview-canvas");
   const shopPreviewCtx = shopPreviewCanvas ? shopPreviewCanvas.getContext("2d") : null;
+  const shopPreviewFrameEl = shopPreviewCanvas ? shopPreviewCanvas.parentElement : null;
+  const shopPreviewBadgeEl = document.getElementById("shop-preview-badge");
   const shopItemsGridEl = document.getElementById("shop-items-grid");
   const shopBankCoinsEl = document.getElementById("shop-bank-coins");
   const eqSkiNameEl = document.getElementById("eq-ski-name");
@@ -45,6 +47,7 @@
   const btnResume = document.getElementById("btn-resume");
   const btnRestartPause = document.getElementById("btn-restart-pause");
   const btnPlayAgain = document.getElementById("btn-play-again");
+  const btnMusic = document.getElementById("btn-music");
   const btnMute = document.getElementById("btn-mute");
   const btnPause = document.getElementById("btn-pause");
   const btnShopStart = document.getElementById("btn-shop-start");
@@ -635,12 +638,80 @@
   let activeShopTab = "skis";
   let shopOpen = false;
   let shopReturnMode = "title";
+  let hoveredShopPreview = null; // { category, id } when hovering an item in the Pro Shop
 
   function getEquippedGear() {
     const ski = SHOP_CATALOG.skis.find((s) => s.id === shopState.equipped.skis) || SHOP_CATALOG.skis[0];
     const pole = SHOP_CATALOG.poles.find((p) => p.id === shopState.equipped.poles) || SHOP_CATALOG.poles[0];
     const outfit = SHOP_CATALOG.outfits.find((o) => o.id === shopState.equipped.outfits) || SHOP_CATALOG.outfits[0];
     return { ski, pole, outfit };
+  }
+
+  function getPreviewGear() {
+    const gear = getEquippedGear();
+    if (!hoveredShopPreview) return gear;
+    const { category, id } = hoveredShopPreview;
+    if (category === "skis") {
+      const found = SHOP_CATALOG.skis.find((s) => s.id === id);
+      if (found) gear.ski = found;
+    } else if (category === "poles") {
+      const found = SHOP_CATALOG.poles.find((p) => p.id === id);
+      if (found) gear.pole = found;
+    } else if (category === "outfits") {
+      const found = SHOP_CATALOG.outfits.find((o) => o.id === id);
+      if (found) gear.outfit = found;
+    }
+    return gear;
+  }
+
+  function updateShopPreviewSummary() {
+    const gear = getPreviewGear();
+    const isPreviewing = Boolean(
+      hoveredShopPreview &&
+      shopState.equipped[hoveredShopPreview.category] !== hoveredShopPreview.id
+    );
+
+    if (eqSkiNameEl) {
+      eqSkiNameEl.textContent = gear.ski.name;
+      eqSkiNameEl.classList.toggle(
+        "preview-highlight",
+        isPreviewing && hoveredShopPreview.category === "skis"
+      );
+    }
+    if (eqPoleNameEl) {
+      eqPoleNameEl.textContent = gear.pole.name;
+      eqPoleNameEl.classList.toggle(
+        "preview-highlight",
+        isPreviewing && hoveredShopPreview.category === "poles"
+      );
+    }
+    if (eqOutfitNameEl) {
+      eqOutfitNameEl.textContent = gear.outfit.name;
+      eqOutfitNameEl.classList.toggle(
+        "preview-highlight",
+        isPreviewing && hoveredShopPreview.category === "outfits"
+      );
+    }
+    if (shopPreviewBadgeEl) {
+      shopPreviewBadgeEl.classList.toggle("hidden", !isPreviewing);
+      if (isPreviewing) {
+        const previewItem =
+          hoveredShopPreview.category === "skis"
+            ? gear.ski
+            : hoveredShopPreview.category === "poles"
+              ? gear.pole
+              : gear.outfit;
+        shopPreviewBadgeEl.textContent = `PREVIEW: ${previewItem.name.toUpperCase()}`;
+      }
+    }
+    if (shopPreviewFrameEl) {
+      shopPreviewFrameEl.classList.toggle("is-previewing", isPreviewing);
+    }
+  }
+
+  function setHoveredShopPreview(preview) {
+    hoveredShopPreview = preview;
+    updateShopPreviewSummary();
   }
 
   function updateCoinBankDisplays() {
@@ -655,10 +726,7 @@
 
   function renderShopItems() {
     if (!shopItemsGridEl) return;
-    const { ski, pole, outfit } = getEquippedGear();
-    if (eqSkiNameEl) eqSkiNameEl.textContent = ski.name;
-    if (eqPoleNameEl) eqPoleNameEl.textContent = pole.name;
-    if (eqOutfitNameEl) eqOutfitNameEl.textContent = outfit.name;
+    updateShopPreviewSummary();
 
     shopTabButtons.forEach((btn) => {
       const isActive = btn.dataset.tab === activeShopTab;
@@ -724,6 +792,26 @@
 
       card.appendChild(top);
       card.appendChild(actionBtn);
+
+      // Hover or focus any shop item card to preview it live on the character!
+      const previewCat = activeShopTab;
+      card.addEventListener("mouseenter", () => {
+        setHoveredShopPreview({ category: previewCat, id: item.id });
+      });
+      card.addEventListener("mouseleave", () => {
+        if (hoveredShopPreview && hoveredShopPreview.category === previewCat && hoveredShopPreview.id === item.id) {
+          setHoveredShopPreview(null);
+        }
+      });
+      card.addEventListener("focusin", () => {
+        setHoveredShopPreview({ category: previewCat, id: item.id });
+      });
+      card.addEventListener("focusout", () => {
+        if (hoveredShopPreview && hoveredShopPreview.category === previewCat && hoveredShopPreview.id === item.id) {
+          setHoveredShopPreview(null);
+        }
+      });
+
       shopItemsGridEl.appendChild(card);
     });
   }
@@ -755,8 +843,10 @@
 
   function openShop(fromMode) {
     audio.unlock();
+    audio.setMusicDucked(true);
     shopReturnMode = fromMode || mode;
     shopOpen = true;
+    hoveredShopPreview = null;
     startScreenEl.classList.add("hidden");
     pauseScreenEl.classList.add("hidden");
     gameOverScreenEl.classList.add("hidden");
@@ -768,6 +858,8 @@
   function closeShop() {
     if (!shopOpen) return;
     shopOpen = false;
+    hoveredShopPreview = null;
+    audio.setMusicDucked(shopReturnMode === "paused");
     if (shopScreenEl) shopScreenEl.classList.add("hidden");
     updateCoinBankDisplays();
     if (shopReturnMode === "title") {
@@ -1461,7 +1553,9 @@
   // Game Flow
   function startGame() {
     audio.unlock();
+    audio.setMusicDucked(false);
     shopOpen = false;
+    hoveredShopPreview = null;
     resetWorld();
     mode = "playing";
     startScreenEl.classList.add("hidden");
@@ -1481,10 +1575,12 @@
     }
     if (mode === "playing") {
       mode = "paused";
+      audio.setMusicDucked(true);
       updateCoinBankDisplays();
       pauseScreenEl.classList.remove("hidden");
     } else if (mode === "paused") {
       mode = "playing";
+      audio.setMusicDucked(false);
       pauseScreenEl.classList.add("hidden");
       lastFrameTime = performance.now();
     }
@@ -2624,7 +2720,7 @@
     const pCtx = shopPreviewCtx;
     const w = shopPreviewCanvas.width;
     const h = shopPreviewCanvas.height;
-    const gear = getEquippedGear();
+    const gear = getPreviewGear();
 
     pCtx.clearRect(0, 0, w, h);
 
@@ -2658,6 +2754,26 @@
     pCtx.lineTo(0, h);
     pCtx.closePath();
     pCtx.fill();
+
+    // Preview carved ski trail on the showcase slope
+    pCtx.save();
+    pCtx.lineCap = "round";
+    pCtx.lineWidth = 4.5;
+    if (gear.ski.trail === "rainbow") {
+      const grad = pCtx.createLinearGradient(0, h * 0.72, w * 0.5, h * 0.78);
+      grad.addColorStop(0, "rgba(244, 63, 94, 0.05)");
+      grad.addColorStop(0.35, `hsla(${(elapsedTime * 180) % 360}, 92%, 62%, 0.65)`);
+      grad.addColorStop(0.7, `hsla(${(elapsedTime * 180 + 120) % 360}, 92%, 62%, 0.75)`);
+      grad.addColorStop(1, `hsla(${(elapsedTime * 180 + 240) % 360}, 92%, 62%, 0.85)`);
+      pCtx.strokeStyle = grad;
+    } else {
+      pCtx.strokeStyle = gear.ski.trail;
+    }
+    pCtx.beginPath();
+    pCtx.moveTo(8, h * 0.735);
+    pCtx.lineTo(w * 0.46, h * 0.78);
+    pCtx.stroke();
+    pCtx.restore();
 
     // Flowing scarf in showcase breeze
     const bob = Math.sin(elapsedTime * 3.2) * 2.5;
@@ -2786,8 +2902,26 @@
     requestAnimationFrame(frame);
   }
 
+  function syncAudioButtons() {
+    if (btnMute) {
+      btnMute.textContent = audio.muted ? "🔇" : "🔊";
+      btnMute.classList.toggle("muted-off", audio.muted);
+    }
+    if (btnMusic) {
+      btnMusic.classList.toggle("muted-off", !audio.musicEnabled || audio.muted);
+    }
+  }
+
+  // Unlock Web Audio + start calm alpine house music on first user gesture
+  const unlockOnce = () => {
+    audio.unlock();
+    syncAudioButtons();
+  };
+  window.addEventListener("pointerdown", unlockOnce, { once: true });
+
   // Keyboard Controls
   window.addEventListener("keydown", (e) => {
+    audio.unlock();
     const code = e.code;
 
     if (["Space", "ArrowUp", "ArrowDown"].includes(code)) {
@@ -2802,8 +2936,14 @@
     }
 
     if (code === "KeyM") {
-      const muted = audio.toggleMute();
-      btnMute.textContent = muted ? "🔇" : "🔊";
+      audio.toggleMute();
+      syncAudioButtons();
+      return;
+    }
+
+    if (code === "KeyN") {
+      audio.toggleMusic();
+      syncAudioButtons();
       return;
     }
 
@@ -2885,13 +3025,27 @@
   shopTabButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       activeShopTab = btn.dataset.tab;
+      hoveredShopPreview = null;
       renderShopItems();
     });
   });
 
+  if (shopItemsGridEl) {
+    shopItemsGridEl.addEventListener("mouseleave", () => {
+      setHoveredShopPreview(null);
+    });
+  }
+
+  if (btnMusic) {
+    btnMusic.addEventListener("click", () => {
+      audio.toggleMusic();
+      syncAudioButtons();
+    });
+  }
+
   btnMute.addEventListener("click", () => {
-    const muted = audio.toggleMute();
-    btnMute.textContent = muted ? "🔇" : "🔊";
+    audio.toggleMute();
+    syncAudioButtons();
   });
 
   trickButtons.forEach((btn) => {
@@ -2939,5 +3093,6 @@
   updateTrailUI();
   resetWorld();
   updateCoinBankDisplays();
+  syncAudioButtons();
   requestAnimationFrame(frame);
 })();

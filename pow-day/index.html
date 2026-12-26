@@ -49,7 +49,10 @@
           <span class="stat-label">BEST</span>
           <span id="hud-best" class="stat-value">0</span>
         </div>
-        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">
+        <button id="btn-music" class="icon-btn" type="button" title="Toggle House Music (N)" aria-label="Toggle House Music">
+          🎵
+        </button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Mute All Sound (M)" aria-label="Toggle Sound">
           🔊
         </button>
         <button id="btn-pause" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause Game">
@@ -273,7 +276,10 @@
 
         <div class="shop-body">
           <div class="shop-preview-panel">
-            <canvas id="shop-preview-canvas" width="210" height="210" aria-label="Equipped gear preview"></canvas>
+            <div class="shop-preview-frame">
+              <canvas id="shop-preview-canvas" width="210" height="210" aria-label="Equipped gear preview"></canvas>
+              <div id="shop-preview-badge" class="shop-preview-badge hidden">PREVIEWING</div>
+            </div>
             <div class="equipped-summary" id="shop-equipped-summary">
               <div><span>Skis:</span> <strong id="eq-ski-name">Alpine Blue</strong></div>
               <div><span>Poles:</span> <strong id="eq-pole-name">Classic Alloy</strong></div>
