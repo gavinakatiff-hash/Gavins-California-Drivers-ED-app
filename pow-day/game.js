@@ -261,7 +261,7 @@
     const track = audio.setTrackForTrail(trail.id);
     if (track) {
       trackNameEls.forEach((el) => {
-        el.textContent = track.name;
+        el.textContent = `${track.name} • ${track.bpm} BPM`;
       });
     }
   }

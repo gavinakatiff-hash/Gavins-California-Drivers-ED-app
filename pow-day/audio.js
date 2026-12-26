@@ -1,8 +1,7 @@
 /**
- * Procedural Web Audio synthesizer & 5-track trail-matched E-House music engine for Pow Day.
- * Each ski run (Green -> Blue -> Black -> Double Black -> Triple Black) has its own custom beat
- * progressing from upbeat funky deep house to extreme dark party / acid e-house, complete with
- * crisp club hi-hats and a funky syncopated middle groove.
+ * Procedural Web Audio synthesizer & 5-track trail-matched Brass/E-House music engine for Pow Day.
+ * Progresses from a chill 100 BPM sunlit sax & tuba groove on Green all the way up to
+ * a blistering 225 BPM dark acid & brass party overdrive on Triple Black!
  */
 class SkiAudio {
   constructor() {
@@ -32,10 +31,10 @@ class SkiAudio {
       green: {
         id: "green",
         name: "Sunlit Groove",
-        bpm: 118,
+        bpm: 100,
         bassBoost: 6.5,
         warmthCut: 4800,
-        hatGain: 0.84,
+        hatGain: 0.82,
         chords: [
           { sub: 41, bass: 53, pad: [53, 57, 60, 64], stab: [53, 57, 60] }, // Fmaj7
           { sub: 43, bass: 55, pad: [55, 59, 62, 64], stab: [55, 59, 62] }, // G6
@@ -46,6 +45,11 @@ class SkiAudio {
         afroPerc: true,
         bassMode: "upbeatBounce",
         funkStyle: "rhodesChop",
+        useTuba: true,
+        useSax: true,
+        useBrassStab: false,
+        // Warm, chill tenor sax riff in A minor / C major
+        saxRiff: { 0: [64, 3.4], 6: [67, 2.4], 10: [69, 3.6], 18: [67, 2.8], 24: [64, 3.2], 32: [60, 3.2], 38: [64, 2.4], 42: [67, 3.8], 50: [64, 2.6], 56: [62, 3.4] },
         hook: [60, 64, 67, 64, 62, 60, 57, 60],
         hookPattern: "upbeatStab",
         cutoffBase: 620,
@@ -53,9 +57,9 @@ class SkiAudio {
       blue: {
         id: "blue",
         name: "Bluebird Funk",
-        bpm: 121,
-        bassBoost: 7.0,
-        warmthCut: 4500,
+        bpm: 124,
+        bassBoost: 7.2,
+        warmthCut: 4600,
         hatGain: 0.9,
         chords: [
           { sub: 40, bass: 52, pad: [52, 55, 59, 62], stab: [52, 55, 59] }, // Em7
@@ -67,6 +71,11 @@ class SkiAudio {
         afroPerc: true,
         bassMode: "discoRoll",
         funkStyle: "wahClav",
+        useTuba: true,
+        useSax: true,
+        useBrassStab: true,
+        // Catchy groovy funk-house sax melody!
+        saxRiff: { 2: [64, 2.6], 6: [67, 2.4], 10: [71, 3.4], 18: [67, 2.4], 22: [64, 3.0], 34: [69, 2.6], 38: [67, 2.2], 42: [64, 3.2], 50: [62, 2.4], 54: [66, 3.2], 60: [67, 2.8] },
         hook: [59, 62, 64, 62, 59, 55, 57, 59],
         hookPattern: "upbeatStab",
         cutoffBase: 580,
@@ -74,9 +83,9 @@ class SkiAudio {
       black: {
         id: "black",
         name: "Take My Pulse",
-        bpm: 123,
-        bassBoost: 7.5,
-        warmthCut: 4100,
+        bpm: 152,
+        bassBoost: 7.6,
+        warmthCut: 4200,
         hatGain: 0.94,
         chords: [
           { sub: 41, bass: 53, pad: [53, 56, 60, 63], stab: [53, 56, 60] }, // Fm7
@@ -88,6 +97,11 @@ class SkiAudio {
         afroPerc: true,
         bassMode: "eHouseRoll",
         funkStyle: "wahClav",
+        useTuba: true,
+        useSax: true,
+        useBrassStab: true,
+        // Moody, dark F-minor club saxophone licks!
+        saxRiff: { 0: [60, 3.2], 6: [63, 2.6], 10: [65, 3.4], 20: [63, 2.8], 26: [60, 3.4], 32: [61, 3.0], 38: [60, 2.6], 44: [56, 3.4], 50: [58, 2.8], 56: [60, 3.6] },
         hook: [53, 56, 53, 60, 56, 53, 51, 53],
         hookPattern: "clubStab",
         cutoffBase: 500,
@@ -95,9 +109,9 @@ class SkiAudio {
       "double-black": {
         id: "double-black",
         name: "Afterhours Knees",
-        bpm: 126,
+        bpm: 186,
         bassBoost: 8.2,
-        warmthCut: 4000,
+        warmthCut: 4100,
         hatGain: 0.98,
         chords: [
           { sub: 36, bass: 48, pad: [48, 51, 55, 58], stab: [48, 51, 55] }, // Cm7
@@ -109,6 +123,11 @@ class SkiAudio {
         afroPerc: false,
         bassMode: "electroPump",
         funkStyle: "slapBreak",
+        useTuba: true,
+        useSax: true,
+        useBrassStab: true,
+        // Punchy dark C-minor brass-house sax hook!
+        saxRiff: { 0: [60, 3.0], 8: [63, 2.6], 12: [62, 2.8], 18: [60, 3.2], 26: [58, 3.0], 32: [56, 3.2], 40: [60, 2.8], 48: [58, 3.0], 56: [55, 3.6] },
         hook: [48, 51, 55, 51, 48, 46, 48, 51],
         hookPattern: "darkArp",
         cutoffBase: 470,
@@ -116,10 +135,10 @@ class SkiAudio {
       "triple-black": {
         id: "triple-black",
         name: "Black Diamond Overdrive",
-        bpm: 130,
+        bpm: 225,
         bassBoost: 8.8,
-        warmthCut: 4300,
-        hatGain: 1.05,
+        warmthCut: 4400,
+        hatGain: 1.04,
         chords: [
           { sub: 40, bass: 52, pad: [52, 55, 59, 62], stab: [52, 55, 59] }, // Em7
           { sub: 40, bass: 52, pad: [52, 55, 58, 62], stab: [52, 55, 58] }, // dark tension
@@ -130,9 +149,14 @@ class SkiAudio {
         afroPerc: false,
         bassMode: "acidRoll",
         funkStyle: "slapBreak",
+        useTuba: true,
+        useSax: true,
+        useBrassStab: true,
+        // Fiery 225 BPM adrenaline horn/sax lead blasts!
+        saxRiff: { 0: [64, 3.2], 6: [67, 2.4], 12: [64, 2.8], 16: [63, 3.0], 24: [64, 3.2], 32: [67, 3.2], 40: [64, 2.8], 48: [62, 3.0], 54: [63, 2.6], 60: [64, 3.4] },
         hook: [52, 55, 59, 55, 52, 50, 52, 55],
         hookPattern: "darkArp",
-        cutoffBase: 540,
+        cutoffBase: 550,
       },
     };
   }
@@ -245,7 +269,7 @@ class SkiAudio {
     this.darkWarmth.frequency.setValueAtTime(4200, this.ctx.currentTime);
     this.darkWarmth.Q.setValueAtTime(0.55, this.ctx.currentTime);
 
-    // Dedicated crisp hi-hat bus so hats sizzle cleanly without making synths harsh
+    // Dedicated crisp hi-hat bus so hats sizzle cleanly without making synths/horns harsh
     this.hatBus = this.ctx.createGain();
     this.hatBus.gain.setValueAtTime(0.92, this.ctx.currentTime);
 
@@ -361,7 +385,7 @@ class SkiAudio {
         this.nextStepTime += stepDur;
         this.stepIndex = (this.stepIndex + 1) % 128;
       }
-    }, 35);
+    }, 30);
   }
 
   _scheduleTrackStep(track, step, time, stepDur) {
@@ -373,47 +397,51 @@ class SkiAudio {
     const chord = track.chords[bar];
     const breath = 0.5 - 0.5 * Math.cos((step / 128) * Math.PI * 2);
 
-    // Bars 2-3 & 6-7 unlock the funky syncopated middle pocket!
+    // Bars 2-3 & 6-7 unlock the funky syncopated middle pocket (plus Sax & Tuba showcase!)
     const isFunkPocket = barIn8 === 2 || barIn8 === 3 || barIn8 === 6 || barIn8 === 7;
     const isExtreme = track.id === "double-black" || track.id === "triple-black";
+    const beatDur = stepDur * 4;
 
     // 1. Kick drum (4-on-the-floor + funky syncopated ghost kick in the middle)
     if (bs % 4 === 0) {
-      this._playClubKick(time, false, isExtreme);
+      this._playClubKick(time, false, isExtreme, Math.min(0.3, beatDur * 0.62));
     } else if (isFunkPocket && (bs === 10 || bs === 14)) {
-      this._playClubKick(time, true, isExtreme);
+      this._playClubKick(time, true, isExtreme, Math.min(0.2, beatDur * 0.45));
     }
 
-    // 2. Crisp Driving Club Hi-Hats (progresses from breezy Green to blazing Triple Black rides!)
-    const swing = bs % 2 === 1 ? stepDur * 0.085 : 0;
+    // 2. Crisp Driving Club Hi-Hats (scales cleanly from 100 BPM breezy to 225 BPM overdrive!)
+    const swing = bs % 2 === 1 ? stepDur * 0.08 : 0;
+    const openDur = Math.min(0.16, stepDur * 1.45);
+    const closedDur = Math.min(0.044, stepDur * 0.55);
+
     if (track.hatStyle === "breezyClub") {
-      if (bs % 4 === 2) this._playOpenHat(time, isFunkPocket ? 0.125 : 0.11, 0.135);
-      else if (bs % 4 === 3) this._playClosedHat(time + swing, isFunkPocket ? 0.068 : 0.052, 0.04);
-      else if (bs % 4 === 1 && isFunkPocket) this._playClosedHat(time + swing, 0.045, 0.032);
+      if (bs % 4 === 2) this._playOpenHat(time, isFunkPocket ? 0.125 : 0.11, openDur);
+      else if (bs % 4 === 3) this._playClosedHat(time + swing, isFunkPocket ? 0.068 : 0.052, closedDur);
+      else if (bs % 4 === 1 && isFunkPocket) this._playClosedHat(time + swing, 0.045, closedDur);
     } else if (track.hatStyle === "clubDrive") {
-      if (bs % 4 === 2) this._playOpenHat(time, isFunkPocket ? 0.155 : 0.135, 0.15);
-      else if (bs % 4 === 3) this._playClosedHat(time + swing, isFunkPocket ? 0.085 : 0.068, 0.044);
-      else if (bs % 4 === 1) this._playClosedHat(time + swing, isFunkPocket ? 0.062 : 0.042, 0.035);
-      else this._playClosedHat(time, 0.038, 0.03);
+      if (bs % 4 === 2) this._playOpenHat(time, isFunkPocket ? 0.155 : 0.135, openDur);
+      else if (bs % 4 === 3) this._playClosedHat(time + swing, isFunkPocket ? 0.085 : 0.068, closedDur);
+      else if (bs % 4 === 1) this._playClosedHat(time + swing, isFunkPocket ? 0.062 : 0.042, closedDur);
+      else this._playClosedHat(time, 0.038, closedDur);
     } else if (track.hatStyle === "sizzle16") {
-      if (bs % 4 === 2) this._playOpenHat(time, isFunkPocket ? 0.17 : 0.15, 0.165);
-      else this._playClosedHat(time + swing, bs % 2 === 1 ? (isFunkPocket ? 0.092 : 0.078) : 0.048, 0.042);
+      if (bs % 4 === 2) this._playOpenHat(time, isFunkPocket ? 0.165 : 0.145, openDur);
+      else this._playClosedHat(time + swing, bs % 2 === 1 ? (isFunkPocket ? 0.085 : 0.072) : 0.045, closedDur);
     } else if (track.hatStyle === "rideParty") {
       if (bs % 4 === 2) {
-        this._playOpenHat(time, 0.165, 0.165);
-        this._playRide(time, isFunkPocket ? 0.072 : 0.056);
+        this._playOpenHat(time, 0.16, openDur);
+        this._playRide(time, isFunkPocket ? 0.068 : 0.052, Math.min(0.22, stepDur * 2.1));
       } else {
-        this._playClosedHat(time + swing, bs % 4 === 3 ? 0.09 : 0.052, 0.04);
+        this._playClosedHat(time + swing, bs % 4 === 3 ? 0.085 : 0.048, closedDur);
       }
     }
 
-    // 3. Punchy house club clap on 2 & 4 + funky rimshots + optional Afro congas
+    // 3. Punchy house club clap on 2 & 4 + funky rimshots + Afro congas
     if (bs === 4 || bs === 12) {
-      this._playClubClap(time, isExtreme ? 0.135 : 0.11);
+      this._playClubClap(time, isExtreme ? 0.13 : 0.11, Math.min(0.14, stepDur * 1.4));
     }
     if (isFunkPocket) {
-      if (bs === 7 || bs === 15) this._playFunkRim(time + swing, 0.11);
-      if (bs === 10) this._playConga(time, 250, 0.105);
+      if (bs === 7 || bs === 15) this._playFunkRim(time + swing, 0.105);
+      if (bs === 10) this._playConga(time, 250, 0.1);
     }
     if (track.afroPerc) {
       if (bs === 3 || bs === 11) this._playConga(time, 180, 0.105);
@@ -422,120 +450,303 @@ class SkiAudio {
 
     // 4. Warm breathing pad across each bar
     if (bs === 0) {
-      this._playDarkPad(chord.pad, time, stepDur * 15.8, breath, track.cutoffBase);
+      this._playDarkPad(chord.pad, time, stepDur * 15.6, breath, track.cutoffBase);
     }
 
-    // 5. Bassline: trail-matched groove -> slappy octave funk bass in the middle!
+    // 5. Fat Funky Tuba Bass Accents + Rolling Club Bass!
+    if (track.useTuba) {
+      if (isFunkPocket) {
+        // Bouncy brass-house tuba walking hits in the funky middle pocket!
+        const tubaWalk = {
+          0: [0, 1.9, 1.0],
+          6: [3, 1.8, 0.92],
+          10: [7, 1.9, 0.96],
+          14: [5, 1.6, 0.9],
+        };
+        const th = tubaWalk[bs];
+        if (th) {
+          this._playTuba(chord.sub + th[0], time, stepDur * th[1], th[2]);
+        }
+      } else if (bs === 0 || bs === 10 || (isExtreme && bs === 6)) {
+        // Deep brassy tuba punches anchoring the downbeat & syncopation
+        const shift = bs === 10 ? 7 : bs === 6 ? 3 : 0;
+        this._playTuba(chord.sub + shift, time, stepDur * 2.3, bs === 0 ? 0.95 : 0.8);
+      }
+    }
+
+    // Synth sub/analog bass layer (locks tightly with the tuba!)
     if (isFunkPocket) {
       const funkBass = {
-        0: [0, 1.4, 1.0, false],
-        2: [12, 1.1, 0.88, true],
-        3: [0, 1.2, 0.85, false],
-        6: [3, 1.6, 1.0, true],
-        7: [5, 1.1, 0.85, true],
-        9: [0, 1.2, 0.82, false],
-        10: [12, 1.4, 0.96, true],
-        13: [10, 1.2, 0.88, true],
-        14: [7, 1.6, 0.98, true],
+        0: [0, 1.4, 0.9, false],
+        2: [12, 1.1, 0.86, true],
+        3: [0, 1.2, 0.82, false],
+        6: [3, 1.6, 0.95, true],
+        7: [5, 1.1, 0.82, true],
+        10: [12, 1.4, 0.92, true],
+        13: [10, 1.2, 0.85, true],
+        14: [7, 1.6, 0.94, true],
       };
       const fh = funkBass[bs];
       if (fh) {
         const subM = fh[0] >= 12 ? chord.sub : chord.sub + (fh[0] <= 5 ? fh[0] : 0);
-        this._playClubBass(subM, chord.bass + fh[0], time + (bs % 4 === 0 ? 0.015 : 0), stepDur * fh[1], fh[2], breath, {
+        this._playClubBass(subM, chord.bass + fh[0], time + (bs % 4 === 0 ? 0.012 : 0), stepDur * fh[1], fh[2], breath, {
           funkySlap: fh[3],
           acid: track.bassMode === "acidRoll",
         });
       }
     } else {
-      const acid = track.bassMode === "acidRoll";
       if (track.bassMode === "upbeatBounce") {
-        const map = { 0: [0, 2.6, 0.95], 6: [0, 2.2, 0.95], 10: [7, 2.2, 0.9], 14: [5, 1.6, 0.85] };
+        const map = { 0: [0, 2.5, 0.88], 6: [0, 2.2, 0.9], 10: [7, 2.1, 0.85], 14: [5, 1.6, 0.82] };
         const h = map[bs];
-        if (h) this._playClubBass(chord.sub, chord.bass + h[0], time + (bs % 4 === 0 ? 0.018 : 0), stepDur * h[1], h[2], breath);
+        if (h) this._playClubBass(chord.sub, chord.bass + h[0], time + (bs % 4 === 0 ? 0.014 : 0), stepDur * h[1], h[2], breath);
       } else if (track.bassMode === "discoRoll") {
-        const map = { 0: [0, 1.6, 0.95], 2: [12, 1.2, 0.8], 6: [0, 2.0, 1], 10: [7, 1.8, 0.92], 14: [5, 1.6, 0.9] };
+        const map = { 0: [0, 1.6, 0.9], 2: [12, 1.2, 0.8], 6: [0, 2.0, 0.95], 10: [7, 1.8, 0.88], 14: [5, 1.6, 0.88] };
         const h = map[bs];
-        if (h) this._playClubBass(chord.sub, chord.bass + h[0], time + (bs % 4 === 0 ? 0.016 : 0), stepDur * h[1], h[2], breath, { funkySlap: h[0] === 12 });
+        if (h) this._playClubBass(chord.sub, chord.bass + h[0], time + (bs % 4 === 0 ? 0.012 : 0), stepDur * h[1], h[2], breath, { funkySlap: h[0] === 12 });
       } else if (track.bassMode === "eHouseRoll") {
-        const map = { 0: [0, 2.2, 0.95], 3: [0, 1.6, 0.85], 6: [0, 2.1, 1], 8: [0, 1.8, 0.82], 10: [3, 2.0, 0.95], 14: [-2, 1.7, 0.9] };
+        const map = { 0: [0, 2.1, 0.92], 3: [0, 1.6, 0.82], 6: [0, 2.0, 0.96], 8: [0, 1.8, 0.8], 10: [3, 1.9, 0.92], 14: [-2, 1.6, 0.88] };
         const h = map[bs];
-        if (h) this._playClubBass(chord.sub, chord.bass + h[0], time + (bs % 4 === 0 ? 0.018 : 0), stepDur * h[1], h[2], breath);
+        if (h) this._playClubBass(chord.sub, chord.bass + h[0], time + (bs % 4 === 0 ? 0.014 : 0), stepDur * h[1], h[2], breath);
       } else if (track.bassMode === "electroPump") {
-        const map = { 2: [0, 1.9, 1], 6: [0, 1.9, 1], 10: [0, 1.9, 1], 14: [3, 1.7, 0.95], 15: [0, 0.9, 0.7] };
+        const map = { 2: [0, 1.8, 0.96], 6: [0, 1.8, 0.96], 10: [0, 1.8, 0.96], 14: [3, 1.6, 0.92], 15: [0, 0.9, 0.7] };
         const h = map[bs];
         if (h) this._playClubBass(chord.sub, chord.bass + h[0], time, stepDur * h[1], h[2], breath);
       } else {
-        // acidRoll (Triple Black extreme drive!)
+        // acidRoll (Triple Black 225 BPM extreme!)
         if (bs % 2 === 0) {
-          const acc = bs % 4 === 0 ? 0.78 : 1.05;
+          const acc = bs % 4 === 0 ? 0.78 : 1.04;
           const shift = bs === 14 ? 7 : bs === 6 ? 12 : 0;
-          this._playClubBass(chord.sub, chord.bass + shift, time + (bs % 4 === 0 ? 0.016 : 0), stepDur * 1.68, acc, breath, { acid: true });
+          this._playClubBass(chord.sub, chord.bass + shift, time + (bs % 4 === 0 ? 0.01 : 0), stepDur * 1.6, acc, breath, { acid: true });
         }
       }
     }
 
-    // 6. Funky middle Wah-Clav / Rhodes Chop + Main Track Synth Stabs/Arps
+    // 6. Soulful Warm Saxophone Riff + Punchy Horn Section Brass Stabs!
+    const phraseStep = step % 64;
+    if (track.useSax && track.saxRiff) {
+      // Play the sax lead generously during bars 0-1 & 4-5, and soulful call-and-response in funk bars!
+      const saxHit = track.saxRiff[phraseStep];
+      if (saxHit && (!isFunkPocket || barIn8 === 3 || barIn8 === 7)) {
+        const [midi, durSteps] = saxHit;
+        this._playSaxophone(midi, time, stepDur * durSteps, isFunkPocket ? 0.165 : 0.145);
+      }
+    }
+    if (track.useBrassStab) {
+      if (isFunkPocket && (bs === 0 || bs === 14)) {
+        this._playBrassStab(chord.stab, time, stepDur * 1.8, isExtreme ? 0.16 : 0.125);
+      } else if (isExtreme && bs === 0 && (bar === 0 || bar === 2)) {
+        this._playBrassStab(chord.stab, time, stepDur * 2.4, 0.15);
+      }
+    }
+
+    // 7. Funky middle Wah-Clav / Rhodes Chop + Main Track Synth Stabs/Arps
     if (isFunkPocket) {
       if (track.funkStyle === "wahClav") {
         if (bs === 3 || bs === 6 || bs === 11 || bs === 14) {
-          this._playFunkWahClav(chord.stab, time + swing, stepDur * 1.65, 0.165, bs === 6 || bs === 14 ? 1.12 : 0.88);
+          this._playFunkWahClav(chord.stab, time + swing, stepDur * 1.6, 0.15, bs === 6 || bs === 14 ? 1.1 : 0.86);
         }
       } else if (track.funkStyle === "rhodesChop") {
         if (bs === 0 || bs === 3 || bs === 6 || bs === 9 || bs === 14) {
-          this._playFunkWahClav(chord.pad, time + swing, stepDur * 1.5, 0.14, bs === 3 || bs === 9 ? 1.05 : 0.82);
+          this._playFunkWahClav(chord.pad, time + swing, stepDur * 1.45, 0.13, bs === 3 || bs === 9 ? 1.05 : 0.82);
         }
       } else {
-        // slapBreak
         if (bs === 2 || bs === 6 || bs === 11 || bs === 15) {
-          this._playFunkWahClav(chord.stab, time + swing, stepDur * 1.4, 0.16, 1.05);
+          this._playFunkWahClav(chord.stab, time + swing, stepDur * 1.35, 0.15, 1.02);
         }
       }
     } else {
       const hNote = track.hook[Math.floor(bs / 2) % track.hook.length];
       if (track.hookPattern === "upbeatStab") {
         if (bs === 0 || bs === 6 || bs === 10) {
-          this._playClubSynth(chord.stab, time, stepDur * 2.6, 0.095 + breath * 0.035, breath, track.cutoffBase, true);
-        }
-        if (bs === 2 || bs === 10 || bs === 14) {
-          this._playClubSynth(hNote, time, stepDur * 2.2, 0.085, breath, track.cutoffBase, true);
+          this._playClubSynth(chord.stab, time, stepDur * 2.4, 0.085 + breath * 0.03, breath, track.cutoffBase, true);
         }
       } else if (track.hookPattern === "clubStab") {
         if (bs === 0 || bs === 6 || bs === 10) {
-          this._playClubSynth(chord.stab, time, stepDur * 2.2, 0.1 + breath * 0.04, breath, track.cutoffBase, false);
+          this._playClubSynth(chord.stab, time, stepDur * 2.1, 0.092 + breath * 0.035, breath, track.cutoffBase, false);
         }
         if (bs === 3 || bs === 14) {
-          this._playClubSynth(hNote, time, stepDur * 2.0, 0.085, breath, track.cutoffBase, false);
+          this._playClubSynth(hNote, time, stepDur * 1.9, 0.075, breath, track.cutoffBase, false);
         }
       } else {
-        // darkArp (Double Black & Triple Black)
         if (bs % 2 === 0) {
-          this._playClubSynth(hNote, time, stepDur * 1.85, 0.075 + breath * 0.045, breath, track.cutoffBase, false);
+          this._playClubSynth(hNote, time, stepDur * 1.75, 0.07 + breath * 0.04, breath, track.cutoffBase, false);
         }
       }
     }
   }
 
-  _playClubKick(time, ghost = false, heavy = false) {
+  // Expressive warm Tenor/Alto Saxophone (reed saw + breath air + pitch scoop + vibrato LFO!)
+  _playSaxophone(midi, time, dur, peak = 0.15) {
+    const freq = this._m2f(midi);
+    const safeDur = Math.max(0.11, dur);
+
+    // Reed oscillator with warm pitch scoop into the note
+    const osc = this.ctx.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(freq * 0.972, time);
+    osc.frequency.exponentialRampToValueAtTime(freq, time + Math.min(0.055, safeDur * 0.22));
+
+    // Gentle vibrato LFO (5.4 Hz)
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    lfo.type = "sine";
+    lfo.frequency.setValueAtTime(5.4, time);
+    lfoGain.gain.setValueAtTime(0.001, time);
+    lfoGain.gain.linearRampToValueAtTime(freq * 0.011, time + Math.min(0.14, safeDur * 0.45));
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+
+    // Warm sax formant shaping: resonant body bandpass + smooth low-pass
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(520, time);
+    lp.frequency.exponentialRampToValueAtTime(1650, time + Math.min(0.07, safeDur * 0.25));
+    lp.frequency.exponentialRampToValueAtTime(760, time + safeDur);
+    lp.Q.setValueAtTime(2.4, time);
+
+    const body = this.ctx.createBiquadFilter();
+    body.type = "peaking";
+    body.frequency.setValueAtTime(840, time);
+    body.Q.setValueAtTime(1.6, time);
+    body.gain.setValueAtTime(5.5, time);
+
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.0008, time);
+    env.gain.linearRampToValueAtTime(peak, time + Math.min(0.045, safeDur * 0.2));
+    env.gain.setValueAtTime(peak * 0.88, time + safeDur * 0.72);
+    env.gain.exponentialRampToValueAtTime(0.0008, time + safeDur);
+
+    osc.connect(lp);
+    lp.connect(body);
+    body.connect(env);
+    env.connect(this.musicBus);
+
+    // Subtle breathy reed air layer
+    if (this.noiseBuffer) {
+      const air = this.ctx.createBufferSource();
+      air.buffer = this.noiseBuffer;
+      const airFlt = this.ctx.createBiquadFilter();
+      airFlt.type = "bandpass";
+      airFlt.frequency.setValueAtTime(1850, time);
+      airFlt.Q.setValueAtTime(2.0, time);
+      const airG = this.ctx.createGain();
+      airG.gain.setValueAtTime(0.0005, time);
+      airG.gain.linearRampToValueAtTime(peak * 0.14, time + 0.03);
+      airG.gain.exponentialRampToValueAtTime(0.0005, time + Math.min(0.18, safeDur));
+      air.connect(airFlt);
+      airFlt.connect(airG);
+      airG.connect(this.musicBus);
+      air.start(time);
+      air.stop(time + Math.min(0.2, safeDur + 0.02));
+    }
+
+    osc.start(time);
+    lfo.start(time);
+    osc.stop(time + safeDur + 0.04);
+    lfo.stop(time + safeDur + 0.04);
+  }
+
+  // Deep Fat Brass Tuba / Sousaphone ("bwaaahp!" horn bloom!)
+  _playTuba(midi, time, dur, accent = 1.0) {
+    const freq = this._m2f(midi);
+    const safeDur = Math.max(0.1, dur);
+
+    // Brass horn body (sawtooth) + fundamental warmth (triangle)
+    const saw = this.ctx.createOscillator();
+    const tri = this.ctx.createOscillator();
+    saw.type = "sawtooth";
+    tri.type = "triangle";
+
+    // Subtle lip-buzz pitch settle on attack
+    saw.frequency.setValueAtTime(freq * 1.018, time);
+    saw.frequency.exponentialRampToValueAtTime(freq, time + 0.028);
+    tri.frequency.setValueAtTime(freq * 1.018, time);
+    tri.frequency.exponentialRampToValueAtTime(freq, time + 0.028);
+
+    const triG = this.ctx.createGain();
+    triG.gain.setValueAtTime(0.55, time);
+
+    // Signature brass horn flare filter!
+    const flt = this.ctx.createBiquadFilter();
+    flt.type = "lowpass";
+    flt.frequency.setValueAtTime(135, time);
+    flt.frequency.exponentialRampToValueAtTime(560 * accent, time + Math.min(0.05, safeDur * 0.25));
+    flt.frequency.exponentialRampToValueAtTime(210, time + safeDur);
+    flt.Q.setValueAtTime(1.9, time);
+
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.001, time);
+    env.gain.linearRampToValueAtTime(0.32 * accent, time + Math.min(0.032, safeDur * 0.2));
+    env.gain.exponentialRampToValueAtTime(0.001, time + safeDur);
+
+    saw.connect(flt);
+    tri.connect(triG);
+    triG.connect(flt);
+    flt.connect(env);
+    env.connect(this.musicBus);
+
+    saw.start(time);
+    tri.start(time);
+    saw.stop(time + safeDur + 0.04);
+    tri.stop(time + safeDur + 0.04);
+  }
+
+  // Punchy Funk/Club Horn Section Brass Stab
+  _playBrassStab(notes, time, dur, peak = 0.14) {
+    const safeDur = Math.max(0.09, dur);
+    const flt = this.ctx.createBiquadFilter();
+    flt.type = "lowpass";
+    flt.frequency.setValueAtTime(300, time);
+    flt.frequency.exponentialRampToValueAtTime(1650, time + Math.min(0.045, safeDur * 0.28));
+    flt.frequency.exponentialRampToValueAtTime(520, time + safeDur);
+    flt.Q.setValueAtTime(1.7, time);
+
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.001, time);
+    env.gain.linearRampToValueAtTime(peak, time + 0.018);
+    env.gain.exponentialRampToValueAtTime(0.001, time + safeDur);
+
+    flt.connect(env);
+    env.connect(this.musicBus);
+
+    const per = 1 / Math.max(1, notes.length);
+    for (let i = 0; i < notes.length; i++) {
+      const osc = this.ctx.createOscillator();
+      const vg = this.ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(this._m2f(notes[i]), time);
+      osc.detune.setValueAtTime((i - 1) * 7, time);
+      vg.gain.setValueAtTime(per, time);
+      osc.connect(vg);
+      vg.connect(flt);
+      osc.start(time);
+      osc.stop(time + safeDur + 0.03);
+    }
+  }
+
+  _playClubKick(time, ghost = false, heavy = false, dur = 0.28) {
+    const safeDur = Math.max(0.12, dur);
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(ghost ? 116 : heavy ? 142 : 128, time);
-    osc.frequency.exponentialRampToValueAtTime(50, time + 0.045);
-    osc.frequency.exponentialRampToValueAtTime(37, time + 0.24);
+    osc.frequency.setValueAtTime(ghost ? 116 : heavy ? 144 : 128, time);
+    osc.frequency.exponentialRampToValueAtTime(50, time + Math.min(0.045, safeDur * 0.25));
+    osc.frequency.exponentialRampToValueAtTime(37, time + safeDur * 0.85);
 
     g.gain.setValueAtTime(0.001, time);
-    g.gain.linearRampToValueAtTime(ghost ? 0.35 : heavy ? 0.62 : 0.54, time + 0.005);
-    g.gain.exponentialRampToValueAtTime(0.14, time + 0.085);
-    g.gain.exponentialRampToValueAtTime(0.001, time + (ghost ? 0.2 : 0.3));
+    g.gain.linearRampToValueAtTime(ghost ? 0.34 : heavy ? 0.6 : 0.52, time + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.13, time + safeDur * 0.35);
+    g.gain.exponentialRampToValueAtTime(0.001, time + safeDur);
 
     osc.connect(g);
     g.connect(this.musicBus);
     osc.start(time);
-    osc.stop(time + 0.32);
+    osc.stop(time + safeDur + 0.02);
   }
 
-  _playOpenHat(time, vol = 0.145, dur = 0.16) {
+  _playOpenHat(time, vol = 0.145, dur = 0.15) {
     if (!this.noiseBuffer) return;
+    const safeDur = Math.max(0.05, dur);
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
 
@@ -551,18 +762,19 @@ class SkiAudio {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.001, time);
     g.gain.linearRampToValueAtTime(vol, time + 0.004);
-    g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    g.gain.exponentialRampToValueAtTime(0.001, time + safeDur);
 
     src.connect(hp);
     hp.connect(bp);
     bp.connect(g);
     g.connect(this.hatBus);
     src.start(time);
-    src.stop(time + dur + 0.02);
+    src.stop(time + safeDur + 0.02);
   }
 
-  _playClosedHat(time, vol = 0.075, dur = 0.042) {
+  _playClosedHat(time, vol = 0.075, dur = 0.04) {
     if (!this.noiseBuffer) return;
+    const safeDur = Math.max(0.022, dur);
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
 
@@ -573,17 +785,18 @@ class SkiAudio {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.001, time);
     g.gain.linearRampToValueAtTime(vol, time + 0.002);
-    g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    g.gain.exponentialRampToValueAtTime(0.001, time + safeDur);
 
     src.connect(hp);
     hp.connect(g);
     g.connect(this.hatBus);
     src.start(time);
-    src.stop(time + dur + 0.015);
+    src.stop(time + safeDur + 0.015);
   }
 
-  _playRide(time, vol = 0.055) {
+  _playRide(time, vol = 0.055, dur = 0.2) {
     if (!this.noiseBuffer) return;
+    const safeDur = Math.max(0.08, dur);
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
 
@@ -595,18 +808,19 @@ class SkiAudio {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.001, time);
     g.gain.linearRampToValueAtTime(vol, time + 0.005);
-    g.gain.exponentialRampToValueAtTime(0.001, time + 0.24);
+    g.gain.exponentialRampToValueAtTime(0.001, time + safeDur);
 
     src.connect(bp);
     bp.connect(g);
     g.connect(this.hatBus);
     src.start(time);
-    src.stop(time + 0.26);
+    src.stop(time + safeDur + 0.02);
   }
 
-  _playClubClap(time, vol = 0.12) {
+  _playClubClap(time, vol = 0.12, dur = 0.13) {
     if (!this.noiseBuffer) return;
-    [0, 0.012].forEach((offset, idx) => {
+    const safeDur = Math.max(0.06, dur);
+    [0, 0.011].forEach((offset, idx) => {
       const src = this.ctx.createBufferSource();
       src.buffer = this.noiseBuffer;
       const bp = this.ctx.createBiquadFilter();
@@ -616,12 +830,12 @@ class SkiAudio {
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(0.001, time + offset);
       g.gain.linearRampToValueAtTime(idx === 0 ? vol * 0.75 : vol, time + offset + 0.004);
-      g.gain.exponentialRampToValueAtTime(0.001, time + offset + (idx === 0 ? 0.04 : 0.14));
+      g.gain.exponentialRampToValueAtTime(0.001, time + offset + (idx === 0 ? 0.036 : safeDur));
       src.connect(bp);
       bp.connect(g);
       g.connect(this.musicBus);
       src.start(time + offset);
-      src.stop(time + offset + 0.16);
+      src.stop(time + offset + safeDur + 0.02);
     });
   }
 
@@ -630,14 +844,14 @@ class SkiAudio {
     const g = this.ctx.createGain();
     osc.type = "triangle";
     osc.frequency.setValueAtTime(420, time);
-    osc.frequency.exponentialRampToValueAtTime(160, time + 0.045);
+    osc.frequency.exponentialRampToValueAtTime(160, time + 0.042);
     g.gain.setValueAtTime(0.001, time);
     g.gain.linearRampToValueAtTime(vol, time + 0.003);
-    g.gain.exponentialRampToValueAtTime(0.001, time + 0.065);
+    g.gain.exponentialRampToValueAtTime(0.001, time + 0.062);
     osc.connect(g);
     g.connect(this.musicBus);
     osc.start(time);
-    osc.stop(time + 0.08);
+    osc.stop(time + 0.075);
   }
 
   _playConga(time, pitchHz, vol = 0.11) {
@@ -645,28 +859,29 @@ class SkiAudio {
     const g = this.ctx.createGain();
     osc.type = "sine";
     osc.frequency.setValueAtTime(pitchHz * 1.28, time);
-    osc.frequency.exponentialRampToValueAtTime(pitchHz, time + 0.045);
+    osc.frequency.exponentialRampToValueAtTime(pitchHz, time + 0.042);
     g.gain.setValueAtTime(0.001, time);
     g.gain.linearRampToValueAtTime(vol, time + 0.005);
-    g.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.001, time + 0.11);
     osc.connect(g);
     g.connect(this.musicBus);
     osc.start(time);
-    osc.stop(time + 0.14);
+    osc.stop(time + 0.13);
   }
 
-  _playFunkWahClav(notes, time, dur, peak = 0.16, accent = 1.0) {
+  _playFunkWahClav(notes, time, dur, peak = 0.15, accent = 1.0) {
+    const safeDur = Math.max(0.08, dur);
     const flt = this.ctx.createBiquadFilter();
     flt.type = "bandpass";
     flt.frequency.setValueAtTime(340, time);
-    flt.frequency.exponentialRampToValueAtTime(1320 * accent, time + dur * 0.35);
-    flt.frequency.exponentialRampToValueAtTime(420, time + dur);
+    flt.frequency.exponentialRampToValueAtTime(1320 * accent, time + safeDur * 0.35);
+    flt.frequency.exponentialRampToValueAtTime(420, time + safeDur);
     flt.Q.setValueAtTime(2.7, time);
 
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.001, time);
     g.gain.linearRampToValueAtTime(peak * accent, time + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    g.gain.exponentialRampToValueAtTime(0.001, time + safeDur);
 
     flt.connect(g);
     g.connect(this.musicBus);
@@ -682,24 +897,25 @@ class SkiAudio {
       osc.connect(vg);
       vg.connect(flt);
       osc.start(time);
-      osc.stop(time + dur + 0.03);
+      osc.stop(time + safeDur + 0.03);
     }
   }
 
   _playClubBass(subMidi, midMidi, time, dur, accent, breath, options = {}) {
     const { acid = false, funkySlap = false } = options;
+    const safeDur = Math.max(0.075, dur);
 
     const subOsc = this.ctx.createOscillator();
     const subG = this.ctx.createGain();
     subOsc.type = "sine";
     subOsc.frequency.setValueAtTime(this._m2f(subMidi), time);
     subG.gain.setValueAtTime(0.001, time);
-    subG.gain.linearRampToValueAtTime((funkySlap ? 0.35 : 0.38) * accent, time + 0.014);
-    subG.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    subG.gain.linearRampToValueAtTime((funkySlap ? 0.31 : 0.34) * accent, time + 0.012);
+    subG.gain.exponentialRampToValueAtTime(0.001, time + safeDur);
     subOsc.connect(subG);
     subG.connect(this.musicBus);
     subOsc.start(time);
-    subOsc.stop(time + dur + 0.03);
+    subOsc.stop(time + safeDur + 0.03);
 
     const saw = this.ctx.createOscillator();
     const flt = this.ctx.createBiquadFilter();
@@ -712,34 +928,35 @@ class SkiAudio {
       ? 960 * accent
       : (acid ? 480 + breath * 540 : 320 + breath * 300) * accent;
     flt.frequency.setValueAtTime(cut, time);
-    flt.frequency.exponentialRampToValueAtTime(125, time + dur);
+    flt.frequency.exponentialRampToValueAtTime(125, time + safeDur);
     flt.Q.setValueAtTime(funkySlap ? 3.8 : acid ? 5.2 : 2.3, time);
 
     midG.gain.setValueAtTime(0.001, time);
-    midG.gain.linearRampToValueAtTime((funkySlap ? 0.29 : 0.25) * accent, time + 0.008);
-    midG.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    midG.gain.linearRampToValueAtTime((funkySlap ? 0.27 : 0.23) * accent, time + 0.008);
+    midG.gain.exponentialRampToValueAtTime(0.001, time + safeDur);
 
     saw.connect(flt);
     flt.connect(midG);
     midG.connect(this.musicBus);
     saw.start(time);
-    saw.stop(time + dur + 0.03);
+    saw.stop(time + safeDur + 0.03);
   }
 
   _playDarkPad(notes, time, dur, breath, baseCut) {
+    const safeDur = Math.max(0.3, dur);
     const flt = this.ctx.createBiquadFilter();
     flt.type = "lowpass";
     const c1 = baseCut * (0.6 + breath * 0.55);
     const c2 = baseCut * (0.95 + breath * 0.75);
     flt.frequency.setValueAtTime(c1, time);
-    flt.frequency.linearRampToValueAtTime(c2, time + dur * 0.55);
-    flt.frequency.linearRampToValueAtTime(c1, time + dur);
+    flt.frequency.linearRampToValueAtTime(c2, time + safeDur * 0.55);
+    flt.frequency.linearRampToValueAtTime(c1, time + safeDur);
 
     const pg = this.ctx.createGain();
     pg.gain.setValueAtTime(0.0008, time);
-    pg.gain.linearRampToValueAtTime(0.11, time + dur * 0.28);
-    pg.gain.linearRampToValueAtTime(0.08, time + dur * 0.8);
-    pg.gain.exponentialRampToValueAtTime(0.0008, time + dur);
+    pg.gain.linearRampToValueAtTime(0.105, time + safeDur * 0.28);
+    pg.gain.linearRampToValueAtTime(0.075, time + safeDur * 0.8);
+    pg.gain.exponentialRampToValueAtTime(0.0008, time + safeDur);
 
     flt.connect(pg);
     pg.connect(this.musicBus);
@@ -755,22 +972,23 @@ class SkiAudio {
       osc.connect(vg);
       vg.connect(flt);
       osc.start(time);
-      osc.stop(time + dur + 0.05);
+      osc.stop(time + safeDur + 0.05);
     }
   }
 
   _playClubSynth(notesOrMidi, time, dur, peak, breath, baseCut, warmTri = false) {
+    const safeDur = Math.max(0.075, dur);
     const arr = Array.isArray(notesOrMidi) ? notesOrMidi : [notesOrMidi];
     const flt = this.ctx.createBiquadFilter();
     flt.type = "lowpass";
     flt.frequency.setValueAtTime(baseCut * (1.05 + breath * 1.4), time);
-    flt.frequency.exponentialRampToValueAtTime(220, time + dur);
+    flt.frequency.exponentialRampToValueAtTime(220, time + safeDur);
     flt.Q.setValueAtTime(warmTri ? 1.2 : 2.0, time);
 
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0008, time);
-    g.gain.linearRampToValueAtTime(peak, time + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0008, time + dur);
+    g.gain.linearRampToValueAtTime(peak, time + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0008, time + safeDur);
 
     flt.connect(g);
     g.connect(this.musicBus);
@@ -786,7 +1004,7 @@ class SkiAudio {
       osc.connect(vg);
       vg.connect(flt);
       osc.start(time);
-      osc.stop(time + dur + 0.03);
+      osc.stop(time + safeDur + 0.03);
     }
   }
 
