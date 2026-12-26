@@ -73,6 +73,8 @@
   const hudTrailPillEl = document.getElementById("hud-trail-pill");
   const hudTrailIconEl = document.getElementById("hud-trail-icon");
   const hudTrailNameEl = document.getElementById("hud-trail-name");
+  const hudSwitchPillEl = document.getElementById("hud-switch-pill");
+  const btn180LabelEl = document.getElementById("btn-180-label");
   const gameoverTrailTagEl = document.getElementById("gameover-trail-tag");
 
   const trickButtons = Array.from(document.querySelectorAll(".trick-btn"));
@@ -738,6 +740,19 @@
       riskyLanding: true,
       color: "#f472b6",
     },
+    spin180: {
+      id: "spin180",
+      name: "180",
+      points: 180,
+      duration: 0.36,
+      type: "flip",
+      dir: 1,
+      flipTurns: 0,
+      spinTurns: 0.5,
+      togglesSwitch: true,
+      riskyLanding: false,
+      color: "#c084fc",
+    },
     spin360: {
       id: "spin360",
       name: "360",
@@ -794,6 +809,9 @@
     "frontflip+grab": { name: "MUTE FRONTFLIP", points: 550, color: "#f472b6" },
     "frontflip+eagle": { name: "EAGLE FRONTFLIP", points: 600, color: "#c084fc" },
     "frontflip+japan": { name: "JAPAN FRONTFLIP", points: 610, color: "#fb923c" },
+    "spin180+grab": { name: "180 MUTE GRAB", points: 360, color: "#e879f9" },
+    "spin180+eagle": { name: "180 SPREAD EAGLE", points: 390, color: "#34d399" },
+    "spin180+japan": { name: "180 JAPAN GRAB", points: 400, color: "#fb923c" },
     "spin360+grab": { name: "360 MUTE GRAB", points: 440, color: "#fde047" },
     "spin360+eagle": { name: "360 SPREAD EAGLE", points: 460, color: "#34d399" },
     "spin360+japan": { name: "360 JAPAN GRAB", points: 480, color: "#fb923c" },
@@ -1255,6 +1273,8 @@
     grounded: true,
     angle: 0.22,
     spinScaleX: 1,
+    ridingSwitch: false,
+    groundSpin: null,
     tucking: false,
     jumpBuffer: 0,
     coyoteTime: 0,
@@ -1677,6 +1697,8 @@
     skier.vy = 0;
     skier.grounded = true;
     skier.angle = Math.atan(getTerrainSlope(skier.x));
+    skier.ridingSwitch = false;
+    skier.groundSpin = null;
     skier.spinScaleX = 1;
     skier.tucking = false;
     skier.jumpBuffer = 0;
@@ -1690,7 +1712,6 @@
     skier.activePose = null;
     skier.queuedFlip = null;
     skier.queuedPose = null;
-    skier.spinScaleX = 1;
     skier.airComboCount = 0;
     skier.airComboPoints = 0;
     skier.airComboNames = [];
@@ -1707,6 +1728,7 @@
     camera.shake = 0;
 
     updateHud();
+    updateSwitchUI();
     updateComboBanner();
   }
 
@@ -1776,6 +1798,23 @@
     flashControlButton('[data-action="jump"]');
   }
 
+  function getBaseFacing() {
+    return skier.ridingSwitch ? -1 : 1;
+  }
+
+  function updateSwitchUI() {
+    if (hudSwitchPillEl) {
+      hudSwitchPillEl.classList.toggle("hidden", !skier.ridingSwitch);
+    }
+    if (btn180LabelEl) {
+      btn180LabelEl.textContent = skier.ridingSwitch ? "180 Reg" : "180 Switch";
+    }
+    const btn180 = document.querySelector('[data-trick="spin180"]');
+    if (btn180) {
+      btn180.classList.toggle("is-switch", skier.ridingSwitch);
+    }
+  }
+
   function requestTrick(trickId) {
     if (mode !== "playing" || skier.crashTimer > 0) return;
     const trick = TRICKS[trickId];
@@ -1792,6 +1831,15 @@
         skier.jumpBuffer = 0.15;
         if (trick.type === "flip") skier.queuedFlip = trickId;
         else skier.queuedPose = trickId;
+      } else if (trick.togglesSwitch && skier.grounded && !skier.groundSpin) {
+        // Stylish flat-ground 180 Revert right on the snow to enter/exit Switch anytime!
+        skier.groundSpin = {
+          elapsed: 0,
+          duration: 0.28,
+          startFacing: getBaseFacing(),
+        };
+        audio.playTrickStart("spin180");
+        spawnSnowSpray(skier.x, skier.y, 12, 0.9);
       } else if (skier.grounded && elapsedTime - lastGroundTrickHint > 2.5) {
         lastGroundTrickHint = elapsedTime;
         spawnPopup(skier.x, skier.y - 54, "JUMP FIRST! (SPACE)", "#bae6fd", 15);
@@ -1821,10 +1869,12 @@
   function startFlipTrick(trick) {
     const canFuse = !trick.builtInPose && Boolean(skier.activePose);
     const fusedPoseId = canFuse ? skier.activePose.id : null;
+    skier.groundSpin = null;
     skier.activeFlip = {
       ...trick,
       elapsed: 0,
       startAngle: skier.angle,
+      startFacing: getBaseFacing(),
       fusedWithPoseId: fusedPoseId,
     };
     if (canFuse && skier.activePose) {
@@ -1867,25 +1917,43 @@
       skier.activePose = null;
     }
 
-    if (fusion) {
-      skier.airComboCount += 2;
-      skier.airComboPoints += fusion.points;
-      skier.airComboNames.push(fusion.name);
-      audio.playTrickComplete(skier.airComboCount, true);
-      spawnSparkles(skier.x, skier.y - 26, fusion.color, 22);
-      spawnPopup(skier.x, skier.y - 68, `★ ${fusion.name}! +${fusion.points}`, fusion.color, 22);
-    } else {
-      skier.airComboCount += 1;
-      skier.airComboPoints += fl.points;
-      skier.airComboNames.push(fl.name);
-      audio.playTrickComplete(skier.airComboCount, false);
-      spawnSparkles(skier.x, skier.y - 26, fl.color, 15);
-      spawnPopup(skier.x, skier.y - 62, `${fl.name}! +${fl.points}`, fl.color, 20);
+    const wasSwitch = skier.ridingSwitch;
+    if (fl.togglesSwitch) {
+      skier.ridingSwitch = !skier.ridingSwitch;
+      updateSwitchUI();
     }
 
-    // Normalize angle & spin perspective after finishing flip/cork/360
+    const switchMult = !fl.togglesSwitch && wasSwitch ? 1.25 : 1;
+    const switchPrefix = !fl.togglesSwitch && wasSwitch ? "SWITCH " : "";
+    const stanceTag = fl.togglesSwitch
+      ? skier.ridingSwitch
+        ? " → SWITCH"
+        : " → REG"
+      : "";
+
+    if (fusion) {
+      const pts = Math.round(fusion.points * switchMult);
+      const label = `${switchPrefix}${fusion.name}${stanceTag}`;
+      skier.airComboCount += 2;
+      skier.airComboPoints += pts;
+      skier.airComboNames.push(label);
+      audio.playTrickComplete(skier.airComboCount, true);
+      spawnSparkles(skier.x, skier.y - 26, fusion.color, 22);
+      spawnPopup(skier.x, skier.y - 68, `★ ${label}! +${pts}`, fusion.color, 22);
+    } else {
+      const pts = Math.round(fl.points * switchMult);
+      const label = `${switchPrefix}${fl.name}${stanceTag}`;
+      skier.airComboCount += 1;
+      skier.airComboPoints += pts;
+      skier.airComboNames.push(label);
+      audio.playTrickComplete(skier.airComboCount, false);
+      spawnSparkles(skier.x, skier.y - 26, fl.color, 15);
+      spawnPopup(skier.x, skier.y - 62, `${label}! +${pts}`, fl.color, 20);
+    }
+
+    // Normalize angle & spin perspective after finishing flip/cork/360/180
     skier.angle = clamp(getTerrainSlope(skier.x) * 0.5, -0.35, 0.35);
-    skier.spinScaleX = 1;
+    skier.spinScaleX = getBaseFacing();
 
     updateComboBanner();
     updateTrickDockHighlight();
@@ -1909,13 +1977,16 @@
     if (!ps) return;
 
     skier.activePose = null;
+    const isSw = skier.ridingSwitch;
+    const pts = Math.round(ps.points * (isSw ? 1.25 : 1));
+    const label = isSw ? `SWITCH ${ps.name}` : ps.name;
     skier.airComboCount += 1;
-    skier.airComboPoints += ps.points;
-    skier.airComboNames.push(ps.name);
+    skier.airComboPoints += pts;
+    skier.airComboNames.push(label);
 
     audio.playTrickComplete(skier.airComboCount, false);
     spawnSparkles(skier.x, skier.y - 26, ps.color, 14);
-    spawnPopup(skier.x, skier.y - 62, `${ps.name}! +${ps.points}`, ps.color, 19);
+    spawnPopup(skier.x, skier.y - 62, `${label}! +${pts}`, ps.color, 19);
 
     updateComboBanner();
     updateTrickDockHighlight();
@@ -1944,7 +2015,8 @@
     skier.activePose = null;
     skier.queuedFlip = null;
     skier.queuedPose = null;
-    skier.spinScaleX = 1;
+    skier.groundSpin = null;
+    skier.spinScaleX = getBaseFacing();
 
     const lostCombo = skier.airComboCount > 0;
     skier.airComboCount = 0;
@@ -2235,6 +2307,36 @@
           skier.vy = nextSlope * skier.vx;
           skier.angle = lerp(skier.angle, Math.atan(nextSlope), clamp(dt * 18, 0, 1));
 
+          // Advance smooth flat-ground 180 Revert spin on the snow
+          if (skier.groundSpin) {
+            const gs = skier.groundSpin;
+            gs.elapsed += dt;
+            const gp = clamp(gs.elapsed / gs.duration, 0, 1);
+            const ge = gp < 0.5 ? 2 * gp * gp : 1 - Math.pow(-2 * gp + 2, 2) / 2;
+            const gCos = Math.cos(ge * Math.PI) * gs.startFacing;
+            skier.spinScaleX = (gCos >= 0 ? 1 : -1) * Math.max(0.24, Math.abs(gCos));
+            if (gp >= 1) {
+              skier.groundSpin = null;
+              skier.ridingSwitch = !skier.ridingSwitch;
+              skier.spinScaleX = getBaseFacing();
+              updateSwitchUI();
+              if (!isTitleDemo) {
+                const revPts = Math.round(50 * trail.scoreMult);
+                score += revPts;
+                spawnSparkles(skier.x, skier.y - 16, "#c084fc", 10);
+                spawnPopup(
+                  skier.x,
+                  skier.y - 54,
+                  skier.ridingSwitch ? `180 → SWITCH! +${revPts}` : `180 → REGULAR! +${revPts}`,
+                  skier.ridingSwitch ? "#e879f9" : "#7dd3fc",
+                  18
+                );
+              }
+            }
+          } else {
+            skier.spinScaleX = lerp(skier.spinScaleX, getBaseFacing(), clamp(dt * 14, 0, 1));
+          }
+
           // Continuous light snow spray while carving
           if (Math.random() < (skier.tucking ? 0.72 : 0.42)) {
             particles.push({
@@ -2275,26 +2377,29 @@
           ? 2 * progress * progress
           : 1 - Math.pow(-2 * progress + 2, 2) / 2;
 
+        const startFacing = fl.startFacing || getBaseFacing();
+        const endFacing = fl.togglesSwitch ? -startFacing : startFacing;
+
         if (fl.flipTurns) {
-          // Full inverted flip or off-axis corkscrew pitch
+          // Full inverted flip or off-axis corkscrew pitch (oriented to current facing!)
           const wobble = fl.isCork ? Math.sin(eased * Math.PI * 2 * fl.spinTurns) * 0.22 : 0;
-          skier.angle = fl.startAngle + fl.dir * Math.PI * 2 * fl.flipTurns * eased + wobble;
+          skier.angle = fl.startAngle + fl.dir * startFacing * Math.PI * 2 * fl.flipTurns * eased + wobble;
         } else {
-          // Upright stylish 360 Japan Grab lean
-          skier.angle = fl.startAngle + Math.sin(eased * Math.PI * 2) * 0.28;
+          // Upright stylish 180 / 360 lean
+          skier.angle = fl.startAngle + Math.sin(eased * Math.PI * 2) * 0.24;
         }
 
         if (fl.spinTurns) {
-          // 3D horizontal spin perspective scaling; smoothly returns forward on finish
+          // 3D horizontal spin perspective scaling; smoothly lands Regular or Switch!
           const spinPhase = eased * Math.PI * 2 * fl.spinTurns;
-          let rawCos = Math.cos(spinPhase);
+          let rawCos = Math.cos(spinPhase) * startFacing;
           if (progress > 0.88) {
             const settle = (progress - 0.88) / 0.12;
-            rawCos = lerp(rawCos, 1, settle);
+            rawCos = lerp(rawCos, endFacing, settle);
           }
           skier.spinScaleX = (rawCos >= 0 ? 1 : -1) * Math.max(0.24, Math.abs(rawCos));
 
-          // Spiral sparkle trail during corks & 360s
+          // Spiral sparkle trail during corks, 360s, & 180s
           if (Math.random() < (fl.isCork ? 0.85 : 0.45)) {
             const orbitA = spinPhase * 1.4;
             particles.push({
@@ -2310,13 +2415,14 @@
             });
           }
         } else {
-          skier.spinScaleX = 1;
+          skier.spinScaleX = startFacing;
         }
 
         if (fl.elapsed >= fl.duration) {
           if (isTitleDemo) {
+            if (fl.togglesSwitch) skier.ridingSwitch = !skier.ridingSwitch;
             skier.activeFlip = null;
-            skier.spinScaleX = 1;
+            skier.spinScaleX = getBaseFacing();
             if (skier.activePose && skier.activePose.fusedWithFlip) skier.activePose = null;
           } else {
             completeActiveFlip();
@@ -2324,12 +2430,12 @@
         }
       } else if (skier.crashTimer > 0) {
         skier.angle += dt * 9;
-        skier.spinScaleX = 1;
+        skier.spinScaleX = getBaseFacing();
       } else {
         // Naturally align skis toward trajectory / landing slope
         const targetAngle = clamp(Math.atan2(skier.vy, skier.vx) * 0.55, -0.45, 0.52);
         skier.angle = lerp(skier.angle, targetAngle, clamp(dt * 6, 0, 1));
-        skier.spinScaleX = lerp(skier.spinScaleX, 1, clamp(dt * 12, 0, 1));
+        skier.spinScaleX = lerp(skier.spinScaleX, getBaseFacing(), clamp(dt * 12, 0, 1));
       }
 
       // Advance active pose (grab / eagle channel — held through flip if fused!)
@@ -2393,7 +2499,8 @@
           skier.activePose = null;
           skier.queuedFlip = null;
           skier.queuedPose = null;
-          skier.spinScaleX = 1;
+          skier.groundSpin = null;
+          skier.spinScaleX = getBaseFacing();
           skier.angle = landingAngle;
 
           // Bank combo points on clean landing (scaled by trail score multiplier!)
@@ -4010,7 +4117,7 @@
       return;
     }
 
-    // Distinct buttons for distinct tricks (Z/X/C/V/B/D/F/G, 1-8, or J/K/L/I/U/Y/O/H)
+    // Distinct buttons for distinct tricks (Z/X/C/V/B/D/F/G/E, 1-9, or J/K/L/I/U/Y/O/H/R)
     if (code === "KeyZ" || code === "Digit1" || code === "KeyJ") {
       requestTrick("backflip");
     } else if (code === "KeyX" || code === "Digit2" || code === "KeyK") {
@@ -4019,6 +4126,8 @@
       requestTrick("eagle");
     } else if (code === "KeyV" || code === "Digit4" || code === "KeyI") {
       requestTrick("frontflip");
+    } else if (code === "KeyE" || code === "Digit9" || code === "KeyR") {
+      requestTrick("spin180");
     } else if (code === "KeyB" || code === "Digit5" || code === "KeyU") {
       requestTrick("spin360");
     } else if (code === "KeyD" || code === "Digit6" || code === "KeyY") {

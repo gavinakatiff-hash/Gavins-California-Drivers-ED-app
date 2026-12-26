@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Pow Day — Side-Scroller Ski Tricks</title>
-  <link rel="stylesheet" href="/pow-day/styles.css?v=rave27" />
+  <link rel="stylesheet" href="/pow-day/styles.css?v=rave28" />
 </head>
 <body>
   <div id="game-shell">
@@ -16,6 +16,9 @@
         <div class="stat-pill trail-hud-pill trail-blue" id="hud-trail-pill">
           <span id="hud-trail-icon" class="trail-icon">■</span>
           <span id="hud-trail-name" class="trail-hud-name">BLUE</span>
+        </div>
+        <div class="stat-pill switch-hud-pill hidden" id="hud-switch-pill" title="Riding Switch (+25% Trick Bonus)">
+          <span>⇄ SWITCH</span>
         </div>
         <div class="stat-pill score-pill">
           <span class="stat-label">SCORE</span>
@@ -108,6 +111,11 @@
           <div class="key-row"><kbd>V</kbd><span class="alt-key">4</span></div>
           <span class="btn-name">Frontflip</span>
           <span class="btn-pts">+300</span>
+        </button>
+        <button class="control-btn trick-btn switch-trick-btn" data-trick="spin180" type="button" title="Spin 180° to ride Switch (works on snow or mid-air!)">
+          <div class="key-row"><kbd>E</kbd><span class="alt-key">9</span></div>
+          <span class="btn-name" id="btn-180-label">180 Switch</span>
+          <span class="btn-pts">+180</span>
         </button>
         <button class="control-btn trick-btn" data-trick="spin360" type="button">
           <div class="key-row"><kbd>B</kbd><span class="alt-key">5</span></div>
@@ -209,6 +217,10 @@
           <div class="control-item trick-accent">
             <kbd>V</kbd> / <kbd>4</kbd>
             <span><strong>Frontflip</strong> (+300) — forward spin</span>
+          </div>
+          <div class="control-item trick-accent">
+            <kbd>E</kbd> / <kbd>9</kbd>
+            <span><strong>180 Switch</strong> (+180) — spin 180° &amp; ride switch (+25% pts!)</span>
           </div>
           <div class="control-item trick-accent">
             <kbd>B</kbd> / <kbd>5</kbd>
@@ -408,6 +420,6 @@
   </div>
 
   <script src="/pow-day/audio.js?v=rave26"></script>
-  <script src="/pow-day/game.js?v=rave27"></script>
+  <script src="/pow-day/game.js?v=rave28"></script>
 </body>
 </html>

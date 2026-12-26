@@ -354,6 +354,29 @@ body {
   opacity: 0.58;
 }
 
+.trick-btn.switch-trick-btn {
+  opacity: 0.96;
+  border-color: rgba(192, 132, 252, 0.5);
+  background: rgba(168, 85, 247, 0.16);
+}
+
+.trick-btn.switch-trick-btn.is-switch {
+  border-color: rgba(34, 211, 238, 0.8);
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.34), rgba(14, 165, 233, 0.28));
+  box-shadow: 0 0 16px rgba(192, 132, 252, 0.36);
+}
+
+.switch-hud-pill {
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #f5d0fe;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.42), rgba(14, 165, 233, 0.38));
+  border-color: rgba(216, 180, 254, 0.65);
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.35);
+}
+
 #trick-dock.airborne .trick-btn {
   opacity: 1;
   border-color: rgba(56, 189, 248, 0.5);
