@@ -3,6 +3,14 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/pow-day",
+      "destination": "/pow-day/index.html"
+    },
+    {
+      "source": "/pow-day/",
+      "destination": "/pow-day/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

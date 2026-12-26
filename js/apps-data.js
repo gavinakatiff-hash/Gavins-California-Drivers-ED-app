@@ -15,6 +15,20 @@ const APPS_DIRECTORY = [
         actionUrl: "#dmv"
     },
     {
+        id: "pow-day",
+        title: "Pow Day",
+        icon: "⛷️",
+        tagline: "Side-Scroller Ski Tricks & Coin Arcade",
+        description: "Carve down endless mountain slopes, launch off jump kickers, chain mid-air flips and grabs for combo multipliers, and collect golden coin arcs.",
+        category: "Arcade Game",
+        tags: ["Ski Game", "Tricks & Combos", "Canvas 60fps", "Web Audio"],
+        status: "Live",
+        statusType: "live",
+        featured: false,
+        actionType: "page",
+        actionUrl: "/pow-day/"
+    },
+    {
         id: "github-hub",
         title: "GitHub Projects & Repositories",
         icon: "💻",

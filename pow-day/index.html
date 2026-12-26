@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pow Day — Side-Scroller Ski Tricks</title>
+  <link rel="stylesheet" href="/pow-day/styles.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas" aria-label="Pow Day ski game canvas"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hud" class="hidden" aria-live="polite">
+      <div class="hud-left">
+        <div class="stat-pill score-pill">
+          <span class="stat-label">SCORE</span>
+          <span id="hud-score" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill coin-pill">
+          <span class="coin-icon" aria-hidden="true"></span>
+          <span id="hud-coins" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill distance-pill">
+          <span class="stat-label">DIST</span>
+          <span id="hud-distance" class="stat-value">0m</span>
+        </div>
+        <div class="stat-pill lives-pill" id="hud-lives" aria-label="Lives remaining">
+          <span class="heart active">♥</span>
+          <span class="heart active">♥</span>
+          <span class="heart active">♥</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="combo-banner" class="combo-banner hidden">
+          <span id="combo-mult" class="combo-mult">x2</span>
+          <span id="combo-points" class="combo-points">+400</span>
+          <span id="combo-list" class="combo-list">BACKFLIP + GRAB</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="stat-pill best-pill">
+          <span class="stat-label">BEST</span>
+          <span id="hud-best" class="stat-value">0</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">
+          🔊
+        </button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause Game">
+          ⏸
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom Interactive Trick & Action Dock -->
+    <footer id="controls-dock" class="hidden">
+      <div class="dock-group action-group">
+        <button class="control-btn action-btn" data-action="jump" type="button">
+          <kbd>SPACE</kbd>
+          <span class="btn-name">Jump</span>
+        </button>
+        <button class="control-btn action-btn" data-action="tuck" type="button">
+          <kbd>↓ / S</kbd>
+          <span class="btn-name">Tuck</span>
+        </button>
+      </div>
+
+      <div class="dock-divider" aria-hidden="true"></div>
+
+      <div class="dock-group trick-group" id="trick-dock">
+        <button class="control-btn trick-btn" data-trick="backflip" type="button">
+          <div class="key-row"><kbd>Z</kbd><span class="alt-key">1</span></div>
+          <span class="btn-name">Backflip</span>
+          <span class="btn-pts">+250</span>
+        </button>
+        <button class="control-btn trick-btn" data-trick="grab" type="button">
+          <div class="key-row"><kbd>X</kbd><span class="alt-key">2</span></div>
+          <span class="btn-name">Mute Grab</span>
+          <span class="btn-pts">+150</span>
+        </button>
+        <button class="control-btn trick-btn" data-trick="eagle" type="button">
+          <div class="key-row"><kbd>C</kbd><span class="alt-key">3</span></div>
+          <span class="btn-name">Spread Eagle</span>
+          <span class="btn-pts">+180</span>
+        </button>
+        <button class="control-btn trick-btn" data-trick="frontflip" type="button">
+          <div class="key-row"><kbd>V</kbd><span class="alt-key">4</span></div>
+          <span class="btn-name">Frontflip</span>
+          <span class="btn-pts">+300</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- Start Overlay -->
+    <section id="screen-start" class="overlay-screen">
+      <div class="modal-card start-card">
+        <div class="badge">SIDE-SCROLLER SKI ARCADE</div>
+        <h1 class="game-title">POW DAY</h1>
+        <p class="subtitle">
+          Carve down endless mountain slopes, launch off kickers, chain mid-air tricks, and scoop up golden coin arcs.
+        </p>
+
+        <div class="controls-grid">
+          <div class="control-item">
+            <kbd>SPACE</kbd> / <kbd>↑</kbd>
+            <span>Jump (time on ramps for huge air!)</span>
+          </div>
+          <div class="control-item">
+            <kbd>↓</kbd> / <kbd>S</kbd>
+            <span>Hold to tuck &amp; build downhill speed</span>
+          </div>
+          <div class="control-item trick-accent">
+            <kbd>Z</kbd> / <kbd>1</kbd>
+            <span><strong>Backflip</strong> (+250) — full backward spin</span>
+          </div>
+          <div class="control-item trick-accent">
+            <kbd>X</kbd> / <kbd>2</kbd>
+            <span><strong>Mute Grab</strong> (+150) — quick crossed-ski grab</span>
+          </div>
+          <div class="control-item trick-accent">
+            <kbd>C</kbd> / <kbd>3</kbd>
+            <span><strong>Spread Eagle</strong> (+180) — star pose + air glide</span>
+          </div>
+          <div class="control-item trick-accent">
+            <kbd>V</kbd> / <kbd>4</kbd>
+            <span><strong>Frontflip</strong> (+300) — high-risk forward spin</span>
+          </div>
+        </div>
+
+        <p class="pro-tip">
+          Tip: Chain multiple tricks in one jump for combo multipliers, and finish flips before you touch down!
+          (Right-hand keys <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> <kbd>I</kbd> also work.)
+        </p>
+
+        <button id="btn-start" class="primary-btn" type="button">
+          DROP IN <span class="btn-hint">(SPACE)</span>
+        </button>
+        <div class="hub-links">
+          <a href="/">← Back to gavinakatiff.com</a>
+          <a href="https://github.com/gavinakatiff-hash/Pow-Day" target="_blank" rel="noopener">GitHub Repo ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="screen-pause" class="overlay-screen hidden">
+      <div class="modal-card compact-card">
+        <div class="badge">PAUSED</div>
+        <h2 class="modal-title">Catch Your Breath</h2>
+        <div class="modal-actions">
+          <button id="btn-resume" class="primary-btn" type="button">RESUME</button>
+          <button id="btn-restart-pause" class="secondary-btn" type="button">RESTART RUN</button>
+          <a href="/" class="secondary-btn nav-link-btn">← BACK TO GAVINAKATIFF.COM</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="screen-gameover" class="overlay-screen hidden">
+      <div class="modal-card gameover-card">
+        <div class="badge danger-badge">WIPEOUT!</div>
+        <h2 class="modal-title">Run Complete</h2>
+        <div id="new-record-banner" class="record-banner hidden">★ NEW HIGH SCORE! ★</div>
+
+        <div class="summary-grid">
+          <div class="summary-stat">
+            <span class="summary-label">FINAL SCORE</span>
+            <span id="final-score" class="summary-value">0</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">COINS</span>
+            <span id="final-coins" class="summary-value gold">0</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">DISTANCE</span>
+            <span id="final-distance" class="summary-value">0m</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">TRICKS LANDED</span>
+            <span id="final-tricks" class="summary-value">0</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">BEST COMBO</span>
+            <span id="final-combo" class="summary-value">x1</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">HIGH SCORE</span>
+            <span id="final-best" class="summary-value">0</span>
+          </div>
+        </div>
+
+        <button id="btn-play-again" class="primary-btn" type="button">
+          SKI AGAIN <span class="btn-hint">(SPACE)</span>
+        </button>
+        <div class="hub-links">
+          <a href="/">← Back to gavinakatiff.com</a>
+          <a href="https://github.com/gavinakatiff-hash/Pow-Day" target="_blank" rel="noopener">GitHub Repo ↗</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/pow-day/audio.js"></script>
+  <script src="/pow-day/game.js"></script>
+</body>
+</html>

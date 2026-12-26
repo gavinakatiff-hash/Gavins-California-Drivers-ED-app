@@ -164,7 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="app-card-footer">
                         <span class="app-card-category">${app.category}</span>
                         <span class="app-card-cta">
-                            ${app.actionType === 'internal' ? 'Open App →' : (app.actionType === 'external' ? 'Visit ↗' : 'Coming Soon')}
+                            ${app.actionType === 'internal' ? 'Open App →' : (app.actionType === 'page' ? 'Play Game →' : (app.actionType === 'external' ? 'Visit ↗' : 'Coming Soon'))}
                         </span>
                     </div>
                 </div>
@@ -179,6 +179,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const url = card.dataset.url;
                 if (action === 'internal') {
                     switchAppView('dmv');
+                } else if (action === 'page' && url && url !== '#') {
+                    window.location.href = url;
                 } else if (action === 'external' && url && url !== '#') {
                     window.open(url, '_blank', 'noopener');
                 }
