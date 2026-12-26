@@ -134,9 +134,14 @@
           (Right-hand keys <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> <kbd>I</kbd> also work.)
         </p>
 
-        <button id="btn-start" class="primary-btn" type="button">
-          DROP IN <span class="btn-hint">(SPACE)</span>
-        </button>
+        <div class="start-actions">
+          <button id="btn-start" class="primary-btn" type="button">
+            DROP IN <span class="btn-hint">(SPACE)</span>
+          </button>
+          <button id="btn-shop-start" class="shop-open-btn" type="button">
+            🛍️ PRO SHOP <span class="shop-coin-tag" data-bank-display>0</span>
+          </button>
+        </div>
         <div class="hub-links">
           <a href="/">← Back to gavinakatiff.com</a>
           <a href="https://github.com/gavinakatiff-hash/Pow-Day" target="_blank" rel="noopener">GitHub Repo ↗</a>
@@ -151,6 +156,9 @@
         <h2 class="modal-title">Catch Your Breath</h2>
         <div class="modal-actions">
           <button id="btn-resume" class="primary-btn" type="button">RESUME</button>
+          <button id="btn-shop-pause" class="shop-open-btn" type="button">
+            🛍️ PRO SHOP <span class="shop-coin-tag" data-bank-display>0</span>
+          </button>
           <button id="btn-restart-pause" class="secondary-btn" type="button">RESTART RUN</button>
           <a href="/" class="secondary-btn nav-link-btn">← BACK TO GAVINAKATIFF.COM</a>
         </div>
@@ -191,12 +199,61 @@
           </div>
         </div>
 
-        <button id="btn-play-again" class="primary-btn" type="button">
-          SKI AGAIN <span class="btn-hint">(SPACE)</span>
-        </button>
+        <div class="start-actions">
+          <button id="btn-play-again" class="primary-btn" type="button">
+            SKI AGAIN <span class="btn-hint">(SPACE)</span>
+          </button>
+          <button id="btn-shop-gameover" class="shop-open-btn" type="button">
+            🛍️ PRO SHOP <span class="shop-coin-tag" data-bank-display>0</span>
+          </button>
+        </div>
         <div class="hub-links">
           <a href="/">← Back to gavinakatiff.com</a>
           <a href="https://github.com/gavinakatiff-hash/Pow-Day" target="_blank" rel="noopener">GitHub Repo ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pro Shop Overlay -->
+    <section id="screen-shop" class="overlay-screen hidden" aria-label="Pow Day Pro Shop">
+      <div class="modal-card shop-card">
+        <div class="shop-header">
+          <div class="shop-title-group">
+            <div class="badge">POW DAY PRO SHOP</div>
+            <h2 class="modal-title shop-heading">Customize Your Gear</h2>
+          </div>
+          <div class="shop-header-right">
+            <div class="stat-pill coin-pill shop-balance-pill">
+              <span class="coin-icon" aria-hidden="true"></span>
+              <span id="shop-bank-coins" class="stat-value">0</span>
+            </div>
+            <button id="btn-shop-close" class="icon-btn" type="button" aria-label="Close Shop">✕</button>
+          </div>
+        </div>
+
+        <div class="shop-body">
+          <div class="shop-preview-panel">
+            <canvas id="shop-preview-canvas" width="210" height="210" aria-label="Equipped gear preview"></canvas>
+            <div class="equipped-summary" id="shop-equipped-summary">
+              <div><span>Skis:</span> <strong id="eq-ski-name">Alpine Blue</strong></div>
+              <div><span>Poles:</span> <strong id="eq-pole-name">Classic Alloy</strong></div>
+              <div><span>Outfit:</span> <strong id="eq-outfit-name">Resort Red</strong></div>
+            </div>
+          </div>
+
+          <div class="shop-catalog-panel">
+            <div class="shop-tabs" role="tablist">
+              <button class="shop-tab active" data-tab="skis" type="button" role="tab" aria-selected="true">⛷️ Skis</button>
+              <button class="shop-tab" data-tab="poles" type="button" role="tab" aria-selected="false">🥢 Poles</button>
+              <button class="shop-tab" data-tab="outfits" type="button" role="tab" aria-selected="false">🧥 Outfits</button>
+            </div>
+            <div id="shop-items-grid" class="shop-items-grid"></div>
+          </div>
+        </div>
+
+        <div class="shop-footer">
+          <span class="shop-tip">Collect golden coins (+1) and Star Coins (+5) on the slope to unlock new gear!</span>
+          <button id="btn-shop-done" class="primary-btn shop-done-btn" type="button">BACK TO SLOPE</button>
         </div>
       </div>
     </section>

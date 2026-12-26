@@ -11,6 +11,16 @@
   const startScreenEl = document.getElementById("screen-start");
   const pauseScreenEl = document.getElementById("screen-pause");
   const gameOverScreenEl = document.getElementById("screen-gameover");
+  const shopScreenEl = document.getElementById("screen-shop");
+  const shopPreviewCanvas = document.getElementById("shop-preview-canvas");
+  const shopPreviewCtx = shopPreviewCanvas ? shopPreviewCanvas.getContext("2d") : null;
+  const shopItemsGridEl = document.getElementById("shop-items-grid");
+  const shopBankCoinsEl = document.getElementById("shop-bank-coins");
+  const eqSkiNameEl = document.getElementById("eq-ski-name");
+  const eqPoleNameEl = document.getElementById("eq-pole-name");
+  const eqOutfitNameEl = document.getElementById("eq-outfit-name");
+  const shopTabButtons = Array.from(document.querySelectorAll(".shop-tab"));
+  const bankDisplayEls = Array.from(document.querySelectorAll("[data-bank-display]"));
 
   const hudScoreEl = document.getElementById("hud-score");
   const hudCoinsEl = document.getElementById("hud-coins");
@@ -37,6 +47,11 @@
   const btnPlayAgain = document.getElementById("btn-play-again");
   const btnMute = document.getElementById("btn-mute");
   const btnPause = document.getElementById("btn-pause");
+  const btnShopStart = document.getElementById("btn-shop-start");
+  const btnShopPause = document.getElementById("btn-shop-pause");
+  const btnShopGameover = document.getElementById("btn-shop-gameover");
+  const btnShopClose = document.getElementById("btn-shop-close");
+  const btnShopDone = document.getElementById("btn-shop-done");
 
   const trickButtons = Array.from(document.querySelectorAll(".trick-btn"));
   const actionButtons = Array.from(document.querySelectorAll(".action-btn"));
@@ -44,6 +59,184 @@
   const audio = new window.SkiAudio();
 
   const STORAGE_KEY = "pow_day_high_score_v1";
+  const SHOP_STORAGE_KEY = "pow_day_shop_v1";
+
+  // Pro Shop Catalog: Skis, Poles, and Outfits
+  const SHOP_CATALOG = {
+    skis: [
+      {
+        id: "alpine-blue",
+        name: "Alpine Blue",
+        desc: "Classic twin-tip resort carvers.",
+        price: 0,
+        primary: "#0284c7",
+        secondary: "#38bdf8",
+        trail: "rgba(120, 170, 220, 0.45)",
+        swatch: "linear-gradient(135deg, #0284c7, #38bdf8)",
+      },
+      {
+        id: "sunset-carver",
+        name: "Sunset Carver",
+        desc: "Fiery orange & gold freestyle twin tips.",
+        price: 30,
+        primary: "#ea580c",
+        secondary: "#fbbf24",
+        trail: "rgba(251, 146, 60, 0.48)",
+        swatch: "linear-gradient(135deg, #ea580c, #fbbf24)",
+      },
+      {
+        id: "mint-freestyle",
+        name: "Mint Freestyle",
+        desc: "Crisp teal park skis built for rails & kickers.",
+        price: 70,
+        primary: "#0d9488",
+        secondary: "#5eead4",
+        trail: "rgba(45, 212, 191, 0.48)",
+        swatch: "linear-gradient(135deg, #0d9488, #5eead4)",
+      },
+      {
+        id: "stealth-carbon",
+        name: "Stealth Carbon",
+        desc: "Ultra-light matte black carbon with crimson edge.",
+        price: 130,
+        primary: "#0f172a",
+        secondary: "#f43f5e",
+        trail: "rgba(244, 63, 94, 0.48)",
+        swatch: "linear-gradient(135deg, #0f172a 45%, #f43f5e)",
+      },
+      {
+        id: "rainbow-pow",
+        name: "Rainbow Pow",
+        desc: "Prismatic legend skis with shifting spectrum glow.",
+        price: 240,
+        primary: "#ec4899",
+        secondary: "#38bdf8",
+        rainbow: true,
+        trail: "rainbow",
+        swatch: "linear-gradient(135deg, #f43f5e, #fbbf24, #34d399, #38bdf8, #a855f7)",
+      },
+    ],
+    poles: [
+      {
+        id: "classic-alloy",
+        name: "Classic Alloy",
+        desc: "Reliable brushed aluminum poles.",
+        price: 0,
+        shaft: "#cbd5e1",
+        basket: "#334155",
+        swatch: "linear-gradient(135deg, #e2e8f0, #64748b)",
+      },
+      {
+        id: "neon-slalom",
+        name: "Neon Slalom",
+        desc: "High-visibility electric lime race poles.",
+        price: 25,
+        shaft: "#a3e635",
+        basket: "#1e293b",
+        swatch: "linear-gradient(135deg, #bef264, #4d7c0f)",
+      },
+      {
+        id: "glacier-ice",
+        name: "Glacier Ice",
+        desc: "Frosty cyan poles with snow-crystal baskets.",
+        price: 60,
+        shaft: "#67e8f9",
+        basket: "#ffffff",
+        swatch: "linear-gradient(135deg, #cffafe, #06b6d4)",
+      },
+      {
+        id: "gold-24k",
+        name: "24K Gold",
+        desc: "Gleaming championship gold alloy poles.",
+        price: 120,
+        shaft: "#facc15",
+        basket: "#b91c1c",
+        swatch: "linear-gradient(135deg, #fef08a, #ca8a04)",
+      },
+      {
+        id: "plasma-saber",
+        name: "Plasma Saber",
+        desc: "Glowing neon-magenta energy poles.",
+        price: 220,
+        shaft: "#f0abfc",
+        basket: "#d946ef",
+        glow: "#e879f9",
+        swatch: "linear-gradient(135deg, #f0abfc, #a21caf)",
+      },
+    ],
+    outfits: [
+      {
+        id: "resort-red",
+        name: "Resort Red",
+        desc: "Classic coral-red jacket with cyan goggles.",
+        price: 0,
+        jacket: "#ef4444",
+        stripe: "#fef08a",
+        sleeve: "#f8fafc",
+        pants: "#1e293b",
+        helmet: "#0f172a",
+        goggles: "#38bdf8",
+        scarf: "#f43f5e",
+        swatch: "linear-gradient(135deg, #ef4444 55%, #38bdf8)",
+      },
+      {
+        id: "glacier-pro",
+        name: "Glacier Pro",
+        desc: "Crisp arctic white shell & gold mirror visor.",
+        price: 40,
+        jacket: "#f1f5f9",
+        stripe: "#38bdf8",
+        sleeve: "#bae6fd",
+        pants: "#334155",
+        helmet: "#e2e8f0",
+        goggles: "#f59e0b",
+        scarf: "#0284c7",
+        swatch: "linear-gradient(135deg, #f8fafc 50%, #0284c7)",
+      },
+      {
+        id: "retro-80s",
+        name: "Retro 80s",
+        desc: "Neon purple & hot-pink throwback shred suit.",
+        price: 85,
+        jacket: "#9333ea",
+        stripe: "#22d3ee",
+        sleeve: "#f472b6",
+        pants: "#0f766e",
+        helmet: "#ec4899",
+        goggles: "#fde047",
+        scarf: "#22d3ee",
+        swatch: "linear-gradient(135deg, #9333ea, #ec4899, #22d3ee)",
+      },
+      {
+        id: "midnight-ninja",
+        name: "Midnight Stealth",
+        desc: "All-black alpine parka with neon emerald trim.",
+        price: 150,
+        jacket: "#111827",
+        stripe: "#10b981",
+        sleeve: "#1f2937",
+        pants: "#030712",
+        helmet: "#09090b",
+        goggles: "#34d399",
+        scarf: "#10b981",
+        swatch: "linear-gradient(135deg, #111827 55%, #10b981)",
+      },
+      {
+        id: "golden-champ",
+        name: "Golden Champion",
+        desc: "Podium gold & royal blue legendary kit.",
+        price: 280,
+        jacket: "#f59e0b",
+        stripe: "#ffffff",
+        sleeve: "#fde047",
+        pants: "#1d4ed8",
+        helmet: "#fbbf24",
+        goggles: "#fb7185",
+        scarf: "#fde047",
+        swatch: "linear-gradient(135deg, #fde047, #f59e0b 55%, #1d4ed8)",
+      },
+    ],
+  };
 
   // Trick catalog — each button performs a distinct animated trick
   const TRICKS = {
@@ -130,24 +323,28 @@
   const lerpColor = (c1, c2, t) =>
     `rgb(${Math.round(lerp(c1[0], c2[0], t))}, ${Math.round(lerp(c1[1], c2[1], t))}, ${Math.round(lerp(c1[2], c2[2], t))})`;
 
-  function drawRoundedRect(x, y, w, h, r) {
-    if (typeof ctx.roundRect === "function") {
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, r);
+  function drawRoundedRectOn(targetCtx, x, y, w, h, r) {
+    if (typeof targetCtx.roundRect === "function") {
+      targetCtx.beginPath();
+      targetCtx.roundRect(x, y, w, h, r);
       return;
     }
     const rad = Math.min(r, w / 2, h / 2);
-    ctx.beginPath();
-    ctx.moveTo(x + rad, y);
-    ctx.lineTo(x + w - rad, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
-    ctx.lineTo(x + w, y + h - rad);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-    ctx.lineTo(x + rad, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-    ctx.lineTo(x, y + rad);
-    ctx.quadraticCurveTo(x, y, x + rad, y);
-    ctx.closePath();
+    targetCtx.beginPath();
+    targetCtx.moveTo(x + rad, y);
+    targetCtx.lineTo(x + w - rad, y);
+    targetCtx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    targetCtx.lineTo(x + w, y + h - rad);
+    targetCtx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    targetCtx.lineTo(x + rad, y + h);
+    targetCtx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    targetCtx.lineTo(x, y + rad);
+    targetCtx.quadraticCurveTo(x, y, x + rad, y);
+    targetCtx.closePath();
+  }
+
+  function drawRoundedRect(x, y, w, h, r) {
+    drawRoundedRectOn(ctx, x, y, w, h, r);
   }
 
   function loadHighScore() {
@@ -164,6 +361,223 @@
       localStorage.setItem(STORAGE_KEY, String(Math.floor(val)));
     } catch {
       // Ignore storage errors in restricted environments
+    }
+  }
+
+  function defaultShopState() {
+    return {
+      coins: 0,
+      owned: {
+        skis: ["alpine-blue"],
+        poles: ["classic-alloy"],
+        outfits: ["resort-red"],
+      },
+      equipped: {
+        skis: "alpine-blue",
+        poles: "classic-alloy",
+        outfits: "resort-red",
+      },
+    };
+  }
+
+  function loadShopState() {
+    const base = defaultShopState();
+    try {
+      const raw = localStorage.getItem(SHOP_STORAGE_KEY);
+      if (!raw) return base;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return base;
+
+      const coins = Number.isFinite(Number(parsed.coins)) && Number(parsed.coins) >= 0
+        ? Math.floor(Number(parsed.coins))
+        : 0;
+
+      const sanitizeList = (cat, fallback) => {
+        const validIds = new Set(SHOP_CATALOG[cat].map((i) => i.id));
+        const arr = Array.isArray(parsed.owned && parsed.owned[cat]) ? parsed.owned[cat] : [];
+        const clean = arr.filter((id) => validIds.has(id));
+        if (!clean.includes(fallback)) clean.unshift(fallback);
+        return Array.from(new Set(clean));
+      };
+
+      const owned = {
+        skis: sanitizeList("skis", "alpine-blue"),
+        poles: sanitizeList("poles", "classic-alloy"),
+        outfits: sanitizeList("outfits", "resort-red"),
+      };
+
+      const pickEquipped = (cat, fallback) => {
+        const eq = parsed.equipped && parsed.equipped[cat];
+        return owned[cat].includes(eq) ? eq : fallback;
+      };
+
+      return {
+        coins,
+        owned,
+        equipped: {
+          skis: pickEquipped("skis", "alpine-blue"),
+          poles: pickEquipped("poles", "classic-alloy"),
+          outfits: pickEquipped("outfits", "resort-red"),
+        },
+      };
+    } catch {
+      return base;
+    }
+  }
+
+  function saveShopState() {
+    try {
+      localStorage.setItem(SHOP_STORAGE_KEY, JSON.stringify(shopState));
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+  }
+
+  let shopState = loadShopState();
+  let activeShopTab = "skis";
+  let shopOpen = false;
+  let shopReturnMode = "title";
+
+  function getEquippedGear() {
+    const ski = SHOP_CATALOG.skis.find((s) => s.id === shopState.equipped.skis) || SHOP_CATALOG.skis[0];
+    const pole = SHOP_CATALOG.poles.find((p) => p.id === shopState.equipped.poles) || SHOP_CATALOG.poles[0];
+    const outfit = SHOP_CATALOG.outfits.find((o) => o.id === shopState.equipped.outfits) || SHOP_CATALOG.outfits[0];
+    return { ski, pole, outfit };
+  }
+
+  function updateCoinBankDisplays() {
+    const text = shopState.coins.toLocaleString();
+    bankDisplayEls.forEach((el) => {
+      el.textContent = text;
+    });
+    if (shopBankCoinsEl) {
+      shopBankCoinsEl.textContent = text;
+    }
+  }
+
+  function renderShopItems() {
+    if (!shopItemsGridEl) return;
+    const { ski, pole, outfit } = getEquippedGear();
+    if (eqSkiNameEl) eqSkiNameEl.textContent = ski.name;
+    if (eqPoleNameEl) eqPoleNameEl.textContent = pole.name;
+    if (eqOutfitNameEl) eqOutfitNameEl.textContent = outfit.name;
+
+    shopTabButtons.forEach((btn) => {
+      const isActive = btn.dataset.tab === activeShopTab;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-selected", String(isActive));
+    });
+
+    const items = SHOP_CATALOG[activeShopTab] || [];
+    const ownedList = shopState.owned[activeShopTab] || [];
+    const equippedId = shopState.equipped[activeShopTab];
+
+    shopItemsGridEl.innerHTML = "";
+    items.forEach((item) => {
+      const isOwned = ownedList.includes(item.id);
+      const isEquipped = equippedId === item.id;
+      const canAfford = shopState.coins >= item.price;
+
+      const card = document.createElement("div");
+      card.className = `shop-item-card${isEquipped ? " equipped" : ""}`;
+
+      const top = document.createElement("div");
+      top.className = "item-top";
+
+      const swatch = document.createElement("div");
+      swatch.className = "item-swatch";
+      swatch.style.background = item.swatch;
+
+      const meta = document.createElement("div");
+      meta.className = "item-meta";
+
+      const nameEl = document.createElement("div");
+      nameEl.className = "item-name";
+      nameEl.textContent = item.name;
+
+      const descEl = document.createElement("div");
+      descEl.className = "item-desc";
+      descEl.textContent = item.desc;
+
+      meta.appendChild(nameEl);
+      meta.appendChild(descEl);
+      top.appendChild(swatch);
+      top.appendChild(meta);
+
+      const actionBtn = document.createElement("button");
+      actionBtn.type = "button";
+      if (isEquipped) {
+        actionBtn.className = "item-action-btn btn-equipped";
+        actionBtn.textContent = "✓ EQUIPPED";
+        actionBtn.disabled = true;
+      } else if (isOwned) {
+        actionBtn.className = "item-action-btn btn-equip";
+        actionBtn.textContent = "EQUIP";
+        actionBtn.addEventListener("click", () => buyOrEquipItem(activeShopTab, item.id));
+      } else {
+        actionBtn.className = "item-action-btn btn-buy";
+        actionBtn.textContent = `BUY • ${item.price} 🪙`;
+        actionBtn.disabled = !canAfford;
+        if (!canAfford) {
+          actionBtn.title = `Need ${item.price - shopState.coins} more coins`;
+        }
+        actionBtn.addEventListener("click", () => buyOrEquipItem(activeShopTab, item.id));
+      }
+
+      card.appendChild(top);
+      card.appendChild(actionBtn);
+      shopItemsGridEl.appendChild(card);
+    });
+  }
+
+  function buyOrEquipItem(category, itemId) {
+    const items = SHOP_CATALOG[category];
+    if (!items) return;
+    const item = items.find((i) => i.id === itemId);
+    if (!item) return;
+
+    const ownedList = shopState.owned[category];
+    if (ownedList.includes(itemId)) {
+      shopState.equipped[category] = itemId;
+      saveShopState();
+      audio.playEquip();
+      renderShopItems();
+      return;
+    }
+
+    if (shopState.coins < item.price) return;
+    shopState.coins -= item.price;
+    ownedList.push(itemId);
+    shopState.equipped[category] = itemId;
+    saveShopState();
+    audio.playPurchase();
+    updateCoinBankDisplays();
+    renderShopItems();
+  }
+
+  function openShop(fromMode) {
+    audio.unlock();
+    shopReturnMode = fromMode || mode;
+    shopOpen = true;
+    startScreenEl.classList.add("hidden");
+    pauseScreenEl.classList.add("hidden");
+    gameOverScreenEl.classList.add("hidden");
+    if (shopScreenEl) shopScreenEl.classList.remove("hidden");
+    updateCoinBankDisplays();
+    renderShopItems();
+  }
+
+  function closeShop() {
+    if (!shopOpen) return;
+    shopOpen = false;
+    if (shopScreenEl) shopScreenEl.classList.add("hidden");
+    updateCoinBankDisplays();
+    if (shopReturnMode === "title") {
+      startScreenEl.classList.remove("hidden");
+    } else if (shopReturnMode === "paused") {
+      pauseScreenEl.classList.remove("hidden");
+    } else if (shopReturnMode === "gameover") {
+      gameOverScreenEl.classList.remove("hidden");
     }
   }
 
@@ -630,6 +1044,7 @@
 
   // Trick execution
   function requestJump() {
+    if (shopOpen) return;
     if (mode === "title") {
       startGame();
       return;
@@ -802,11 +1217,13 @@
   // Game Flow
   function startGame() {
     audio.unlock();
+    shopOpen = false;
     resetWorld();
     mode = "playing";
     startScreenEl.classList.add("hidden");
     pauseScreenEl.classList.add("hidden");
     gameOverScreenEl.classList.add("hidden");
+    if (shopScreenEl) shopScreenEl.classList.add("hidden");
     hudEl.classList.remove("hidden");
     dockEl.classList.remove("hidden");
     updateHud();
@@ -814,8 +1231,13 @@
   }
 
   function togglePause() {
+    if (shopOpen) {
+      closeShop();
+      return;
+    }
     if (mode === "playing") {
       mode = "paused";
+      updateCoinBankDisplays();
       pauseScreenEl.classList.remove("hidden");
     } else if (mode === "paused") {
       mode = "playing";
@@ -826,6 +1248,7 @@
 
   function endGame() {
     mode = "gameover";
+    saveShopState();
     const finalScore = Math.floor(score);
     const isRecord = finalScore > highScore && finalScore > 0;
     if (isRecord) {
@@ -840,6 +1263,7 @@
     finalComboEl.textContent = `x${bestCombo}`;
     finalBestEl.textContent = highScore.toLocaleString();
     newRecordBannerEl.classList.toggle("hidden", !isRecord);
+    updateCoinBankDisplays();
 
     hudEl.classList.add("hidden");
     dockEl.classList.add("hidden");
@@ -1172,6 +1596,8 @@
         c.collected = true;
         if (!isTitleDemo) {
           coinsCollected += c.value;
+          shopState.coins += c.value;
+          saveShopState();
           score += c.points;
           audio.playCoin(c.isStar);
           spawnSparkles(c.x, c.y, c.isStar ? "#fb7185" : "#fde047", c.isStar ? 16 : 9);
@@ -1507,15 +1933,22 @@
       ctx.fill();
     }
 
-    // Carved ski tracks
+    // Carved ski tracks (tinted to match equipped skis!)
     if (skier.skiTrail.length > 1) {
+      const { ski } = getEquippedGear();
       ctx.save();
       ctx.lineCap = "round";
       for (let i = 1; i < skier.skiTrail.length; i++) {
         const p1 = skier.skiTrail[i - 1];
         const p2 = skier.skiTrail[i];
         if (Math.hypot(p2.x - p1.x, p2.y - p1.y) > 45) continue;
-        ctx.strokeStyle = `rgba(120, 170, 220, ${(p2.life * 0.45).toFixed(2)})`;
+        if (ski.trail === "rainbow") {
+          const hue = (elapsedTime * 180 + i * 10) % 360;
+          ctx.strokeStyle = `hsla(${hue}, 92%, 62%, ${(p2.life * 0.58).toFixed(2)})`;
+        } else {
+          ctx.strokeStyle = ski.trail;
+          ctx.globalAlpha = clamp(p2.life, 0, 1);
+        }
         ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.moveTo(p1.x, p1.y);
@@ -1668,11 +2101,215 @@
     }
   }
 
+  function drawPoleSegment(targetCtx, pole, x1, y1, x2, y2) {
+    targetCtx.save();
+    if (pole.glow) {
+      targetCtx.shadowColor = pole.glow;
+      targetCtx.shadowBlur = 10;
+    }
+    targetCtx.strokeStyle = pole.shaft;
+    targetCtx.lineWidth = 2.4;
+    targetCtx.lineCap = "round";
+    targetCtx.beginPath();
+    targetCtx.moveTo(x1, y1);
+    targetCtx.lineTo(x2, y2);
+    targetCtx.stroke();
+
+    // Snow basket near pole tip
+    const bx = lerp(x1, x2, 0.84);
+    const by = lerp(y1, y2, 0.84);
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = (-dy / len) * 3.4;
+    const ny = (dx / len) * 3.4;
+    targetCtx.strokeStyle = pole.basket;
+    targetCtx.lineWidth = 2.4;
+    targetCtx.beginPath();
+    targetCtx.moveTo(bx - nx, by - ny);
+    targetCtx.lineTo(bx + nx, by + ny);
+    targetCtx.stroke();
+    targetCtx.restore();
+  }
+
+  function drawSkierRig(targetCtx, gear, pose) {
+    const { ski, pole, outfit } = gear;
+    const { isTuck, isGrab, isEagle, trickColor } = pose;
+
+    const skiPrimary = ski.rainbow
+      ? `hsl(${(elapsedTime * 190) % 360}, 92%, 56%)`
+      : ski.primary;
+    const skiSecondary = ski.rainbow
+      ? `hsl(${(elapsedTime * 190 + 75) % 360}, 96%, 68%)`
+      : ski.secondary;
+
+    // Subtle trick aura ring while performing a trick
+    if (trickColor) {
+      targetCtx.save();
+      targetCtx.strokeStyle = trickColor;
+      targetCtx.globalAlpha = 0.55;
+      targetCtx.lineWidth = 3;
+      targetCtx.beginPath();
+      targetCtx.arc(0, -22, 32, 0, Math.PI * 2);
+      targetCtx.stroke();
+      targetCtx.restore();
+    }
+
+    // Skis
+    targetCtx.lineCap = "round";
+    if (isGrab) {
+      targetCtx.save();
+      targetCtx.translate(0, -8);
+      targetCtx.rotate(-0.42);
+      targetCtx.strokeStyle = skiPrimary;
+      targetCtx.lineWidth = 4.6;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-22, 0);
+      targetCtx.lineTo(24, 0);
+      targetCtx.stroke();
+      targetCtx.rotate(0.84);
+      targetCtx.strokeStyle = skiSecondary;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-22, 0);
+      targetCtx.lineTo(24, 0);
+      targetCtx.stroke();
+      targetCtx.restore();
+    } else if (isEagle) {
+      targetCtx.strokeStyle = skiPrimary;
+      targetCtx.lineWidth = 4.6;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-24, -4);
+      targetCtx.lineTo(-4, -10);
+      targetCtx.moveTo(4, -10);
+      targetCtx.lineTo(26, -2);
+      targetCtx.stroke();
+    } else {
+      targetCtx.save();
+      if (ski.rainbow) {
+        targetCtx.shadowColor = skiPrimary;
+        targetCtx.shadowBlur = 10;
+      }
+      targetCtx.strokeStyle = skiPrimary;
+      targetCtx.lineWidth = 4.8;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-24, -1);
+      targetCtx.lineTo(22, -1);
+      targetCtx.quadraticCurveTo(28, -1, 31, -7);
+      targetCtx.stroke();
+
+      targetCtx.strokeStyle = skiSecondary;
+      targetCtx.lineWidth = 2.3;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-20, -2);
+      targetCtx.lineTo(21, -2);
+      targetCtx.stroke();
+      targetCtx.restore();
+    }
+
+    // Legs & boots
+    const hipY = isTuck ? -16 : isGrab ? -18 : -21;
+    const shoulderX = isTuck ? 8 : isEagle ? 0 : 4;
+    const shoulderY = isTuck ? -27 : isEagle ? -38 : -36;
+
+    targetCtx.strokeStyle = outfit.pants;
+    targetCtx.lineWidth = 5.5;
+    targetCtx.lineJoin = "round";
+    if (isEagle) {
+      targetCtx.beginPath();
+      targetCtx.moveTo(-14, -7);
+      targetCtx.lineTo(0, hipY);
+      targetCtx.lineTo(14, -7);
+      targetCtx.stroke();
+    } else if (isGrab) {
+      targetCtx.beginPath();
+      targetCtx.moveTo(-5, -9);
+      targetCtx.lineTo(8, -15);
+      targetCtx.lineTo(-2, hipY);
+      targetCtx.stroke();
+    } else {
+      targetCtx.beginPath();
+      targetCtx.moveTo(-3, -3);
+      targetCtx.lineTo(6, isTuck ? -10 : -12);
+      targetCtx.lineTo(-2, hipY);
+      targetCtx.stroke();
+    }
+
+    // Torso (alpine jacket)
+    targetCtx.strokeStyle = outfit.jacket;
+    targetCtx.lineWidth = 9.5;
+    targetCtx.beginPath();
+    targetCtx.moveTo(-2, hipY);
+    targetCtx.lineTo(shoulderX, shoulderY);
+    targetCtx.stroke();
+
+    // Jacket accent stripe
+    targetCtx.strokeStyle = outfit.stripe;
+    targetCtx.lineWidth = 3;
+    targetCtx.beginPath();
+    targetCtx.moveTo(0, (hipY + shoulderY) * 0.5);
+    targetCtx.lineTo(shoulderX - 1, shoulderY + 3);
+    targetCtx.stroke();
+
+    // Arms & Ski Poles
+    targetCtx.strokeStyle = outfit.sleeve;
+    targetCtx.lineWidth = 4.2;
+    if (isEagle) {
+      targetCtx.beginPath();
+      targetCtx.moveTo(shoulderX, shoulderY);
+      targetCtx.lineTo(-18, shoulderY - 12);
+      targetCtx.moveTo(shoulderX, shoulderY);
+      targetCtx.lineTo(18, shoulderY - 12);
+      targetCtx.stroke();
+
+      drawPoleSegment(targetCtx, pole, -18, shoulderY - 12, -33, shoulderY - 22);
+      drawPoleSegment(targetCtx, pole, 18, shoulderY - 12, 33, shoulderY - 22);
+    } else if (isGrab) {
+      targetCtx.beginPath();
+      targetCtx.moveTo(shoulderX, shoulderY);
+      targetCtx.lineTo(10, -10);
+      targetCtx.moveTo(shoulderX, shoulderY);
+      targetCtx.lineTo(-14, shoulderY - 5);
+      targetCtx.stroke();
+      drawPoleSegment(targetCtx, pole, -14, shoulderY - 5, -28, shoulderY + 6);
+    } else {
+      const handX = isTuck ? 14 : 11;
+      const handY = isTuck ? -20 : -26;
+      targetCtx.beginPath();
+      targetCtx.moveTo(shoulderX, shoulderY);
+      targetCtx.lineTo(handX, handY);
+      targetCtx.stroke();
+
+      drawPoleSegment(targetCtx, pole, handX, handY, handX - 25, handY + (isTuck ? 5 : 15));
+    }
+
+    // Head + Helmet + Reflective Goggles
+    const headX = shoulderX + (isTuck ? 4 : 2);
+    const headY = shoulderY - 8;
+
+    targetCtx.fillStyle = "#fde68a";
+    targetCtx.beginPath();
+    targetCtx.arc(headX, headY, 6.8, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    // Helmet
+    targetCtx.fillStyle = outfit.helmet;
+    targetCtx.beginPath();
+    targetCtx.arc(headX - 0.5, headY - 1.2, 7.2, Math.PI * 0.92, Math.PI * 2.08);
+    targetCtx.fill();
+
+    // Reflective goggles
+    targetCtx.fillStyle = outfit.goggles;
+    drawRoundedRectOn(targetCtx, headX + 1.5, headY - 3, 6.2, 4.2, 2);
+    targetCtx.fill();
+  }
+
   function drawSkier() {
+    const gear = getEquippedGear();
+
     // Draw flowing scarf in world coordinates first
     if (skier.scarf.length > 1) {
       ctx.save();
-      ctx.strokeStyle = "#f43f5e";
+      ctx.strokeStyle = gear.outfit.scarf;
       ctx.lineWidth = 5;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
@@ -1705,188 +2342,86 @@
 
     // Active trick pose info
     const trickId = skier.currentTrick ? skier.currentTrick.id : null;
-    const isTuck = skier.tucking || trickId === "backflip" || trickId === "frontflip";
-    const isGrab = trickId === "grab";
-    const isEagle = trickId === "eagle";
+    const pose = {
+      isTuck: skier.tucking || trickId === "backflip" || trickId === "frontflip",
+      isGrab: trickId === "grab",
+      isEagle: trickId === "eagle",
+      trickColor: skier.currentTrick ? skier.currentTrick.color : null,
+    };
 
     ctx.save();
     ctx.translate(skier.x, skier.y);
     ctx.rotate(skier.angle);
-
-    // Subtle trick aura ring while performing a trick
-    if (skier.currentTrick) {
-      ctx.save();
-      ctx.strokeStyle = skier.currentTrick.color;
-      ctx.globalAlpha = 0.55;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, -22, 32, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Skis
-    ctx.lineCap = "round";
-    if (isGrab) {
-      // Crossed skis in an X for Mute Grab!
-      ctx.save();
-      ctx.translate(0, -8);
-      ctx.rotate(-0.42);
-      ctx.strokeStyle = "#0ea5e9";
-      ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      ctx.moveTo(-22, 0);
-      ctx.lineTo(24, 0);
-      ctx.stroke();
-      ctx.rotate(0.84);
-      ctx.strokeStyle = "#38bdf8";
-      ctx.beginPath();
-      ctx.moveTo(-22, 0);
-      ctx.lineTo(24, 0);
-      ctx.stroke();
-      ctx.restore();
-    } else if (isEagle) {
-      // Wide splayed skis for Spread Eagle!
-      ctx.strokeStyle = "#0284c7";
-      ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      ctx.moveTo(-24, -4);
-      ctx.lineTo(-4, -10);
-      ctx.moveTo(4, -10);
-      ctx.lineTo(26, -2);
-      ctx.stroke();
-    } else {
-      // Standard twin skis with curved tips
-      ctx.strokeStyle = "#0284c7";
-      ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      ctx.moveTo(-24, -1);
-      ctx.lineTo(22, -1);
-      ctx.quadraticCurveTo(28, -1, 31, -7);
-      ctx.stroke();
-
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(-20, -2);
-      ctx.lineTo(21, -2);
-      ctx.stroke();
-    }
-
-    // Legs & boots
-    const hipY = isTuck ? -16 : isGrab ? -18 : -21;
-    const shoulderX = isTuck ? 8 : isEagle ? 0 : 4;
-    const shoulderY = isTuck ? -27 : isEagle ? -38 : -36;
-
-    ctx.strokeStyle = "#1e293b";
-    ctx.lineWidth = 5.5;
-    ctx.lineJoin = "round";
-    if (isEagle) {
-      // Star-splayed legs
-      ctx.beginPath();
-      ctx.moveTo(-14, -7);
-      ctx.lineTo(0, hipY);
-      ctx.lineTo(14, -7);
-      ctx.stroke();
-    } else if (isGrab) {
-      // Tucked knees pulled up for grab
-      ctx.beginPath();
-      ctx.moveTo(-5, -9);
-      ctx.lineTo(8, -15);
-      ctx.lineTo(-2, hipY);
-      ctx.stroke();
-    } else {
-      // Athletic bent ski stance
-      ctx.beginPath();
-      ctx.moveTo(-3, -3);
-      ctx.lineTo(6, isTuck ? -10 : -12);
-      ctx.lineTo(-2, hipY);
-      ctx.stroke();
-    }
-
-    // Torso (vibrant alpine jacket)
-    ctx.strokeStyle = "#ef4444";
-    ctx.lineWidth = 9.5;
-    ctx.beginPath();
-    ctx.moveTo(-2, hipY);
-    ctx.lineTo(shoulderX, shoulderY);
-    ctx.stroke();
-
-    // Jacket accent stripe
-    ctx.strokeStyle = "#fef08a";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(0, (hipY + shoulderY) * 0.5);
-    ctx.lineTo(shoulderX - 1, shoulderY + 3);
-    ctx.stroke();
-
-    // Arms & Ski Poles
-    ctx.strokeStyle = "#f8fafc";
-    ctx.lineWidth = 4.2;
-    if (isEagle) {
-      // Arms raised wide in classic Spread Eagle star!
-      ctx.beginPath();
-      ctx.moveTo(shoulderX, shoulderY);
-      ctx.lineTo(-18, shoulderY - 12);
-      ctx.moveTo(shoulderX, shoulderY);
-      ctx.lineTo(18, shoulderY - 12);
-      ctx.stroke();
-
-      // Poles flying out wide
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-18, shoulderY - 12);
-      ctx.lineTo(-32, shoulderY - 22);
-      ctx.moveTo(18, shoulderY - 12);
-      ctx.lineTo(32, shoulderY - 22);
-      ctx.stroke();
-    } else if (isGrab) {
-      // One hand reaching down to grab the crossed ski tip, other out for style
-      ctx.beginPath();
-      ctx.moveTo(shoulderX, shoulderY);
-      ctx.lineTo(10, -10);
-      ctx.moveTo(shoulderX, shoulderY);
-      ctx.lineTo(-14, shoulderY - 5);
-      ctx.stroke();
-    } else {
-      // Normal / tuck skiing arms + trailing poles
-      const handX = isTuck ? 14 : 11;
-      const handY = isTuck ? -20 : -26;
-      ctx.beginPath();
-      ctx.moveTo(shoulderX, shoulderY);
-      ctx.lineTo(handX, handY);
-      ctx.stroke();
-
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(handX, handY);
-      ctx.lineTo(handX - 24, handY + (isTuck ? 5 : 14));
-      ctx.stroke();
-    }
-
-    // Head + Helmet + Reflective Goggles
-    const headX = shoulderX + (isTuck ? 4 : 2);
-    const headY = shoulderY - 8;
-
-    ctx.fillStyle = "#fde68a";
-    ctx.beginPath();
-    ctx.arc(headX, headY, 6.8, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Helmet
-    ctx.fillStyle = "#0f172a";
-    ctx.beginPath();
-    ctx.arc(headX - 0.5, headY - 1.2, 7.2, Math.PI * 0.92, Math.PI * 2.08);
-    ctx.fill();
-
-    // Bright cyan goggles
-    ctx.fillStyle = "#38bdf8";
-    drawRoundedRect(headX + 1.5, headY - 3, 6.2, 4.2, 2);
-    ctx.fill();
-
+    drawSkierRig(ctx, gear, pose);
     ctx.restore();
+  }
+
+  function renderShopPreview() {
+    if (!shopOpen || !shopPreviewCtx || !shopPreviewCanvas) return;
+    const pCtx = shopPreviewCtx;
+    const w = shopPreviewCanvas.width;
+    const h = shopPreviewCanvas.height;
+    const gear = getEquippedGear();
+
+    pCtx.clearRect(0, 0, w, h);
+
+    // Alpine showcase backdrop
+    const bg = pCtx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, "#1e3a8a");
+    bg.addColorStop(0.58, "#38bdf8");
+    bg.addColorStop(1, "#e0f2fe");
+    pCtx.fillStyle = bg;
+    pCtx.fillRect(0, 0, w, h);
+
+    // Distant mountain peak
+    pCtx.fillStyle = "rgba(15, 23, 42, 0.22)";
+    pCtx.beginPath();
+    pCtx.moveTo(0, h * 0.72);
+    pCtx.lineTo(w * 0.34, h * 0.42);
+    pCtx.lineTo(w * 0.65, h * 0.64);
+    pCtx.lineTo(w * 0.86, h * 0.46);
+    pCtx.lineTo(w, h * 0.66);
+    pCtx.lineTo(w, h);
+    pCtx.lineTo(0, h);
+    pCtx.closePath();
+    pCtx.fill();
+
+    // Snowy slope podium
+    pCtx.fillStyle = "#f8fcff";
+    pCtx.beginPath();
+    pCtx.moveTo(0, h * 0.72);
+    pCtx.lineTo(w, h * 0.84);
+    pCtx.lineTo(w, h);
+    pCtx.lineTo(0, h);
+    pCtx.closePath();
+    pCtx.fill();
+
+    // Flowing scarf in showcase breeze
+    const bob = Math.sin(elapsedTime * 3.2) * 2.5;
+    pCtx.save();
+    pCtx.translate(w * 0.5, h * 0.77 + bob);
+    pCtx.scale(2.15, 2.15);
+    pCtx.rotate(0.11);
+
+    pCtx.strokeStyle = gear.outfit.scarf;
+    pCtx.lineWidth = 4.6;
+    pCtx.lineCap = "round";
+    pCtx.beginPath();
+    pCtx.moveTo(2, -34);
+    for (let i = 1; i <= 5; i++) {
+      const sx = 2 - i * 5.2;
+      const sy = -34 + Math.sin(elapsedTime * 8 + i * 0.9) * 2.4;
+      pCtx.lineTo(sx, sy);
+    }
+    pCtx.stroke();
+
+    drawSkierRig(pCtx, gear, {
+      isTuck: false,
+      isGrab: false,
+      isEagle: false,
+      trickColor: null,
+    });
+    pCtx.restore();
   }
 
   function drawParticlesAndPopups() {
@@ -1984,6 +2519,7 @@
 
     update(dt);
     render();
+    renderShopPreview();
     requestAnimationFrame(frame);
   }
 
@@ -2007,6 +2543,13 @@
       btnMute.textContent = muted ? "🔇" : "🔊";
       return;
     }
+
+    if (code === "Escape" && shopOpen) {
+      closeShop();
+      return;
+    }
+
+    if (shopOpen) return;
 
     if (code === "KeyP" || code === "Escape") {
       if (mode === "playing" || mode === "paused") {
@@ -2054,6 +2597,19 @@
   btnResume.addEventListener("click", togglePause);
   btnRestartPause.addEventListener("click", startGame);
   btnPause.addEventListener("click", togglePause);
+
+  if (btnShopStart) btnShopStart.addEventListener("click", () => openShop("title"));
+  if (btnShopPause) btnShopPause.addEventListener("click", () => openShop("paused"));
+  if (btnShopGameover) btnShopGameover.addEventListener("click", () => openShop("gameover"));
+  if (btnShopClose) btnShopClose.addEventListener("click", closeShop);
+  if (btnShopDone) btnShopDone.addEventListener("click", closeShop);
+
+  shopTabButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeShopTab = btn.dataset.tab;
+      renderShopItems();
+    });
+  });
 
   btnMute.addEventListener("click", () => {
     const muted = audio.toggleMute();
@@ -2103,5 +2659,6 @@
   // Boot up!
   resizeCanvas();
   resetWorld();
+  updateCoinBankDisplays();
   requestAnimationFrame(frame);
 })();
