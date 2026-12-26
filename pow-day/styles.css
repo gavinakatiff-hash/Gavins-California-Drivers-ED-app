@@ -345,8 +345,10 @@ kbd {
 }
 
 .modal-card {
-  width: min(640px, 100%);
-  padding: 28px 30px;
+  width: min(680px, 100%);
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+  padding: 24px 28px;
   border-radius: 26px;
   background: rgba(12, 24, 44, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -397,11 +399,180 @@ kbd {
 }
 
 .subtitle {
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 14.5px;
+  line-height: 1.45;
   color: var(--text-muted);
-  max-width: 500px;
-  margin: 0 auto 20px;
+  max-width: 520px;
+  margin: 0 auto 14px;
+}
+
+/* Trail / Run Selector */
+.trail-selector-section {
+  margin-bottom: 16px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.trail-selector-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.trail-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.trail-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 9px 6px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.trail-btn:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.trail-symbol {
+  font-size: 16px;
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+}
+
+.trail-label {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.trail-green .trail-symbol,
+.trail-hud-pill.trail-green .trail-icon {
+  color: #22c55e;
+  text-shadow: 0 0 10px rgba(34, 197, 94, 0.55);
+}
+
+.trail-green.active {
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.2);
+  box-shadow: 0 0 18px rgba(34, 197, 94, 0.28);
+}
+
+.trail-blue .trail-symbol,
+.trail-hud-pill.trail-blue .trail-icon {
+  color: #3b82f6;
+  text-shadow: 0 0 10px rgba(59, 130, 246, 0.55);
+}
+
+.trail-blue.active {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.22);
+  box-shadow: 0 0 18px rgba(59, 130, 246, 0.3);
+}
+
+.trail-black .trail-symbol,
+.trail-hud-pill.trail-black .trail-icon {
+  color: #0f172a;
+  -webkit-text-stroke: 1px #f8fafc;
+  text-shadow: 0 0 8px rgba(248, 250, 252, 0.5);
+}
+
+.trail-black.active {
+  border-color: #e2e8f0;
+  background: rgba(15, 23, 42, 0.78);
+  box-shadow: 0 0 18px rgba(226, 232, 240, 0.28);
+}
+
+.trail-double-black .trail-symbol,
+.trail-hud-pill.trail-double-black .trail-icon {
+  color: #0f172a;
+  -webkit-text-stroke: 1px #fbbf24;
+  text-shadow: 0 0 10px rgba(251, 191, 36, 0.45);
+}
+
+.trail-double-black.active {
+  border-color: #fbbf24;
+  background: rgba(15, 23, 42, 0.85);
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.32);
+}
+
+.trail-triple-black .trail-symbol,
+.trail-hud-pill.trail-triple-black .trail-icon {
+  color: #09090b;
+  -webkit-text-stroke: 1px #fb7185;
+  text-shadow: 0 0 12px rgba(251, 113, 133, 0.65);
+}
+
+.trail-triple-black.active {
+  border-color: #fb7185;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(159, 18, 57, 0.45));
+  box-shadow: 0 0 22px rgba(251, 113, 133, 0.4);
+}
+
+.trail-info-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: #dbeafe;
+}
+
+.trail-info-bar strong {
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.trail-bonus-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fef08a;
+  background: rgba(251, 191, 36, 0.2);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+
+.trail-hud-pill {
+  gap: 6px;
+  padding: 7px 12px;
+}
+
+.trail-hud-name {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+.gameover-trail-tag {
+  display: inline-block;
+  margin-bottom: 12px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
 }
 
 .controls-grid {
@@ -861,6 +1032,14 @@ kbd {
 }
 
 @media (max-width: 720px) {
+  .trail-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .trail-label {
+    font-size: 10px;
+  }
+
   .shop-body {
     grid-template-columns: 1fr;
     overflow-y: auto;

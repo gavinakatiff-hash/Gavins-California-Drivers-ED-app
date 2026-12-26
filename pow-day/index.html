@@ -13,6 +13,10 @@
     <!-- Top HUD -->
     <header id="hud" class="hidden" aria-live="polite">
       <div class="hud-left">
+        <div class="stat-pill trail-hud-pill trail-blue" id="hud-trail-pill">
+          <span id="hud-trail-icon" class="trail-icon">■</span>
+          <span id="hud-trail-name" class="trail-hud-name">BLUE</span>
+        </div>
         <div class="stat-pill score-pill">
           <span class="stat-label">SCORE</span>
           <span id="hud-score" class="stat-value">0</span>
@@ -102,6 +106,38 @@
           Carve down endless mountain slopes, launch off kickers, chain mid-air tricks, and scoop up golden coin arcs.
         </p>
 
+        <!-- Trail / Run Difficulty Selector -->
+        <div class="trail-selector-section" aria-label="Select Ski Run">
+          <div class="trail-selector-label">SELECT YOUR RUN</div>
+          <div class="trail-grid" id="trail-selector" role="radiogroup" aria-label="Ski run difficulty">
+            <button class="trail-btn trail-green" data-trail="green" type="button" role="radio" aria-checked="false">
+              <span class="trail-symbol">●</span>
+              <span class="trail-label">Green</span>
+            </button>
+            <button class="trail-btn trail-blue active" data-trail="blue" type="button" role="radio" aria-checked="true">
+              <span class="trail-symbol">■</span>
+              <span class="trail-label">Blue</span>
+            </button>
+            <button class="trail-btn trail-black" data-trail="black" type="button" role="radio" aria-checked="false">
+              <span class="trail-symbol">◆</span>
+              <span class="trail-label">Black</span>
+            </button>
+            <button class="trail-btn trail-double-black" data-trail="double-black" type="button" role="radio" aria-checked="false">
+              <span class="trail-symbol">◆◆</span>
+              <span class="trail-label">Double Black</span>
+            </button>
+            <button class="trail-btn trail-triple-black" data-trail="triple-black" type="button" role="radio" aria-checked="false">
+              <span class="trail-symbol">◆◆◆</span>
+              <span class="trail-label">Triple Black</span>
+            </button>
+          </div>
+          <div class="trail-info-bar" id="trail-info-bar">
+            <strong id="trail-info-title">Alpine Cruiser</strong>
+            <span id="trail-info-desc">Balanced rollers, kickers, and moderate boulders.</span>
+            <span id="trail-info-bonus" class="trail-bonus-pill">1.25x Score</span>
+          </div>
+        </div>
+
         <div class="controls-grid">
           <div class="control-item">
             <kbd>SPACE</kbd> / <kbd>↑</kbd>
@@ -170,6 +206,7 @@
       <div class="modal-card gameover-card">
         <div class="badge danger-badge">WIPEOUT!</div>
         <h2 class="modal-title">Run Complete</h2>
+        <div id="gameover-trail-tag" class="gameover-trail-tag trail-blue">■ Blue • Alpine Cruiser</div>
         <div id="new-record-banner" class="record-banner hidden">★ NEW HIGH SCORE! ★</div>
 
         <div class="summary-grid">
@@ -202,6 +239,9 @@
         <div class="start-actions">
           <button id="btn-play-again" class="primary-btn" type="button">
             SKI AGAIN <span class="btn-hint">(SPACE)</span>
+          </button>
+          <button id="btn-change-run" class="secondary-btn" type="button">
+            CHANGE RUN
           </button>
           <button id="btn-shop-gameover" class="shop-open-btn" type="button">
             🛍️ PRO SHOP <span class="shop-coin-tag" data-bank-display>0</span>

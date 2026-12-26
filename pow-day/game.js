@@ -52,6 +52,16 @@
   const btnShopGameover = document.getElementById("btn-shop-gameover");
   const btnShopClose = document.getElementById("btn-shop-close");
   const btnShopDone = document.getElementById("btn-shop-done");
+  const btnChangeRun = document.getElementById("btn-change-run");
+
+  const trailButtons = Array.from(document.querySelectorAll(".trail-btn"));
+  const trailInfoTitleEl = document.getElementById("trail-info-title");
+  const trailInfoDescEl = document.getElementById("trail-info-desc");
+  const trailInfoBonusEl = document.getElementById("trail-info-bonus");
+  const hudTrailPillEl = document.getElementById("hud-trail-pill");
+  const hudTrailIconEl = document.getElementById("hud-trail-icon");
+  const hudTrailNameEl = document.getElementById("hud-trail-name");
+  const gameoverTrailTagEl = document.getElementById("gameover-trail-tag");
 
   const trickButtons = Array.from(document.querySelectorAll(".trick-btn"));
   const actionButtons = Array.from(document.querySelectorAll(".action-btn"));
@@ -60,6 +70,194 @@
 
   const STORAGE_KEY = "pow_day_high_score_v1";
   const SHOP_STORAGE_KEY = "pow_day_shop_v1";
+  const TRAIL_STORAGE_KEY = "pow_day_selected_trail_v1";
+
+  // 5 Progressive Ski Runs: Green → Blue → Black → Double Black → Triple Black
+  const TRAILS = [
+    {
+      id: "green",
+      label: "Green",
+      shortHud: "GREEN",
+      symbol: "●",
+      title: "Meadow Run",
+      desc: "Gentle rollers, wide landings, and very few hazards.",
+      bonusLabel: "1x Score • 1x Coins",
+      slope: 0.195,
+      waveScale: 0.72,
+      baseCruise: 335,
+      minSpeed: 260,
+      maxSpeed: 540,
+      tuckMax: 630,
+      speedRamp: 0.09,
+      rampHeightScale: 0.92,
+      obstacleChance: 0.12,
+      doubleHazardChance: 0,
+      segMin: 860,
+      segVar: 320,
+      scoreMult: 1.0,
+      coinMult: 1,
+      paletteOffset: 0.0,
+      snowWind: 0.75,
+    },
+    {
+      id: "blue",
+      label: "Blue",
+      shortHud: "BLUE",
+      symbol: "■",
+      title: "Alpine Cruiser",
+      desc: "Balanced hills, clean kickers, and moderate boulders.",
+      bonusLabel: "1.25x Score • 1x Coins",
+      slope: 0.235,
+      waveScale: 1.0,
+      baseCruise: 390,
+      minSpeed: 295,
+      maxSpeed: 625,
+      tuckMax: 735,
+      speedRamp: 0.14,
+      rampHeightScale: 1.0,
+      obstacleChance: 0.28,
+      doubleHazardChance: 0.05,
+      segMin: 780,
+      segVar: 320,
+      scoreMult: 1.25,
+      coinMult: 1,
+      paletteOffset: 0.12,
+      snowWind: 1.0,
+    },
+    {
+      id: "black",
+      label: "Black",
+      shortHud: "BLACK",
+      symbol: "◆",
+      title: "Ridge Chute",
+      desc: "Steep drops, big kickers, and frequent boulder fields.",
+      bonusLabel: "1.6x Score • 1.5x Coins",
+      slope: 0.28,
+      waveScale: 1.24,
+      baseCruise: 455,
+      minSpeed: 345,
+      maxSpeed: 710,
+      tuckMax: 825,
+      speedRamp: 0.18,
+      rampHeightScale: 1.14,
+      obstacleChance: 0.46,
+      doubleHazardChance: 0.2,
+      segMin: 710,
+      segVar: 280,
+      scoreMult: 1.6,
+      coinMult: 1.5,
+      paletteOffset: 1.0,
+      snowWind: 1.38,
+    },
+    {
+      id: "double-black",
+      label: "Double Black",
+      shortHud: "2x BLACK",
+      symbol: "◆◆",
+      title: "Avalanche Face",
+      desc: "Blistering steep face, paired hazards, and twilight winds.",
+      bonusLabel: "2.2x Score • 2x Coins",
+      slope: 0.33,
+      waveScale: 1.48,
+      baseCruise: 520,
+      minSpeed: 395,
+      maxSpeed: 795,
+      tuckMax: 910,
+      speedRamp: 0.22,
+      rampHeightScale: 1.24,
+      obstacleChance: 0.62,
+      doubleHazardChance: 0.4,
+      segMin: 650,
+      segVar: 240,
+      scoreMult: 2.2,
+      coinMult: 2,
+      paletteOffset: 1.72,
+      snowWind: 1.8,
+    },
+    {
+      id: "triple-black",
+      label: "Triple Black",
+      shortHud: "3x BLACK",
+      symbol: "◆◆◆",
+      title: "Doomsday Couloir",
+      desc: "Extreme cliff chutes, blizzard speeds, and relentless gauntlets!",
+      bonusLabel: "3x Score • 3x Coins",
+      slope: 0.38,
+      waveScale: 1.7,
+      baseCruise: 590,
+      minSpeed: 450,
+      maxSpeed: 885,
+      tuckMax: 1000,
+      speedRamp: 0.26,
+      rampHeightScale: 1.32,
+      obstacleChance: 0.78,
+      doubleHazardChance: 0.6,
+      segMin: 590,
+      segVar: 220,
+      scoreMult: 3.0,
+      coinMult: 3,
+      paletteOffset: 2.15,
+      snowWind: 2.3,
+    },
+  ];
+
+  function loadSelectedTrailId() {
+    try {
+      const saved = localStorage.getItem(TRAIL_STORAGE_KEY);
+      if (TRAILS.some((tr) => tr.id === saved)) return saved;
+    } catch {
+      // Ignore storage errors
+    }
+    return "blue";
+  }
+
+  function saveSelectedTrailId(id) {
+    try {
+      localStorage.setItem(TRAIL_STORAGE_KEY, id);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  let selectedTrailId = loadSelectedTrailId();
+
+  function getSelectedTrail() {
+    return TRAILS.find((tr) => tr.id === selectedTrailId) || TRAILS[1];
+  }
+
+  function updateTrailUI() {
+    const trail = getSelectedTrail();
+    trailButtons.forEach((btn) => {
+      const isSelected = btn.dataset.trail === trail.id;
+      btn.classList.toggle("active", isSelected);
+      btn.setAttribute("aria-checked", String(isSelected));
+    });
+    if (trailInfoTitleEl) trailInfoTitleEl.textContent = `${trail.symbol} ${trail.title}`;
+    if (trailInfoDescEl) trailInfoDescEl.textContent = trail.desc;
+    if (trailInfoBonusEl) trailInfoBonusEl.textContent = trail.bonusLabel;
+
+    if (hudTrailPillEl) {
+      hudTrailPillEl.className = `stat-pill trail-hud-pill trail-${trail.id}`;
+    }
+    if (hudTrailIconEl) hudTrailIconEl.textContent = trail.symbol;
+    if (hudTrailNameEl) hudTrailNameEl.textContent = trail.shortHud;
+
+    if (gameoverTrailTagEl) {
+      gameoverTrailTagEl.className = `gameover-trail-tag trail-${trail.id}`;
+      gameoverTrailTagEl.textContent = `${trail.symbol} ${trail.label} • ${trail.title}`;
+    }
+  }
+
+  function selectTrail(trailId, playFeedback = true) {
+    if (!TRAILS.some((tr) => tr.id === trailId)) return;
+    selectedTrailId = trailId;
+    saveSelectedTrailId(trailId);
+    updateTrailUI();
+    if (playFeedback) audio.playEquip();
+    if (mode === "title") {
+      resetWorld();
+    }
+  }
 
   // Pro Shop Catalog: Skis, Poles, and Outfits
   const SHOP_CATALOG = {
@@ -693,12 +891,14 @@
   // Continuous downhill slope function (y increases downward)
   function baseSlopeY(x) {
     const s = worldSeed;
+    const trail = getSelectedTrail();
+    const w = trail.waveScale;
     return (
       220 +
-      x * 0.235 +
-      Math.sin(x * 0.0021 + s) * 88 +
-      Math.sin(x * 0.0053 + s * 1.7) * 34 +
-      Math.cos(x * 0.0011 + s * 0.6) * 115
+      x * trail.slope +
+      Math.sin(x * 0.0021 + s) * 88 * w +
+      Math.sin(x * 0.0053 + s * 1.7) * 34 * w +
+      Math.cos(x * 0.0011 + s * 0.6) * 115 * w
     );
   }
 
@@ -738,11 +938,15 @@
 
   // Procedural chunk spawner for ramps, coin arcs, obstacles, pine trees, and distance signs
   function spawnWorldAhead(targetX) {
+    const trail = getSelectedTrail();
+    const coinVal = (isStar) => Math.max(1, Math.round((isStar ? 5 : 1) * trail.coinMult));
+    const coinPts = (isStar) => Math.round((isStar ? 100 : 25) * trail.scoreMult);
+
     while (generatedUntilX < targetX) {
       segmentIndex++;
       const segStart = generatedUntilX;
       const difficulty = clamp(segStart / 30000, 0, 1);
-      const segLen = 780 + Math.random() * 340;
+      const segLen = trail.segMin + Math.random() * trail.segVar;
 
       // Background & foreground pine trees along the slope
       const treeCount = 4 + Math.floor(Math.random() * 4);
@@ -765,28 +969,28 @@
         nextMilestoneM += 250;
       }
 
-      // Choose feature type for this slope segment
-      // Early segments guarantee fun ramps & coins right away
+      // Choose feature type based on trail difficulty
       let feature;
       if (segmentIndex <= 2) {
         feature = segmentIndex === 1 ? "coins_slope" : "ramp_big";
       } else {
         const roll = Math.random();
-        if (roll < 0.44) {
-          feature = "ramp_big";
-        } else if (roll < 0.66) {
-          feature = "ramp_double";
-        } else if (roll < 0.84) {
-          feature = "coins_slope";
-        } else {
+        const obsCut = clamp(trail.obstacleChance * 0.65, 0.06, 0.52);
+        if (roll < obsCut) {
           feature = "obstacle_jump";
+        } else if (roll < obsCut + 0.34) {
+          feature = "ramp_big";
+        } else if (roll < obsCut + 0.56) {
+          feature = "ramp_double";
+        } else {
+          feature = "coins_slope";
         }
       }
 
       if (feature === "ramp_big") {
-        const rampWidth = 175 + Math.random() * 55;
-        const rampHeight = 62 + Math.random() * 28;
-        const rampStart = segStart + 110 + Math.random() * 110;
+        const rampWidth = 170 + Math.random() * 52;
+        const rampHeight = (60 + Math.random() * 26) * trail.rampHeightScale;
+        const rampStart = segStart + 100 + Math.random() * 90;
         const rampEnd = rampStart + rampWidth;
         const rampId = segmentIndex * 10 + 1;
 
@@ -795,27 +999,27 @@
           xStart: rampStart,
           xEnd: rampEnd,
           height: rampHeight,
-          boost: 1.08 + Math.random() * 0.14,
+          boost: 1.06 + Math.random() * 0.14,
         });
 
         // Parabolic arc of coins tuned to natural ramp launch & big-air trajectory
         const arcCount = 7;
-        const arcSpan = 450 + rampHeight * 1.4;
+        const arcSpan = 440 + rampHeight * 1.4;
         for (let i = 0; i < arcCount; i++) {
           const u = i / (arcCount - 1);
           const cx = rampEnd + 48 + u * arcSpan;
           const groundAtC = baseSlopeY(cx);
           const isStar = i === Math.floor(arcCount / 2);
           const archLift =
-            Math.sin(u * Math.PI) * (155 + rampHeight * 0.95) +
+            Math.sin(u * Math.PI) * (150 + rampHeight * 0.92) +
             44 +
             (isStar ? 24 : 0);
           const cy = groundAtC - archLift;
           coins.push({
             x: cx,
             y: cy,
-            value: isStar ? 5 : 1,
-            points: isStar ? 100 : 25,
+            value: coinVal(isStar),
+            points: coinPts(isStar),
             isStar,
             collected: false,
             phase: i * 0.45,
@@ -823,9 +1027,9 @@
         }
       } else if (feature === "ramp_double") {
         // Quick roller kicker + coin ribbon
-        const rampStart = segStart + 130;
-        const rampEnd = rampStart + 155;
-        const rampHeight = 54;
+        const rampStart = segStart + 115;
+        const rampEnd = rampStart + 150;
+        const rampHeight = 52 * trail.rampHeightScale;
         ramps.push({
           id: segmentIndex * 10 + 2,
           xStart: rampStart,
@@ -837,23 +1041,23 @@
         const arcCount = 6;
         for (let i = 0; i < arcCount; i++) {
           const u = i / (arcCount - 1);
-          const cx = rampEnd + 46 + u * 380;
-          const cy = baseSlopeY(cx) - 44 - Math.sin(u * Math.PI) * 145;
+          const cx = rampEnd + 46 + u * 370;
+          const cy = baseSlopeY(cx) - 44 - Math.sin(u * Math.PI) * 142;
           coins.push({
             x: cx,
             y: cy,
-            value: 1,
-            points: 25,
+            value: coinVal(false),
+            points: coinPts(false),
             isStar: false,
             collected: false,
             phase: i * 0.5,
           });
         }
 
-        // Optional hazard well after landing
-        if (Math.random() < 0.55 + difficulty * 0.25) {
-          const obsX = rampEnd + 500;
-          if (obsX < segStart + segLen - 80) {
+        // Optional hazard well after landing (scaled by trail difficulty)
+        if (Math.random() < trail.obstacleChance + difficulty * 0.18) {
+          const obsX = rampEnd + 470;
+          if (obsX < segStart + segLen - 70) {
             obstacles.push({
               x: obsX,
               type: Math.random() < 0.55 ? "rock" : "stump",
@@ -861,15 +1065,14 @@
               cleared: false,
               hit: false,
             });
-            // Guiding coins arcing over the obstacle
             for (let j = -1; j <= 1; j++) {
               const cx = obsX + j * 54;
               const cy = baseSlopeY(cx) - (j === 0 ? 115 : 74);
               coins.push({
                 x: cx,
                 y: cy,
-                value: 1,
-                points: 25,
+                value: coinVal(false),
+                points: coinPts(false),
                 isStar: false,
                 collected: false,
                 phase: j * 0.6,
@@ -880,7 +1083,7 @@
       } else if (feature === "coins_slope") {
         // Fast downhill ribbon of coins hugging the snow
         const count = 8 + Math.floor(Math.random() * 4);
-        const startX = segStart + 100;
+        const startX = segStart + 90;
         const spacing = 54;
         for (let i = 0; i < count; i++) {
           const cx = startX + i * spacing;
@@ -888,19 +1091,33 @@
           coins.push({
             x: cx,
             y: cy,
-            value: 1,
-            points: 25,
+            value: coinVal(false),
+            points: coinPts(false),
             isStar: false,
             collected: false,
             phase: i * 0.35,
           });
         }
+
+        // On harder black-diamond runs, place a sneaky boulder at the tail of fast coin lines
+        if (trail.obstacleChance >= 0.45 && Math.random() < trail.obstacleChance * 0.65) {
+          const obsX = startX + count * spacing + 110;
+          if (obsX < segStart + segLen - 70) {
+            obstacles.push({
+              x: obsX,
+              type: Math.random() < 0.6 ? "rock" : "stump",
+              radius: 22,
+              cleared: false,
+              hit: false,
+            });
+          }
+        }
       } else if (feature === "obstacle_jump") {
-        // One or two well-spaced obstacles with jump-over coin arcs
-        const obsX = segStart + 260 + Math.random() * 120;
+        // Obstacle section (single on easier runs, double gauntlet on Black / Double / Triple Black!)
+        const obsX = segStart + 210 + Math.random() * 90;
         obstacles.push({
           x: obsX,
-          type: Math.random() < 0.5 ? "rock" : "stump",
+          type: Math.random() < 0.55 ? "rock" : "stump",
           radius: 22,
           cleared: false,
           hit: false,
@@ -910,15 +1127,39 @@
           const u = i / 4;
           const cx = obsX - 110 + u * 220;
           const cy = baseSlopeY(cx) - 42 - Math.sin(u * Math.PI) * 95;
+          const isStar = i === 2;
           coins.push({
             x: cx,
             y: cy,
-            value: i === 2 ? 5 : 1,
-            points: i === 2 ? 100 : 25,
-            isStar: i === 2,
+            value: coinVal(isStar),
+            points: coinPts(isStar),
+            isStar,
             collected: false,
             phase: i * 0.4,
           });
+        }
+
+        // Paired second hazard on steep/extreme trails
+        if (Math.random() < trail.doubleHazardChance) {
+          const obs2X = obsX + 340 + Math.random() * 75;
+          if (obs2X < segStart + segLen - 60) {
+            obstacles.push({
+              x: obs2X,
+              type: Math.random() < 0.5 ? "rock" : "stump",
+              radius: 23,
+              cleared: false,
+              hit: false,
+            });
+            coins.push({
+              x: obs2X,
+              y: baseSlopeY(obs2X) - 125,
+              value: coinVal(true),
+              points: coinPts(true),
+              isStar: true,
+              collected: false,
+              phase: 1.2,
+            });
+          }
         }
       }
 
@@ -957,9 +1198,10 @@
 
     spawnWorldAhead(3400);
 
+    const trail = getSelectedTrail();
     skier.x = 120;
     skier.y = getTerrainY(skier.x);
-    skier.vx = 370;
+    skier.vx = trail.baseCruise;
     skier.vy = 0;
     skier.grounded = true;
     skier.angle = Math.atan(getTerrainSlope(skier.x));
@@ -1189,9 +1431,11 @@
 
   function updateComboBanner() {
     if (skier.airComboCount > 0 && mode === "playing") {
+      const trail = getSelectedTrail();
+      const previewPts = Math.round(skier.airComboPoints * skier.airComboCount * trail.scoreMult);
       comboBannerEl.classList.remove("hidden");
       comboMultEl.textContent = `x${skier.airComboCount} COMBO`;
-      comboPointsEl.textContent = `+${(skier.airComboPoints * skier.airComboCount).toLocaleString()}`;
+      comboPointsEl.textContent = `+${previewPts.toLocaleString()}`;
       comboListEl.textContent = skier.airComboNames.join(" + ");
     } else {
       comboBannerEl.classList.add("hidden");
@@ -1268,18 +1512,35 @@
     hudEl.classList.add("hidden");
     dockEl.classList.add("hidden");
     comboBannerEl.classList.add("hidden");
+    updateTrailUI();
     gameOverScreenEl.classList.remove("hidden");
+  }
+
+  function returnToHomeMenu() {
+    mode = "title";
+    shopOpen = false;
+    gameOverScreenEl.classList.add("hidden");
+    pauseScreenEl.classList.add("hidden");
+    if (shopScreenEl) shopScreenEl.classList.add("hidden");
+    hudEl.classList.add("hidden");
+    dockEl.classList.add("hidden");
+    comboBannerEl.classList.add("hidden");
+    startScreenEl.classList.remove("hidden");
+    updateTrailUI();
+    updateCoinBankDisplays();
+    resetWorld();
   }
 
   // Simulation Update
   function update(dt) {
     elapsedTime += dt;
+    const trail = getSelectedTrail();
 
-    // Snowflakes always drift across screen
+    // Snowflakes drift faster in intense black-diamond storms
     for (let i = 0; i < snowFlakes.length; i++) {
       const f = snowFlakes[i];
-      f.x += (f.speedX - (skier.vx * 0.14)) * dt;
-      f.y += f.speedY * dt + Math.sin(elapsedTime * 1.5 + f.phase) * 8 * dt;
+      f.x += (f.speedX * trail.snowWind - (skier.vx * 0.14)) * dt;
+      f.y += f.speedY * (0.75 + trail.snowWind * 0.25) * dt + Math.sin(elapsedTime * 1.5 + f.phase) * 8 * dt;
       if (f.x < -10) f.x = width + 10;
       if (f.y > height + 10) {
         f.y = -10;
@@ -1321,13 +1582,13 @@
     const prevX = skier.x;
     const prevRamp = getRampAt(prevX);
 
-    // Horizontal speed dynamics (gradually speeds up with distance, faster when tucking or going steep downhill)
+    // Horizontal speed dynamics (scaled by selected trail difficulty!)
     const slope = getTerrainSlope(skier.x);
     const slopeAngle = Math.atan(slope);
-    const speedProgression = clamp(distanceMeters * 0.14, 0, 170);
-    const baseCruise = 385 + speedProgression;
-    const maxSpeed = (skier.tucking ? 730 : 620) + speedProgression + (skier.boostTimer > 0 ? 110 : 0);
-    const minSpeed = 290 + speedProgression * 0.45;
+    const speedProgression = clamp(distanceMeters * trail.speedRamp, 0, 220);
+    const baseCruise = trail.baseCruise + speedProgression;
+    const maxSpeed = (skier.tucking ? trail.tuckMax : trail.maxSpeed) + speedProgression + (skier.boostTimer > 0 ? 115 : 0);
+    const minSpeed = trail.minSpeed + speedProgression * 0.45;
 
     if (skier.grounded) {
       // Gravity along slope + tuck boost
@@ -1498,9 +1759,9 @@
           skier.queuedTrick = null;
           skier.angle = landingAngle;
 
-          // Bank combo points on clean landing!
+          // Bank combo points on clean landing (scaled by trail score multiplier!)
           if (!isTitleDemo && skier.airComboCount > 0) {
-            const totalComboScore = skier.airComboPoints * skier.airComboCount;
+            const totalComboScore = Math.round(skier.airComboPoints * skier.airComboCount * trail.scoreMult);
             score += totalComboScore;
             tricksLanded += skier.airComboCount;
             if (skier.airComboCount > bestCombo) {
@@ -1540,7 +1801,7 @@
     // Distance & continuous skiing score
     if (!isTitleDemo) {
       const dx = Math.max(0, skier.x - prevX);
-      score += dx * 0.04;
+      score += dx * 0.04 * trail.scoreMult;
       distanceMeters = Math.floor(Math.max(0, (skier.x - 120) / 12));
     }
 
@@ -1626,8 +1887,9 @@
           triggerCrash(o.type === "rock" ? "HIT A BOULDER!" : "HIT A STUMP!");
         } else if (!o.cleared && skier.x > o.x + 28 && !skier.grounded) {
           o.cleared = true;
-          score += 50;
-          spawnPopup(o.x, oy - 48, "CLEAR! +50", "#6ee7b7", 16);
+          const clearBonus = Math.round(50 * trail.scoreMult);
+          score += clearBonus;
+          spawnPopup(o.x, oy - 48, `CLEAR! +${clearBonus}`, "#6ee7b7", 16);
         }
       }
     }
@@ -1683,7 +1945,8 @@
 
   // Rendering helpers
   function getCurrentPalette() {
-    const cycleDist = (Math.max(0, skier.x - 120) / 12) / 900; // palette shifts every 900m
+    const trail = getSelectedTrail();
+    const cycleDist = trail.paletteOffset + (Math.max(0, skier.x - 120) / 12) / 900;
     const idx = Math.floor(cycleDist) % SKY_PALETTES.length;
     const nextIdx = (idx + 1) % SKY_PALETTES.length;
     const t = cycleDist - Math.floor(cycleDist);
@@ -2563,6 +2826,14 @@
       return;
     }
 
+    if (mode === "title" && (code === "ArrowLeft" || code === "ArrowRight")) {
+      e.preventDefault();
+      const idx = TRAILS.findIndex((tr) => tr.id === selectedTrailId);
+      const nextIdx = (idx + (code === "ArrowRight" ? 1 : -1) + TRAILS.length) % TRAILS.length;
+      selectTrail(TRAILS[nextIdx].id, true);
+      return;
+    }
+
     if (code === "ArrowDown" || code === "KeyS") {
       keys.tuck = true;
       flashControlButton('[data-action="tuck"]');
@@ -2603,6 +2874,13 @@
   if (btnShopGameover) btnShopGameover.addEventListener("click", () => openShop("gameover"));
   if (btnShopClose) btnShopClose.addEventListener("click", closeShop);
   if (btnShopDone) btnShopDone.addEventListener("click", closeShop);
+  if (btnChangeRun) btnChangeRun.addEventListener("click", returnToHomeMenu);
+
+  trailButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectTrail(btn.dataset.trail, true);
+    });
+  });
 
   shopTabButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -2658,6 +2936,7 @@
 
   // Boot up!
   resizeCanvas();
+  updateTrailUI();
   resetWorld();
   updateCoinBankDisplays();
   requestAnimationFrame(frame);
