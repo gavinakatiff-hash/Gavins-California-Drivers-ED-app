@@ -49,9 +49,21 @@
           <span class="stat-label">BEST</span>
           <span id="hud-best" class="stat-value">0</span>
         </div>
-        <button id="btn-music" class="icon-btn" type="button" title="Toggle House Music (N)" aria-label="Toggle House Music">
-          🎵
-        </button>
+        <div class="stat-pill music-pill" title="Music Mute &amp; Volume">
+          <button id="btn-music" class="music-mute-btn" data-music-toggle type="button" title="Mute / Unmute Music (N)" aria-label="Mute or unmute music">
+            🎵
+          </button>
+          <input
+            type="range"
+            class="music-slider"
+            data-music-slider
+            min="0"
+            max="100"
+            value="78"
+            aria-label="Music volume"
+          />
+          <span class="music-vol-pct" data-music-pct>78%</span>
+        </div>
         <button id="btn-mute" class="icon-btn" type="button" title="Mute All Sound (M)" aria-label="Toggle Sound">
           🔊
         </button>
@@ -216,6 +228,23 @@
             🛍️ PRO SHOP <span class="shop-coin-tag" data-bank-display>0</span>
           </button>
         </div>
+
+        <div class="menu-music-bar">
+          <button class="music-mute-btn" data-music-toggle type="button" title="Mute / Unmute Music (N)" aria-label="Mute or unmute music">
+            🎵
+          </button>
+          <span class="menu-music-label">Music</span>
+          <input
+            type="range"
+            class="music-slider"
+            data-music-slider
+            min="0"
+            max="100"
+            value="78"
+            aria-label="Music volume"
+          />
+          <span class="music-vol-pct" data-music-pct>78%</span>
+        </div>
         <div class="hub-links">
           <a href="/">← Back to gavinakatiff.com</a>
           <a href="https://github.com/gavinakatiff-hash/Pow-Day" target="_blank" rel="noopener">GitHub Repo ↗</a>
@@ -235,6 +264,22 @@
           </button>
           <button id="btn-restart-pause" class="secondary-btn" type="button">RESTART RUN</button>
           <a href="/" class="secondary-btn nav-link-btn">← BACK TO GAVINAKATIFF.COM</a>
+        </div>
+        <div class="menu-music-bar">
+          <button class="music-mute-btn" data-music-toggle type="button" title="Mute / Unmute Music (N)" aria-label="Mute or unmute music">
+            🎵
+          </button>
+          <span class="menu-music-label">Music</span>
+          <input
+            type="range"
+            class="music-slider"
+            data-music-slider
+            min="0"
+            max="100"
+            value="78"
+            aria-label="Music volume"
+          />
+          <span class="music-vol-pct" data-music-pct>78%</span>
         </div>
       </div>
     </section>

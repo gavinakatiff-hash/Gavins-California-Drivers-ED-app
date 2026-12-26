@@ -47,7 +47,9 @@
   const btnResume = document.getElementById("btn-resume");
   const btnRestartPause = document.getElementById("btn-restart-pause");
   const btnPlayAgain = document.getElementById("btn-play-again");
-  const btnMusic = document.getElementById("btn-music");
+  const btnMusicToggles = Array.from(document.querySelectorAll("[data-music-toggle]"));
+  const musicSliders = Array.from(document.querySelectorAll("[data-music-slider]"));
+  const musicPctEls = Array.from(document.querySelectorAll("[data-music-pct]"));
   const btnMute = document.getElementById("btn-mute");
   const btnPause = document.getElementById("btn-pause");
   const btnShopStart = document.getElementById("btn-shop-start");
@@ -3435,13 +3437,23 @@
   }
 
   function syncAudioButtons() {
+    const musicIsOff = !audio.musicEnabled || audio.muted || audio.musicVolume <= 0.001;
+    const volPct = Math.round(audio.musicVolume * 100);
+
     if (btnMute) {
       btnMute.textContent = audio.muted ? "🔇" : "🔊";
       btnMute.classList.toggle("muted-off", audio.muted);
     }
-    if (btnMusic) {
-      btnMusic.classList.toggle("muted-off", !audio.musicEnabled || audio.muted);
-    }
+    btnMusicToggles.forEach((btn) => {
+      btn.textContent = musicIsOff ? "🔇" : "🎵";
+      btn.classList.toggle("muted-off", musicIsOff);
+    });
+    musicSliders.forEach((slider) => {
+      slider.value = String(musicIsOff ? 0 : volPct);
+    });
+    musicPctEls.forEach((el) => {
+      el.textContent = musicIsOff ? "OFF" : `${volPct}%`;
+    });
   }
 
   // Unlock Web Audio + start calm alpine house music on first user gesture
@@ -3576,12 +3588,20 @@
     });
   }
 
-  if (btnMusic) {
-    btnMusic.addEventListener("click", () => {
+  btnMusicToggles.forEach((btn) => {
+    btn.addEventListener("click", () => {
       audio.toggleMusic();
       syncAudioButtons();
     });
-  }
+  });
+
+  musicSliders.forEach((slider) => {
+    slider.addEventListener("input", (e) => {
+      const val = Number(e.target.value) / 100;
+      audio.setMusicVolume(val);
+      syncAudioButtons();
+    });
+  });
 
   btnMute.addEventListener("click", () => {
     audio.toggleMute();

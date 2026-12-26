@@ -7,6 +7,7 @@ class SkiAudio {
     this.ctx = null;
     this.muted = false;
     this.musicEnabled = this._loadMusicPref();
+    this.musicVolume = this._loadMusicVolume();
     this.musicDucked = false;
     this.coinStreak = 0;
     this.lastCoinTime = 0;
@@ -34,6 +35,24 @@ class SkiAudio {
   _saveMusicPref() {
     try {
       localStorage.setItem("pow_day_music_v1", this.musicEnabled ? "1" : "0");
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  _loadMusicVolume() {
+    try {
+      const saved = Number(localStorage.getItem("pow_day_music_vol_v1"));
+      if (Number.isFinite(saved) && saved >= 0 && saved <= 1) return saved;
+    } catch {
+      // Ignore storage errors
+    }
+    return 0.78;
+  }
+
+  _saveMusicVolume() {
+    try {
+      localStorage.setItem("pow_day_music_vol_v1", this.musicVolume.toFixed(2));
     } catch {
       // Ignore storage errors
     }
@@ -90,8 +109,25 @@ class SkiAudio {
   }
 
   _targetMusicVolume() {
-    if (this.muted || !this.musicEnabled) return 0.0001;
-    return this.musicDucked ? 0.21 : 0.35;
+    if (this.muted || !this.musicEnabled || this.musicVolume <= 0.001) return 0.0001;
+    const base = this.musicDucked ? 0.24 : 0.44;
+    return Math.max(0.0001, base * this.musicVolume);
+  }
+
+  setMusicVolume(vol01) {
+    const v = Math.max(0, Math.min(1, Number(vol01) || 0));
+    this.musicVolume = v;
+    if (v > 0.001 && !this.musicEnabled) {
+      this.musicEnabled = true;
+      this._saveMusicPref();
+    }
+    this._saveMusicVolume();
+    if (this.musicEnabled && !this.muted && v > 0.001) {
+      this.unlock();
+      this.startMusic();
+    }
+    this._syncMusicGain();
+    return this.musicVolume;
   }
 
   _syncMusicGain() {
@@ -127,6 +163,10 @@ class SkiAudio {
 
   toggleMusic() {
     this.musicEnabled = !this.musicEnabled;
+    if (this.musicEnabled && this.musicVolume <= 0.01) {
+      this.musicVolume = 0.6;
+      this._saveMusicVolume();
+    }
     this._saveMusicPref();
     if (this.musicEnabled && !this.muted) {
       this.unlock();

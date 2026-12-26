@@ -170,6 +170,74 @@ body {
   opacity: 0.48;
 }
 
+/* Music Mute & Volume Slider Controls */
+.music-pill {
+  gap: 8px;
+  padding: 6px 12px;
+}
+
+.menu-music-bar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 14px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.menu-music-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.music-mute-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(56, 189, 248, 0.18);
+  color: #ffffff;
+  font-size: 14px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: transform 0.1s ease, background 0.15s ease, opacity 0.15s ease;
+}
+
+.music-mute-btn:hover {
+  background: rgba(56, 189, 248, 0.32);
+}
+
+.music-mute-btn:active {
+  transform: scale(0.93);
+}
+
+.music-mute-btn.muted-off {
+  background: rgba(255, 255, 255, 0.08);
+  opacity: 0.55;
+}
+
+.music-slider {
+  width: 86px;
+  accent-color: var(--accent-cyan);
+  cursor: pointer;
+  height: 5px;
+}
+
+.music-vol-pct {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-muted);
+  min-width: 32px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Combo Banner */
 .combo-banner {
   display: flex;
