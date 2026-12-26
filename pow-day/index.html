@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Pow Day — Side-Scroller Ski Tricks</title>
-  <link rel="stylesheet" href="/pow-day/styles.css?v=rave28" />
+  <link rel="stylesheet" href="/pow-day/styles.css?v=rave29" />
 </head>
 <body>
   <div id="game-shell">
@@ -149,15 +149,22 @@
           Carve down endless mountain slopes, launch off kickers, chain mid-air tricks, and scoop up golden coin arcs.
         </p>
 
-        <!-- Rider Style Selector: Ski vs Snowboard -->
-        <div class="ride-style-bar" role="radiogroup" aria-label="Choose Ski or Snowboard">
-          <button class="ride-style-btn active" data-ride-style="ski" type="button" role="radio" aria-checked="true">
-            <span class="ride-icon">⛷️</span>
-            <span>Skis</span>
-          </button>
-          <button class="ride-style-btn" data-ride-style="snowboard" type="button" role="radio" aria-checked="false">
-            <span class="ride-icon">🏂</span>
-            <span>Snowboard</span>
+        <!-- Rider Style & Username Row -->
+        <div class="rider-setup-row">
+          <div class="ride-style-bar" role="radiogroup" aria-label="Choose Ski or Snowboard">
+            <button class="ride-style-btn active" data-ride-style="ski" type="button" role="radio" aria-checked="true">
+              <span class="ride-icon">⛷️</span>
+              <span>Skis</span>
+            </button>
+            <button class="ride-style-btn" data-ride-style="snowboard" type="button" role="radio" aria-checked="false">
+              <span class="ride-icon">🏂</span>
+              <span>Snowboard</span>
+            </button>
+          </div>
+          <button class="rider-name-chip" data-edit-username type="button" title="Change Rider Username">
+            <span>👤</span>
+            <strong data-username-display>Rider</strong>
+            <span class="edit-pencil">✎</span>
           </button>
         </div>
 
@@ -251,6 +258,9 @@
           <button id="btn-shop-start" class="shop-open-btn" type="button">
             🛍️ PRO SHOP <span class="shop-coin-tag" data-bank-display>0</span>
           </button>
+          <button id="btn-lb-start" class="lb-open-btn" type="button">
+            🏆 LEADERBOARD
+          </button>
         </div>
 
         <div class="menu-music-bar">
@@ -286,6 +296,9 @@
           <button id="btn-shop-pause" class="shop-open-btn" type="button">
             🛍️ PRO SHOP <span class="shop-coin-tag" data-bank-display>0</span>
           </button>
+          <button id="btn-lb-pause" class="lb-open-btn" type="button">
+            🏆 LEADERBOARD
+          </button>
           <button id="btn-restart-pause" class="secondary-btn" type="button">RESTART RUN</button>
           <a href="/" class="secondary-btn nav-link-btn">← BACK TO GAVINAKATIFF.COM</a>
         </div>
@@ -315,6 +328,7 @@
         <h2 class="modal-title">Run Complete</h2>
         <div id="gameover-trail-tag" class="gameover-trail-tag trail-blue">■ Blue • Alpine Cruiser</div>
         <div id="new-record-banner" class="record-banner hidden">★ NEW HIGH SCORE! ★</div>
+        <div id="lb-rank-banner" class="lb-rank-banner hidden">🏆 #1 FURTHEST ON BLUE!</div>
 
         <div class="summary-grid">
           <div class="summary-stat">
@@ -352,6 +366,9 @@
           </button>
           <button id="btn-shop-gameover" class="shop-open-btn" type="button">
             🛍️ PRO SHOP <span class="shop-coin-tag" data-bank-display>0</span>
+          </button>
+          <button id="btn-lb-gameover" class="lb-open-btn" type="button">
+            🏆 LEADERBOARD
           </button>
         </div>
         <div class="hub-links">
@@ -417,9 +434,85 @@
         </div>
       </div>
     </section>
+
+    <!-- Per-Run Distance Leaderboard Overlay -->
+    <section id="screen-leaderboard" class="overlay-screen hidden" aria-label="Pow Day Leaderboard">
+      <div class="modal-card lb-card">
+        <div class="shop-header">
+          <div class="shop-title-group">
+            <div class="badge">FURTHEST DISTANCE PER RUN</div>
+            <h2 class="modal-title shop-heading">🏆 Mountain Leaderboard</h2>
+          </div>
+          <div class="shop-header-right">
+            <span id="lb-mode-badge" class="lb-mode-badge">🏔️ Live Board</span>
+            <button class="rider-name-chip" data-edit-username type="button" title="Change Rider Username">
+              <span>👤</span>
+              <strong data-username-display>Rider</strong>
+              <span class="edit-pencil">✎</span>
+            </button>
+            <button id="btn-lb-close" class="icon-btn" type="button" aria-label="Close Leaderboard">✕</button>
+          </div>
+        </div>
+
+        <div class="lb-trail-tabs" id="lb-trail-tabs" role="tablist" aria-label="Leaderboard trail tabs">
+          <button class="lb-trail-tab trail-green" data-lb-trail="green" type="button" role="tab">● Green</button>
+          <button class="lb-trail-tab trail-blue active" data-lb-trail="blue" type="button" role="tab">■ Blue</button>
+          <button class="lb-trail-tab trail-black" data-lb-trail="black" type="button" role="tab">◆ Black</button>
+          <button class="lb-trail-tab trail-double-black" data-lb-trail="double-black" type="button" role="tab">◆◆ 2x Black</button>
+          <button class="lb-trail-tab trail-triple-black" data-lb-trail="triple-black" type="button" role="tab">◆◆◆ 3x Black</button>
+        </div>
+
+        <div class="lb-table-wrap">
+          <div class="lb-table-head">
+            <span>RANK</span>
+            <span>RIDER</span>
+            <span>FURTHEST</span>
+            <span>SCORE</span>
+          </div>
+          <div id="lb-rows" class="lb-rows" aria-live="polite"></div>
+        </div>
+
+        <div class="shop-footer">
+          <span id="lb-user-best" class="shop-tip">Your best on this run: —</span>
+          <button id="btn-lb-done" class="primary-btn shop-done-btn" type="button">BACK</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- First-Time Username Prompt Overlay (Saved to Cookies!) -->
+    <section id="screen-username" class="overlay-screen hidden" aria-label="Choose Rider Username">
+      <div class="modal-card compact-card username-card">
+        <div class="badge">WELCOME TO POW DAY</div>
+        <h2 class="modal-title username-title">Choose Your Rider Name</h2>
+        <p class="subtitle username-sub">
+          Your name is saved in your browser cookies and displayed on the per-run distance leaderboards.
+        </p>
+        <form id="username-form" class="username-form" autocomplete="off">
+          <div class="username-input-row">
+            <input
+              id="username-input"
+              class="username-input"
+              type="text"
+              maxlength="18"
+              placeholder="e.g. PowKing99"
+              aria-label="Rider username"
+              required
+            />
+            <button id="btn-random-username" class="icon-btn random-name-btn" type="button" title="Random Rider Name" aria-label="Generate random rider name">
+              🎲
+            </button>
+          </div>
+          <div id="username-error" class="username-error hidden">Use 2–18 letters, numbers, spaces, _ or -.</div>
+          <div class="username-actions">
+            <button id="btn-save-username" class="primary-btn" type="submit">SAVE &amp; HIT THE SLOPES</button>
+            <button id="btn-username-cancel" class="secondary-btn hidden" type="button">CANCEL</button>
+          </div>
+        </form>
+      </div>
+    </section>
   </div>
 
   <script src="/pow-day/audio.js?v=rave26"></script>
-  <script src="/pow-day/game.js?v=rave28"></script>
+  <script src="/pow-day/game.js?v=rave29"></script>
 </body>
 </html>

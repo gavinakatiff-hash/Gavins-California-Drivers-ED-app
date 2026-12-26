@@ -12,6 +12,25 @@
   const pauseScreenEl = document.getElementById("screen-pause");
   const gameOverScreenEl = document.getElementById("screen-gameover");
   const shopScreenEl = document.getElementById("screen-shop");
+  const lbScreenEl = document.getElementById("screen-leaderboard");
+  const usernameScreenEl = document.getElementById("screen-username");
+  const lbRowsEl = document.getElementById("lb-rows");
+  const lbModeBadgeEl = document.getElementById("lb-mode-badge");
+  const lbUserBestEl = document.getElementById("lb-user-best");
+  const lbRankBannerEl = document.getElementById("lb-rank-banner");
+  const lbTrailTabButtons = Array.from(document.querySelectorAll(".lb-trail-tab"));
+  const usernameFormEl = document.getElementById("username-form");
+  const usernameInputEl = document.getElementById("username-input");
+  const usernameErrorEl = document.getElementById("username-error");
+  const btnRandomUsername = document.getElementById("btn-random-username");
+  const btnUsernameCancel = document.getElementById("btn-username-cancel");
+  const usernameDisplayEls = Array.from(document.querySelectorAll("[data-username-display]"));
+  const editUsernameButtons = Array.from(document.querySelectorAll("[data-edit-username]"));
+  const btnLbStart = document.getElementById("btn-lb-start");
+  const btnLbPause = document.getElementById("btn-lb-pause");
+  const btnLbGameover = document.getElementById("btn-lb-gameover");
+  const btnLbClose = document.getElementById("btn-lb-close");
+  const btnLbDone = document.getElementById("btn-lb-done");
   const shopPreviewCanvas = document.getElementById("shop-preview-canvas");
   const shopPreviewCtx = shopPreviewCanvas ? shopPreviewCanvas.getContext("2d") : null;
   const shopPreviewFrameEl = shopPreviewCanvas ? shopPreviewCanvas.parentElement : null;
@@ -86,6 +105,396 @@
   const SHOP_STORAGE_KEY = "pow_day_shop_v1";
   const TRAIL_STORAGE_KEY = "pow_day_selected_trail_v1";
   const RIDE_STYLE_STORAGE_KEY = "pow_day_ride_style_v1";
+  const USERNAME_COOKIE_NAME = "pow_day_username";
+  const USERNAME_FALLBACK_KEY = "pow_day_username_v1";
+  const LEADERBOARD_STORAGE_KEY = "pow_day_leaderboard_v1";
+
+  const RANDOM_RIDER_NAMES = [
+    "PowderKing",
+    "SwitchShredder",
+    "Cork9Legend",
+    "AlpineGhost",
+    "FreshTracks",
+    "KickerBoss",
+    "GlacierCarver",
+    "JapanGrabber",
+    "SummitSniper",
+    "PowChaser",
+    "BackcountryPro",
+    "RailWizard",
+  ];
+
+  function sanitizeUsername(raw) {
+    if (typeof raw !== "string") return "";
+    const cleaned = raw
+      .trim()
+      .replace(/[^a-zA-Z0-9 _-]/g, "")
+      .replace(/\s+/g, " ")
+      .slice(0, 18)
+      .trim();
+    return cleaned.length >= 2 ? cleaned : "";
+  }
+
+  function getCookie(name) {
+    try {
+      const pairs = (document.cookie || "").split(";");
+      const prefix = `${name}=`;
+      for (let i = 0; i < pairs.length; i++) {
+        const part = pairs[i].trim();
+        if (part.startsWith(prefix)) {
+          return decodeURIComponent(part.slice(prefix.length));
+        }
+      }
+    } catch {
+      // Ignore cookie read errors
+    }
+    return "";
+  }
+
+  function setCookie(name, value, days = 365) {
+    try {
+      const maxAge = Math.floor(days * 86400);
+      document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=${maxAge}; SameSite=Lax`;
+    } catch {
+      // Ignore cookie write errors
+    }
+  }
+
+  function loadSavedUsername() {
+    const fromCookie = sanitizeUsername(getCookie(USERNAME_COOKIE_NAME));
+    if (fromCookie) return fromCookie;
+    try {
+      const fromStorage = sanitizeUsername(localStorage.getItem(USERNAME_FALLBACK_KEY) || "");
+      if (fromStorage) {
+        setCookie(USERNAME_COOKIE_NAME, fromStorage, 365);
+        return fromStorage;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return "";
+  }
+
+  function saveUsername(name) {
+    const clean = sanitizeUsername(name);
+    if (!clean) return "";
+    setCookie(USERNAME_COOKIE_NAME, clean, 365);
+    try {
+      localStorage.setItem(USERNAME_FALLBACK_KEY, clean);
+    } catch {
+      // Ignore storage errors
+    }
+    return clean;
+  }
+
+  let playerUsername = loadSavedUsername();
+  let usernameModalOpen = false;
+  let usernameReturnTarget = "title"; // "title" | "leaderboard"
+
+  function updateUsernameDisplays() {
+    const label = playerUsername || "Rider";
+    usernameDisplayEls.forEach((el) => {
+      el.textContent = label;
+    });
+  }
+
+  function openUsernameModal(allowCancel = false, returnTarget = "title") {
+    usernameModalOpen = true;
+    usernameReturnTarget = returnTarget;
+    if (usernameErrorEl) usernameErrorEl.classList.add("hidden");
+    if (btnUsernameCancel) btnUsernameCancel.classList.toggle("hidden", !allowCancel);
+    if (usernameInputEl) {
+      usernameInputEl.value = playerUsername || "";
+    }
+    if (usernameScreenEl) {
+      usernameScreenEl.classList.remove("hidden");
+    }
+    if (usernameInputEl && typeof usernameInputEl.focus === "function") {
+      setTimeout(() => {
+        usernameInputEl.focus();
+        if (typeof usernameInputEl.select === "function") usernameInputEl.select();
+      }, 30);
+    }
+  }
+
+  function closeUsernameModal() {
+    usernameModalOpen = false;
+    if (usernameScreenEl) usernameScreenEl.classList.add("hidden");
+    if (usernameReturnTarget === "leaderboard" && leaderboardOpen) {
+      renderLeaderboard();
+    }
+  }
+
+  // Per-run furthest-distance leaderboard state (merged API + localStorage)
+  function loadLocalLeaderboards() {
+    const base = { green: [], blue: [], black: [], "double-black": [], "triple-black": [] };
+    try {
+      const raw = localStorage.getItem(LEADERBOARD_STORAGE_KEY);
+      if (!raw) return base;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return base;
+      Object.keys(base).forEach((id) => {
+        if (Array.isArray(parsed[id])) {
+          base[id] = mergeLeaderboardEntries(parsed[id], []);
+        }
+      });
+    } catch {
+      // Ignore parse errors
+    }
+    return base;
+  }
+
+  function saveLocalLeaderboards() {
+    try {
+      localStorage.setItem(LEADERBOARD_STORAGE_KEY, JSON.stringify(leaderboardBoards));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function mergeLeaderboardEntries(listA, listB) {
+    const combined = []
+      .concat(Array.isArray(listA) ? listA : [])
+      .concat(Array.isArray(listB) ? listB : []);
+    const byUser = new Map();
+    for (let i = 0; i < combined.length; i++) {
+      const item = combined[i];
+      if (!item || typeof item !== "object") continue;
+      const username = sanitizeUsername(item.username);
+      const distance = Math.floor(Number(item.distance) || 0);
+      const sc = Math.floor(Number(item.score) || 0);
+      if (!username || distance <= 0) continue;
+      const key = username.toLowerCase();
+      const prev = byUser.get(key);
+      const entry = {
+        username,
+        distance,
+        score: Math.max(0, sc),
+        rideStyle: item.rideStyle === "snowboard" ? "snowboard" : "ski",
+        updatedAt: Number(item.updatedAt) || Date.now(),
+      };
+      if (!prev || entry.distance > prev.distance || (entry.distance === prev.distance && entry.score > prev.score)) {
+        byUser.set(key, entry);
+      }
+    }
+    return Array.from(byUser.values())
+      .sort((a, b) => b.distance - a.distance || b.score - a.score || a.updatedAt - b.updatedAt)
+      .slice(0, 25);
+  }
+
+  let leaderboardBoards = loadLocalLeaderboards();
+  let leaderboardOpen = false;
+  let leaderboardReturnMode = "title";
+  let activeLeaderboardTrail = "blue";
+  let leaderboardApiMode = "local"; // "global" | "shared" | "local"
+
+  function canUseLeaderboardApi() {
+    try {
+      return (
+        typeof fetch === "function" &&
+        typeof location !== "undefined" &&
+        (location.protocol === "https:" || location.protocol === "http:")
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  function updateLeaderboardModeBadge() {
+    if (!lbModeBadgeEl) return;
+    if (leaderboardApiMode === "global") {
+      lbModeBadgeEl.textContent = "🌐 Global Board";
+    } else if (leaderboardApiMode === "shared") {
+      lbModeBadgeEl.textContent = "🏔️ Live Board";
+    } else {
+      lbModeBadgeEl.textContent = "🏔️ Local Board";
+    }
+  }
+
+  function renderLeaderboard() {
+    if (!lbRowsEl) return;
+    updateLeaderboardModeBadge();
+    lbTrailTabButtons.forEach((btn) => {
+      const isAct = btn.dataset.lbTrail === activeLeaderboardTrail;
+      btn.classList.toggle("active", isAct);
+      btn.setAttribute("aria-selected", String(isAct));
+    });
+
+    const entries = leaderboardBoards[activeLeaderboardTrail] || [];
+    const meKey = (playerUsername || "").toLowerCase();
+    lbRowsEl.innerHTML = "";
+
+    if (entries.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "lb-empty";
+      const trailObj = TRAILS.find((t) => t.id === activeLeaderboardTrail) || TRAILS[1];
+      empty.textContent = `No distance records on ${trailObj.label} (${trailObj.title}) yet. Drop in and claim #1!`;
+      lbRowsEl.appendChild(empty);
+    } else {
+      entries.forEach((entry, idx) => {
+        const rank = idx + 1;
+        const isMe = Boolean(meKey && entry.username.toLowerCase() === meKey);
+        const row = document.createElement("div");
+        row.className = `lb-row${isMe ? " is-me" : ""}`;
+
+        const rankEl = document.createElement("span");
+        rankEl.className = `lb-rank${rank <= 3 ? ` rank-${rank}` : ""}`;
+        rankEl.textContent = rank === 1 ? "🥇 #1" : rank === 2 ? "🥈 #2" : rank === 3 ? "🥉 #3" : `#${rank}`;
+
+        const riderEl = document.createElement("span");
+        riderEl.className = "lb-rider";
+        const iconSpan = document.createElement("span");
+        iconSpan.textContent = entry.rideStyle === "snowboard" ? "🏂" : "⛷️";
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "lb-rider-name";
+        nameSpan.textContent = entry.username;
+        riderEl.appendChild(iconSpan);
+        riderEl.appendChild(nameSpan);
+        if (isMe) {
+          const youTag = document.createElement("span");
+          youTag.className = "lb-you-tag";
+          youTag.textContent = "YOU";
+          riderEl.appendChild(youTag);
+        }
+
+        const distEl = document.createElement("span");
+        distEl.className = "lb-dist";
+        distEl.textContent = `${entry.distance.toLocaleString()}m`;
+
+        const scoreEl = document.createElement("span");
+        scoreEl.className = "lb-score";
+        scoreEl.textContent = entry.score.toLocaleString();
+
+        row.appendChild(rankEl);
+        row.appendChild(riderEl);
+        row.appendChild(distEl);
+        row.appendChild(scoreEl);
+        lbRowsEl.appendChild(row);
+      });
+    }
+
+    if (lbUserBestEl) {
+      const myIdx = meKey ? entries.findIndex((e) => e.username.toLowerCase() === meKey) : -1;
+      const trailObj = TRAILS.find((t) => t.id === activeLeaderboardTrail) || TRAILS[1];
+      if (myIdx >= 0) {
+        lbUserBestEl.textContent = `Your best on ${trailObj.label}: #${myIdx + 1} • ${entries[myIdx].distance.toLocaleString()}m`;
+      } else {
+        lbUserBestEl.textContent = `Your best on ${trailObj.label}: Not ranked yet`;
+      }
+    }
+  }
+
+  function fetchLeaderboardForTrail(trailId) {
+    if (!canUseLeaderboardApi()) return;
+    fetch(`/api/leaderboard?trail=${encodeURIComponent(trailId)}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || !Array.isArray(data.entries)) return;
+        leaderboardBoards[trailId] = mergeLeaderboardEntries(data.entries, leaderboardBoards[trailId]);
+        saveLocalLeaderboards();
+        if (data.mode === "global" || data.mode === "shared") {
+          leaderboardApiMode = data.mode;
+        }
+        if (leaderboardOpen && activeLeaderboardTrail === trailId) {
+          renderLeaderboard();
+        }
+      })
+      .catch(() => {
+        // Offline / local fallback already rendered
+      });
+  }
+
+  function submitRunToLeaderboard(trailId, dist, finalSc) {
+    const cleanName = sanitizeUsername(playerUsername);
+    const cleanDist = Math.floor(Number(dist) || 0);
+    if (!cleanName || cleanDist <= 0) {
+      if (lbRankBannerEl) lbRankBannerEl.classList.add("hidden");
+      return;
+    }
+
+    const entry = {
+      username: cleanName,
+      distance: cleanDist,
+      score: Math.floor(Number(finalSc) || 0),
+      rideStyle,
+      updatedAt: Date.now(),
+    };
+    leaderboardBoards[trailId] = mergeLeaderboardEntries(leaderboardBoards[trailId], [entry]);
+    saveLocalLeaderboards();
+
+    const showRankBanner = (entries) => {
+      if (!lbRankBannerEl) return;
+      const idx = entries.findIndex((e) => e.username.toLowerCase() === cleanName.toLowerCase());
+      const trailObj = TRAILS.find((t) => t.id === trailId) || TRAILS[1];
+      if (idx >= 0 && idx < 10) {
+        lbRankBannerEl.textContent = `🏆 #${idx + 1} FURTHEST ON ${trailObj.label.toUpperCase()} (${entries[idx].distance.toLocaleString()}m)`;
+        lbRankBannerEl.classList.remove("hidden");
+      } else {
+        lbRankBannerEl.classList.add("hidden");
+      }
+    };
+
+    showRankBanner(leaderboardBoards[trailId]);
+
+    if (canUseLeaderboardApi()) {
+      fetch("/api/leaderboard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          trail: trailId,
+          username: cleanName,
+          distance: cleanDist,
+          score: entry.score,
+          rideStyle,
+        }),
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!data || !Array.isArray(data.entries)) return;
+          leaderboardBoards[trailId] = mergeLeaderboardEntries(data.entries, leaderboardBoards[trailId]);
+          saveLocalLeaderboards();
+          if (data.mode === "global" || data.mode === "shared") {
+            leaderboardApiMode = data.mode;
+          }
+          showRankBanner(leaderboardBoards[trailId]);
+          if (leaderboardOpen && activeLeaderboardTrail === trailId) {
+            renderLeaderboard();
+          }
+        })
+        .catch(() => {
+          // Local leaderboard already saved
+        });
+    }
+  }
+
+  function openLeaderboard(fromMode, trailId) {
+    audio.unlock();
+    audio.setMusicDucked(true);
+    leaderboardReturnMode = fromMode || mode;
+    leaderboardOpen = true;
+    activeLeaderboardTrail = trailId || selectedTrailId;
+    startScreenEl.classList.add("hidden");
+    pauseScreenEl.classList.add("hidden");
+    gameOverScreenEl.classList.add("hidden");
+    if (shopScreenEl) shopScreenEl.classList.add("hidden");
+    if (lbScreenEl) lbScreenEl.classList.remove("hidden");
+    renderLeaderboard();
+    fetchLeaderboardForTrail(activeLeaderboardTrail);
+  }
+
+  function closeLeaderboard() {
+    if (!leaderboardOpen) return;
+    leaderboardOpen = false;
+    audio.setMusicDucked(leaderboardReturnMode === "paused");
+    if (lbScreenEl) lbScreenEl.classList.add("hidden");
+    if (leaderboardReturnMode === "title") {
+      startScreenEl.classList.remove("hidden");
+    } else if (leaderboardReturnMode === "paused") {
+      pauseScreenEl.classList.remove("hidden");
+    } else if (leaderboardReturnMode === "gameover") {
+      gameOverScreenEl.classList.remove("hidden");
+    }
+  }
 
   function loadRideStyle() {
     try {
@@ -1784,7 +2193,7 @@
 
   // Trick execution
   function requestJump() {
-    if (shopOpen) return;
+    if (shopOpen || leaderboardOpen || usernameModalOpen) return;
     if (mode === "title") {
       startGame();
       return;
@@ -2094,6 +2503,7 @@
     audio.unlock();
     audio.setMusicDucked(false);
     shopOpen = false;
+    leaderboardOpen = false;
     hoveredShopPreview = null;
     resetWorld();
     mode = "playing";
@@ -2101,6 +2511,7 @@
     pauseScreenEl.classList.add("hidden");
     gameOverScreenEl.classList.add("hidden");
     if (shopScreenEl) shopScreenEl.classList.add("hidden");
+    if (lbScreenEl) lbScreenEl.classList.add("hidden");
     hudEl.classList.remove("hidden");
     dockEl.classList.remove("hidden");
     updateHud();
@@ -2108,8 +2519,13 @@
   }
 
   function togglePause() {
+    if (usernameModalOpen) return;
     if (shopOpen) {
       closeShop();
+      return;
+    }
+    if (leaderboardOpen) {
+      closeLeaderboard();
       return;
     }
     if (mode === "playing") {
@@ -2143,6 +2559,7 @@
     finalBestEl.textContent = highScore.toLocaleString();
     newRecordBannerEl.classList.toggle("hidden", !isRecord);
     updateCoinBankDisplays();
+    submitRunToLeaderboard(getSelectedTrail().id, distanceMeters, finalScore);
 
     hudEl.classList.add("hidden");
     dockEl.classList.add("hidden");
@@ -2154,9 +2571,11 @@
   function returnToHomeMenu() {
     mode = "title";
     shopOpen = false;
+    leaderboardOpen = false;
     gameOverScreenEl.classList.add("hidden");
     pauseScreenEl.classList.add("hidden");
     if (shopScreenEl) shopScreenEl.classList.add("hidden");
+    if (lbScreenEl) lbScreenEl.classList.add("hidden");
     hudEl.classList.add("hidden");
     dockEl.classList.add("hidden");
     comboBannerEl.classList.add("hidden");
@@ -4061,6 +4480,14 @@
     audio.unlock();
     const code = e.code;
 
+    // Never hijack typing while the Username modal is open!
+    if (usernameModalOpen) {
+      if (code === "Escape" && playerUsername) {
+        closeUsernameModal();
+      }
+      return;
+    }
+
     if (["Space", "ArrowUp", "ArrowDown"].includes(code)) {
       e.preventDefault();
     }
@@ -4089,7 +4516,12 @@
       return;
     }
 
-    if (shopOpen) return;
+    if (code === "Escape" && leaderboardOpen) {
+      closeLeaderboard();
+      return;
+    }
+
+    if (shopOpen || leaderboardOpen) return;
 
     if (code === "KeyP" || code === "Escape") {
       if (mode === "playing" || mode === "paused") {
@@ -4162,6 +4594,56 @@
   if (btnShopClose) btnShopClose.addEventListener("click", closeShop);
   if (btnShopDone) btnShopDone.addEventListener("click", closeShop);
   if (btnChangeRun) btnChangeRun.addEventListener("click", returnToHomeMenu);
+
+  if (btnLbStart) btnLbStart.addEventListener("click", () => openLeaderboard("title", selectedTrailId));
+  if (btnLbPause) btnLbPause.addEventListener("click", () => openLeaderboard("paused", selectedTrailId));
+  if (btnLbGameover) btnLbGameover.addEventListener("click", () => openLeaderboard("gameover", selectedTrailId));
+  if (btnLbClose) btnLbClose.addEventListener("click", closeLeaderboard);
+  if (btnLbDone) btnLbDone.addEventListener("click", closeLeaderboard);
+
+  lbTrailTabButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeLeaderboardTrail = btn.dataset.lbTrail || "blue";
+      audio.playEquip();
+      renderLeaderboard();
+      fetchLeaderboardForTrail(activeLeaderboardTrail);
+    });
+  });
+
+  editUsernameButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      openUsernameModal(true, leaderboardOpen ? "leaderboard" : "title");
+    });
+  });
+
+  if (btnRandomUsername) {
+    btnRandomUsername.addEventListener("click", () => {
+      const pick = RANDOM_RIDER_NAMES[Math.floor(Math.random() * RANDOM_RIDER_NAMES.length)];
+      const num = Math.floor(10 + Math.random() * 89);
+      if (usernameInputEl) usernameInputEl.value = `${pick}${num}`;
+      if (usernameErrorEl) usernameErrorEl.classList.add("hidden");
+    });
+  }
+
+  if (btnUsernameCancel) {
+    btnUsernameCancel.addEventListener("click", closeUsernameModal);
+  }
+
+  if (usernameFormEl) {
+    usernameFormEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const rawVal = usernameInputEl ? usernameInputEl.value : "";
+      const saved = saveUsername(rawVal);
+      if (!saved) {
+        if (usernameErrorEl) usernameErrorEl.classList.remove("hidden");
+        return;
+      }
+      playerUsername = saved;
+      updateUsernameDisplays();
+      audio.playEquip();
+      closeUsernameModal();
+    });
+  }
 
   trailButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -4253,8 +4735,12 @@
   resizeCanvas();
   updateTrailUI();
   updateRideStyleUI();
+  updateUsernameDisplays();
   resetWorld();
   updateCoinBankDisplays();
   syncAudioButtons();
+  if (!playerUsername) {
+    openUsernameModal(false, "title");
+  }
   requestAnimationFrame(frame);
 })();

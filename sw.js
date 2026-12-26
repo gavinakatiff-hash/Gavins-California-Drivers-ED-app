@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ca-dmv-v28';
+const CACHE_NAME = 'ca-dmv-v29';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -41,6 +41,10 @@ self.addEventListener('activate', (event) => {
 // Always try to get fresh content from the server.
 // Only fall back to cache if the network is unavailable (offline).
 self.addEventListener('fetch', (event) => {
+  const reqUrl = new URL(event.request.url);
+  if (event.request.method !== 'GET' || reqUrl.pathname.startsWith('/api/')) {
+    return;
+  }
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {
