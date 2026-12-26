@@ -19,9 +19,15 @@
   const shopItemsGridEl = document.getElementById("shop-items-grid");
   const shopBankCoinsEl = document.getElementById("shop-bank-coins");
   const eqSkiNameEl = document.getElementById("eq-ski-name");
+  const eqSkiLabelEl = document.getElementById("eq-ski-label");
   const eqPoleNameEl = document.getElementById("eq-pole-name");
+  const eqPoleRowEl = document.getElementById("eq-pole-row");
   const eqOutfitNameEl = document.getElementById("eq-outfit-name");
   const shopTabButtons = Array.from(document.querySelectorAll(".shop-tab"));
+  const shopTabSkisEl = document.getElementById("shop-tab-skis");
+  const shopTabPolesEl = document.getElementById("shop-tab-poles");
+  const rideStyleButtons = Array.from(document.querySelectorAll("[data-ride-style]"));
+  const playAgainLabelEl = document.getElementById("play-again-label");
   const bankDisplayEls = Array.from(document.querySelectorAll("[data-bank-display]"));
 
   const hudScoreEl = document.getElementById("hud-score");
@@ -77,6 +83,71 @@
   const STORAGE_KEY = "pow_day_high_score_v1";
   const SHOP_STORAGE_KEY = "pow_day_shop_v1";
   const TRAIL_STORAGE_KEY = "pow_day_selected_trail_v1";
+  const RIDE_STYLE_STORAGE_KEY = "pow_day_ride_style_v1";
+
+  function loadRideStyle() {
+    try {
+      const saved = localStorage.getItem(RIDE_STYLE_STORAGE_KEY);
+      return saved === "snowboard" ? "snowboard" : "ski";
+    } catch {
+      return "ski";
+    }
+  }
+
+  function saveRideStyle(style) {
+    try {
+      localStorage.setItem(RIDE_STYLE_STORAGE_KEY, style);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  let rideStyle = loadRideStyle();
+
+  function isSnowboardMode() {
+    return rideStyle === "snowboard";
+  }
+
+  function updateRideStyleUI() {
+    const isBoard = isSnowboardMode();
+    rideStyleButtons.forEach((btn) => {
+      const active = btn.dataset.rideStyle === rideStyle;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-checked", String(active));
+    });
+    if (shopTabSkisEl) {
+      shopTabSkisEl.textContent = isBoard ? "🏂 Boards (10)" : "⛷️ Skis (10)";
+    }
+    if (shopTabPolesEl) {
+      shopTabPolesEl.textContent = isBoard ? "🥢 Poles (Ski)" : "🥢 Poles (10)";
+      shopTabPolesEl.classList.toggle("tab-dimmed", isBoard);
+    }
+    if (eqSkiLabelEl) {
+      eqSkiLabelEl.textContent = isBoard ? "Board:" : "Skis:";
+    }
+    if (eqPoleRowEl) {
+      eqPoleRowEl.style.display = isBoard ? "none" : "";
+    }
+    if (playAgainLabelEl) {
+      playAgainLabelEl.textContent = isBoard ? "SHRED AGAIN" : "SKI AGAIN";
+    }
+    if (shopOpen) {
+      if (isBoard && activeShopTab === "poles") {
+        activeShopTab = "skis";
+      }
+      renderShopItems();
+    }
+  }
+
+  function setRideStyle(style, playFeedback = true) {
+    const next = style === "snowboard" ? "snowboard" : "ski";
+    if (next === rideStyle) return;
+    rideStyle = next;
+    saveRideStyle(rideStyle);
+    hoveredShopPreview = null;
+    updateRideStyleUI();
+    if (playFeedback) audio.playEquip();
+  }
 
   // 5 Progressive Ski Runs: Green → Blue → Black → Double Black → Triple Black
   const TRAILS = [
@@ -642,7 +713,7 @@
       id: "grab",
       name: "MUTE GRAB",
       points: 150,
-      duration: 0.36,
+      duration: 0.48,
       type: "pose",
       color: "#fbbf24",
     },
@@ -650,7 +721,7 @@
       id: "eagle",
       name: "SPREAD EAGLE",
       points: 180,
-      duration: 0.44,
+      duration: 0.5,
       type: "pose",
       glide: true,
       color: "#34d399",
@@ -683,7 +754,7 @@
       id: "japan",
       name: "JAPAN GRAB",
       points: 190,
-      duration: 0.4,
+      duration: 0.54,
       type: "pose",
       color: "#fb923c",
     },
@@ -1773,6 +1844,7 @@
       ...trick,
       elapsed: 0,
       fusedWithFlip: hasFusibleFlip,
+      lockSparked: false,
     };
     if (hasFusibleFlip && skier.activeFlip) {
       skier.activeFlip.fusedWithPoseId = trick.id;
@@ -2264,6 +2336,14 @@
       if (skier.activePose) {
         const ps = skier.activePose;
         ps.elapsed += dt;
+        const lockProgress = ps.fusedWithFlip && skier.activeFlip
+          ? clamp(skier.activeFlip.elapsed / skier.activeFlip.duration, 0, 1)
+          : clamp(ps.elapsed / ps.duration, 0, 1);
+        // Trigger a crisp sparkle right when the rider's hand locks onto the skis/board!
+        if (!ps.lockSparked && lockProgress >= 0.24 && (ps.id === "grab" || ps.id === "japan")) {
+          ps.lockSparked = true;
+          spawnSparkles(skier.x, skier.y - 12, ps.color, 7);
+        }
         if (!ps.fusedWithFlip && ps.elapsed >= ps.duration) {
           if (isTitleDemo) {
             skier.activePose = null;
@@ -2305,7 +2385,7 @@
           }
           if (!isTitleDemo && skier.activePose && !skier.activePose.fusedWithFlip) {
             const p = skier.activePose.elapsed / skier.activePose.duration;
-            if (p >= 0.55) {
+            if (p >= 0.5) {
               completeActivePose();
             }
           }
@@ -2772,7 +2852,7 @@
           ctx.strokeStyle = ski.trail;
           ctx.globalAlpha = clamp(p2.life, 0, 1);
         }
-        ctx.lineWidth = 3.5;
+        ctx.lineWidth = isSnowboardMode() ? 5.6 : 3.5;
         ctx.beginPath();
         ctx.moveTo(p1.x, p1.y);
         ctx.lineTo(p2.x, p2.y);
@@ -2961,9 +3041,58 @@
     targetCtx.restore();
   }
 
+  // Smooth 3-phase grab envelope: Reach (0 -> 0.26) -> Locked Hold & Tweak (0.26 -> 0.72) -> Release (0.72 -> 1.0)
+  function computePoseEnvelope(progress) {
+    const p = clamp(progress, 0, 1);
+    if (p < 0.26) {
+      const u = p / 0.26;
+      const amount = 1 - Math.pow(1 - u, 3);
+      return { amount, tweak: 0, isLocked: false };
+    }
+    if (p <= 0.72) {
+      const holdT = (p - 0.26) / 0.46;
+      return { amount: 1, tweak: Math.sin(holdT * Math.PI), isLocked: true };
+    }
+    const u = (p - 0.72) / 0.28;
+    const smooth = u * u * (3 - 2 * u);
+    return { amount: 1 - smooth, tweak: 0, isLocked: false };
+  }
+
+  function drawGloveAndLock(targetCtx, x, y, outfit, isLocked, lockColor) {
+    // Crisp lock-on grab ring right where the glove clamps the ski/board edge!
+    if (isLocked) {
+      targetCtx.save();
+      targetCtx.strokeStyle = lockColor || "#fde047";
+      targetCtx.lineWidth = 2;
+      targetCtx.globalAlpha = 0.85;
+      targetCtx.beginPath();
+      targetCtx.arc(x, y, 5.8 + Math.sin(elapsedTime * 28) * 1.1, 0, Math.PI * 2);
+      targetCtx.stroke();
+      targetCtx.restore();
+    }
+    targetCtx.save();
+    targetCtx.fillStyle = outfit.helmet || "#0f172a";
+    targetCtx.strokeStyle = outfit.stripe || "#ffffff";
+    targetCtx.lineWidth = 1.2;
+    targetCtx.beginPath();
+    targetCtx.arc(x, y, 3.1, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.stroke();
+    targetCtx.restore();
+  }
+
   function drawSkierRig(targetCtx, gear, pose) {
     const { ski, pole, outfit } = gear;
-    const { isTuck, isGrab, isEagle, isJapan, isCork, trickColor } = pose;
+    const {
+      isTuck,
+      grabAmt = 0,
+      japanAmt = 0,
+      eagleAmt = 0,
+      grabTweak = 0,
+      isGrabLocked = false,
+      isCork = false,
+      trickColor = null,
+    } = pose;
 
     const auroraHue = 155 + Math.sin(elapsedTime * 2.4) * 65;
     const skiPrimary = ski.rainbow
@@ -2981,8 +3110,8 @@
     if (trickColor) {
       targetCtx.save();
       targetCtx.strokeStyle = trickColor;
-      targetCtx.globalAlpha = 0.55;
-      targetCtx.lineWidth = 3;
+      targetCtx.globalAlpha = 0.52;
+      targetCtx.lineWidth = 2.8;
       targetCtx.beginPath();
       targetCtx.arc(0, -22, 32, 0, Math.PI * 2);
       targetCtx.stroke();
@@ -2996,169 +3125,255 @@
       targetCtx.restore();
     }
 
-    // Skis
+    // 1. Skis — smoothly lift, scissor-cross (Mute Grab), kick behind (Japan Grab), or spread (Eagle)!
+    const skiY = lerp(-1, -11 - grabTweak * 2, grabAmt) + lerp(0, -13 - grabTweak * 2, japanAmt);
+    const skiX = lerp(0, -10 - grabTweak * 1.5, japanAmt);
+    const japanAngle = (-0.84 - grabTweak * 0.08) * japanAmt;
+    const muteCross = (0.46 + grabTweak * 0.07) * grabAmt;
+
     targetCtx.lineCap = "round";
-    if (isJapan) {
-      // Japan Grab: skis angled sharply up behind the body!
+    if (eagleAmt > 0.02) {
+      // Smoothly split skis outward for Spread Eagle
+      const spread = eagleAmt;
       targetCtx.save();
-      targetCtx.translate(-9, -13);
-      targetCtx.rotate(-0.78);
-      targetCtx.strokeStyle = skiPrimary;
-      targetCtx.lineWidth = 4.8;
-      targetCtx.beginPath();
-      targetCtx.moveTo(-20, 0);
-      targetCtx.lineTo(22, 0);
-      targetCtx.quadraticCurveTo(27, 0, 29, -5);
-      targetCtx.stroke();
-      targetCtx.strokeStyle = skiSecondary;
-      targetCtx.lineWidth = 2.2;
-      targetCtx.beginPath();
-      targetCtx.moveTo(-17, -1.5);
-      targetCtx.lineTo(20, -1.5);
-      targetCtx.stroke();
-      targetCtx.restore();
-    } else if (isGrab) {
-      targetCtx.save();
-      targetCtx.translate(0, -8);
-      targetCtx.rotate(-0.42);
       targetCtx.strokeStyle = skiPrimary;
       targetCtx.lineWidth = 4.6;
       targetCtx.beginPath();
-      targetCtx.moveTo(-22, 0);
-      targetCtx.lineTo(24, 0);
-      targetCtx.stroke();
-      targetCtx.rotate(0.84);
-      targetCtx.strokeStyle = skiSecondary;
-      targetCtx.beginPath();
-      targetCtx.moveTo(-22, 0);
-      targetCtx.lineTo(24, 0);
+      targetCtx.moveTo(lerp(-24, -26, spread), lerp(-1, -4, spread));
+      targetCtx.lineTo(lerp(0, -4, spread), lerp(-1, -10, spread));
+      targetCtx.moveTo(lerp(0, 4, spread), lerp(-1, -10, spread));
+      targetCtx.lineTo(lerp(24, 28, spread), lerp(-1, -2, spread));
       targetCtx.stroke();
       targetCtx.restore();
-    } else if (isEagle) {
-      targetCtx.strokeStyle = skiPrimary;
-      targetCtx.lineWidth = 4.6;
-      targetCtx.beginPath();
-      targetCtx.moveTo(-24, -4);
-      targetCtx.lineTo(-4, -10);
-      targetCtx.moveTo(4, -10);
-      targetCtx.lineTo(26, -2);
-      targetCtx.stroke();
     } else {
+      // Draw back ski (scissors opposite during Mute Grab so you clearly watch them cross & uncross!)
       targetCtx.save();
-      if (ski.rainbow) {
+      targetCtx.translate(skiX, skiY);
+      targetCtx.rotate(japanAngle - muteCross);
+      if (ski.rainbow || ski.aurora) {
         targetCtx.shadowColor = skiPrimary;
-        targetCtx.shadowBlur = 10;
+        targetCtx.shadowBlur = 9;
       }
       targetCtx.strokeStyle = skiPrimary;
       targetCtx.lineWidth = 4.8;
       targetCtx.beginPath();
-      targetCtx.moveTo(-24, -1);
-      targetCtx.lineTo(22, -1);
-      targetCtx.quadraticCurveTo(28, -1, 31, -7);
+      targetCtx.moveTo(-23, 0);
+      targetCtx.lineTo(22, 0);
+      targetCtx.quadraticCurveTo(28, 0, 31, -6);
       targetCtx.stroke();
 
       targetCtx.strokeStyle = skiSecondary;
-      targetCtx.lineWidth = 2.3;
+      targetCtx.lineWidth = 2.2;
       targetCtx.beginPath();
-      targetCtx.moveTo(-20, -2);
-      targetCtx.lineTo(21, -2);
+      targetCtx.moveTo(-19, -1.3);
+      targetCtx.lineTo(21, -1.3);
       targetCtx.stroke();
       targetCtx.restore();
+
+      // Draw crossed second ski fading in smoothly during Mute Grab
+      if (grabAmt > 0.03) {
+        targetCtx.save();
+        targetCtx.translate(skiX, skiY);
+        targetCtx.rotate(muteCross);
+        targetCtx.globalAlpha = clamp(grabAmt * 1.4, 0, 1);
+        targetCtx.strokeStyle = skiSecondary;
+        targetCtx.lineWidth = 4.4;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-22, 0);
+        targetCtx.lineTo(23, 0);
+        targetCtx.quadraticCurveTo(28, 0, 30, -5);
+        targetCtx.stroke();
+        targetCtx.restore();
+      }
     }
 
-    // Legs & boots
-    const hipY = isTuck ? -16 : isGrab || isJapan ? -19 : -21;
-    const shoulderX = isTuck ? 8 : isEagle ? 0 : isJapan ? 7 : 4;
-    const shoulderY = isTuck ? -27 : isEagle ? -38 : isJapan ? -34 : -36;
+    // 2. Articulated Body Coordinates (smoothly interpolated from neutral -> grabbed -> released!)
+    const baseHipY = isTuck ? -16 : -21;
+    const baseShoulderX = isTuck ? 8 : 4;
+    const baseShoulderY = isTuck ? -27 : -36;
 
+    const hipX = -2;
+    let hipY = baseHipY;
+    let shoulderX = baseShoulderX;
+    let shoulderY = baseShoulderY;
+
+    if (grabAmt > 0) {
+      hipY = lerp(hipY, -19.5, grabAmt);
+      shoulderX = lerp(shoulderX, 6.5, grabAmt);
+      shoulderY = lerp(shoulderY, -32.5, grabAmt);
+    }
+    if (japanAmt > 0) {
+      hipY = lerp(hipY, -20, japanAmt);
+      shoulderX = lerp(shoulderX, 7.5, japanAmt);
+      shoulderY = lerp(shoulderY, -33.5, japanAmt);
+    }
+    if (eagleAmt > 0) {
+      shoulderX = lerp(shoulderX, 0, eagleAmt);
+      shoulderY = lerp(shoulderY, -38.5, eagleAmt);
+    }
+
+    // Legs & knees
     targetCtx.strokeStyle = outfit.pants;
     targetCtx.lineWidth = 5.5;
     targetCtx.lineJoin = "round";
-    if (isEagle) {
+    if (eagleAmt > 0.02) {
+      const fLx = lerp(-3, -15, eagleAmt);
+      const fRx = lerp(-3, 15, eagleAmt);
+      const fY = lerp(-3, -7, eagleAmt);
       targetCtx.beginPath();
-      targetCtx.moveTo(-14, -7);
+      targetCtx.moveTo(fLx, fY);
       targetCtx.lineTo(0, hipY);
-      targetCtx.lineTo(14, -7);
-      targetCtx.stroke();
-    } else if (isJapan) {
-      // Deep backward knee tuck for authentic Japan Grab silhouette!
-      targetCtx.beginPath();
-      targetCtx.moveTo(-11, -14);
-      targetCtx.lineTo(7, -14);
-      targetCtx.lineTo(-2, hipY);
-      targetCtx.stroke();
-    } else if (isGrab) {
-      targetCtx.beginPath();
-      targetCtx.moveTo(-5, -9);
-      targetCtx.lineTo(8, -15);
-      targetCtx.lineTo(-2, hipY);
+      targetCtx.lineTo(fRx, fY);
       targetCtx.stroke();
     } else {
+      let bootX = -3;
+      let bootY = -3;
+      let kneeX = 6;
+      let kneeY = isTuck ? -10 : -12;
+
+      if (grabAmt > 0) {
+        bootX = lerp(bootX, -4, grabAmt);
+        bootY = lerp(bootY, -11 - grabTweak * 1.5, grabAmt);
+        kneeX = lerp(kneeX, 9.5, grabAmt);
+        kneeY = lerp(kneeY, -17.5 - grabTweak, grabAmt);
+      }
+      if (japanAmt > 0) {
+        bootX = lerp(bootX, -12 - grabTweak * 1.5, japanAmt);
+        bootY = lerp(bootY, -15 - grabTweak * 1.5, japanAmt);
+        kneeX = lerp(kneeX, 9, japanAmt);
+        kneeY = lerp(kneeY, -15.5, japanAmt);
+      }
+
       targetCtx.beginPath();
-      targetCtx.moveTo(-3, -3);
-      targetCtx.lineTo(6, isTuck ? -10 : -12);
-      targetCtx.lineTo(-2, hipY);
+      targetCtx.moveTo(bootX, bootY);
+      targetCtx.lineTo(kneeX, kneeY);
+      targetCtx.lineTo(hipX, hipY);
       targetCtx.stroke();
     }
 
-    // Torso (alpine jacket)
+    // 3. Torso (alpine jacket)
     targetCtx.strokeStyle = outfit.jacket;
     targetCtx.lineWidth = 9.5;
     targetCtx.beginPath();
-    targetCtx.moveTo(-2, hipY);
+    targetCtx.moveTo(hipX, hipY);
     targetCtx.lineTo(shoulderX, shoulderY);
     targetCtx.stroke();
 
-    // Jacket accent stripe
     targetCtx.strokeStyle = outfit.stripe;
     targetCtx.lineWidth = 3;
     targetCtx.beginPath();
-    targetCtx.moveTo(0, (hipY + shoulderY) * 0.5);
+    targetCtx.moveTo((hipX + shoulderX) * 0.35, (hipY + shoulderY) * 0.52);
     targetCtx.lineTo(shoulderX - 1, shoulderY + 3);
     targetCtx.stroke();
 
-    // Arms & Ski Poles
+    // 4. Articulated Arms, Gloves & Ski Poles (watch the arm reach down, clamp the ski, and release!)
     targetCtx.strokeStyle = outfit.sleeve;
     targetCtx.lineWidth = 4.2;
-    if (isEagle) {
-      targetCtx.beginPath();
-      targetCtx.moveTo(shoulderX, shoulderY);
-      targetCtx.lineTo(-18, shoulderY - 12);
-      targetCtx.moveTo(shoulderX, shoulderY);
-      targetCtx.lineTo(18, shoulderY - 12);
-      targetCtx.stroke();
+    targetCtx.lineJoin = "round";
 
-      drawPoleSegment(targetCtx, pole, -18, shoulderY - 12, -33, shoulderY - 22);
-      drawPoleSegment(targetCtx, pole, 18, shoulderY - 12, 33, shoulderY - 22);
-    } else if (isJapan) {
-      // Back hand reaches behind knees to grab the outside ski edge; lead arm flung forward!
+    if (eagleAmt > 0.02) {
+      const lHandX = lerp(-10, -19, eagleAmt);
+      const lHandY = lerp(shoulderY + 8, shoulderY - 12, eagleAmt);
+      const rHandX = lerp(11, 19, eagleAmt);
+      const rHandY = lerp(shoulderY + 10, shoulderY - 12, eagleAmt);
       targetCtx.beginPath();
       targetCtx.moveTo(shoulderX, shoulderY);
-      targetCtx.lineTo(-10, -14);
+      targetCtx.lineTo(lHandX, lHandY);
       targetCtx.moveTo(shoulderX, shoulderY);
-      targetCtx.lineTo(20, shoulderY - 9);
+      targetCtx.lineTo(rHandX, rHandY);
       targetCtx.stroke();
-      drawPoleSegment(targetCtx, pole, 20, shoulderY - 9, 34, shoulderY - 18);
-    } else if (isGrab) {
-      targetCtx.beginPath();
-      targetCtx.moveTo(shoulderX, shoulderY);
-      targetCtx.lineTo(10, -10);
-      targetCtx.moveTo(shoulderX, shoulderY);
-      targetCtx.lineTo(-14, shoulderY - 5);
-      targetCtx.stroke();
-      drawPoleSegment(targetCtx, pole, -14, shoulderY - 5, -28, shoulderY + 6);
+      drawPoleSegment(targetCtx, pole, lHandX, lHandY, lHandX - 15, lHandY - 10 * eagleAmt + 12 * (1 - eagleAmt));
+      drawPoleSegment(targetCtx, pole, rHandX, rHandY, rHandX + 15, rHandY - 10 * eagleAmt + 12 * (1 - eagleAmt));
+      drawGloveAndLock(targetCtx, lHandX, lHandY, outfit, false, trickColor);
+      drawGloveAndLock(targetCtx, rHandX, rHandY, outfit, false, trickColor);
+    } else if (grabAmt > 0.01 || japanAmt > 0.01) {
+      const neutralHandX = isTuck ? 14 : 11;
+      const neutralHandY = isTuck ? -20 : -26;
+      const neutralElbowX = lerp(shoulderX, neutralHandX, 0.55) + 2;
+      const neutralElbowY = lerp(shoulderY, neutralHandY, 0.55) + 3;
+
+      if (japanAmt >= grabAmt) {
+        // Japan Grab: back arm reaches behind knees to clamp the outside ski edge; lead arm + pole flares forward!
+        const grabHandX = lerp(shoulderX - 7, skiX - 1, japanAmt);
+        const grabHandY = lerp(shoulderY + 9, skiY - 1, japanAmt);
+        const grabElbowX = lerp(shoulderX - 4, -8, japanAmt);
+        const grabElbowY = lerp(shoulderY + 5, -24, japanAmt);
+
+        const leadHandX = lerp(neutralHandX, 21, japanAmt);
+        const leadHandY = lerp(neutralHandY, shoulderY - 10, japanAmt);
+        const leadElbowX = lerp(neutralElbowX, 14, japanAmt);
+        const leadElbowY = lerp(neutralElbowY, shoulderY - 3, japanAmt);
+
+        // Reaching back arm (elbow -> glove on ski!)
+        targetCtx.beginPath();
+        targetCtx.moveTo(shoulderX, shoulderY);
+        targetCtx.lineTo(grabElbowX, grabElbowY);
+        targetCtx.lineTo(grabHandX, grabHandY);
+        targetCtx.stroke();
+
+        // Lead balance arm + pole
+        targetCtx.beginPath();
+        targetCtx.moveTo(shoulderX, shoulderY);
+        targetCtx.lineTo(leadElbowX, leadElbowY);
+        targetCtx.lineTo(leadHandX, leadHandY);
+        targetCtx.stroke();
+        drawPoleSegment(
+          targetCtx,
+          pole,
+          leadHandX,
+          leadHandY,
+          leadHandX + lerp(-24, 15, japanAmt),
+          leadHandY + lerp(15, -10, japanAmt)
+        );
+
+        drawGloveAndLock(targetCtx, grabHandX, grabHandY, outfit, isGrabLocked, trickColor);
+        drawGloveAndLock(targetCtx, leadHandX, leadHandY, outfit, false, trickColor);
+      } else {
+        // Mute Grab: lead arm swings DOWN with bent elbow to clamp the crossed skis; free arm + pole flares back!
+        const grabHandX = lerp(neutralHandX, 8, grabAmt);
+        const grabHandY = lerp(neutralHandY, skiY - 1, grabAmt);
+        const grabElbowX = lerp(neutralElbowX, 15, grabAmt);
+        const grabElbowY = lerp(neutralElbowY, -21, grabAmt);
+
+        const freeHandX = lerp(shoulderX - 6, -16, grabAmt);
+        const freeHandY = lerp(shoulderY + 9, shoulderY - 6, grabAmt);
+        const freeElbowX = lerp(shoulderX - 4, -8, grabAmt);
+        const freeElbowY = lerp(shoulderY + 5, shoulderY - 1, grabAmt);
+
+        // Balance arm + trailing ski pole
+        targetCtx.beginPath();
+        targetCtx.moveTo(shoulderX, shoulderY);
+        targetCtx.lineTo(freeElbowX, freeElbowY);
+        targetCtx.lineTo(freeHandX, freeHandY);
+        targetCtx.stroke();
+        drawPoleSegment(targetCtx, pole, freeHandX, freeHandY, freeHandX - 15, freeHandY + 11);
+
+        // Reaching grab arm (shoulder -> elbow -> glove clamping crossed skis!)
+        targetCtx.beginPath();
+        targetCtx.moveTo(shoulderX, shoulderY);
+        targetCtx.lineTo(grabElbowX, grabElbowY);
+        targetCtx.lineTo(grabHandX, grabHandY);
+        targetCtx.stroke();
+
+        drawGloveAndLock(targetCtx, freeHandX, freeHandY, outfit, false, trickColor);
+        drawGloveAndLock(targetCtx, grabHandX, grabHandY, outfit, isGrabLocked, trickColor);
+      }
     } else {
       const handX = isTuck ? 14 : 11;
       const handY = isTuck ? -20 : -26;
+      const elbowX = lerp(shoulderX, handX, 0.5) + 1.5;
+      const elbowY = lerp(shoulderY, handY, 0.5) + 3;
       targetCtx.beginPath();
       targetCtx.moveTo(shoulderX, shoulderY);
+      targetCtx.lineTo(elbowX, elbowY);
       targetCtx.lineTo(handX, handY);
       targetCtx.stroke();
 
       drawPoleSegment(targetCtx, pole, handX, handY, handX - 25, handY + (isTuck ? 5 : 15));
+      drawGloveAndLock(targetCtx, handX, handY, outfit, false, trickColor);
     }
 
-    // Head + Helmet + Reflective Goggles
+    // 5. Head + Helmet + Reflective Goggles
     const headX = shoulderX + (isTuck ? 4 : 2);
     const headY = shoulderY - 8;
 
@@ -3167,18 +3382,266 @@
     targetCtx.arc(headX, headY, 6.8, 0, Math.PI * 2);
     targetCtx.fill();
 
-    // Helmet
     targetCtx.fillStyle = outfit.helmet;
     targetCtx.beginPath();
     targetCtx.arc(headX - 0.5, headY - 1.2, 7.2, Math.PI * 0.92, Math.PI * 2.08);
     targetCtx.fill();
 
-    // Reflective goggles
     targetCtx.fillStyle = outfit.aurora
       ? `hsl(${155 + Math.sin(elapsedTime * 2.8) * 65}, 92%, 62%)`
       : outfit.goggles;
     drawRoundedRectOn(targetCtx, headX + 1.5, headY - 3, 6.2, 4.2, 2);
     targetCtx.fill();
+  }
+
+  // Full Snowboarder Character Rig (sideways stance, twin-tip freestyle board, no poles, smooth grab/release!)
+  function drawSnowboarderRig(targetCtx, gear, pose) {
+    const { ski: board, outfit } = gear;
+    const {
+      isTuck,
+      grabAmt = 0,
+      japanAmt = 0,
+      eagleAmt = 0,
+      grabTweak = 0,
+      isGrabLocked = false,
+      isCork = false,
+      trickColor = null,
+    } = pose;
+
+    const auroraHue = 155 + Math.sin(elapsedTime * 2.4) * 65;
+    const boardPrimary = board.rainbow
+      ? `hsl(${(elapsedTime * 190) % 360}, 92%, 56%)`
+      : board.aurora
+        ? `hsl(${auroraHue}, 88%, 58%)`
+        : board.primary;
+    const boardSecondary = board.rainbow
+      ? `hsl(${(elapsedTime * 190 + 75) % 360}, 96%, 68%)`
+      : board.aurora
+        ? `hsl(${auroraHue + 55}, 92%, 68%)`
+        : board.secondary;
+
+    // Trick aura ring
+    if (trickColor) {
+      targetCtx.save();
+      targetCtx.strokeStyle = trickColor;
+      targetCtx.globalAlpha = 0.52;
+      targetCtx.lineWidth = 2.8;
+      targetCtx.beginPath();
+      targetCtx.arc(0, -22, 33, 0, Math.PI * 2);
+      targetCtx.stroke();
+      if (isCork) {
+        targetCtx.globalAlpha = 0.42;
+        targetCtx.lineWidth = 2.2;
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, -22, 40, 17, elapsedTime * 8, 0, Math.PI * 2);
+        targetCtx.stroke();
+      }
+      targetCtx.restore();
+    }
+
+    // 1. Twin-Tip Freestyle Snowboard (tweaks cleanly for Mute/Indy, Japan Air, & Method/Spread!)
+    const boardY =
+      -2 +
+      lerp(0, -10.5 - grabTweak * 2.2, grabAmt) +
+      lerp(0, -12.5 - grabTweak * 2.2, japanAmt) +
+      lerp(0, -8.5, eagleAmt);
+    const boardX = lerp(0, -5, japanAmt) + lerp(0, -4, eagleAmt);
+    const boardAngle =
+      (-0.34 - grabTweak * 0.09) * grabAmt +
+      (0.56 + grabTweak * 0.1) * japanAmt +
+      (-0.48) * eagleAmt;
+
+    // Compute world-in-rig binding positions so boots stay locked to the board during grabs & tweaks!
+    const cosB = Math.cos(boardAngle);
+    const sinB = Math.sin(boardAngle);
+    const backFootX = boardX - 9.5 * cosB;
+    const backFootY = boardY - 9.5 * sinB - 2;
+    const frontFootX = boardX + 9.5 * cosB;
+    const frontFootY = boardY + 9.5 * sinB - 2;
+
+    // Draw the wide twin-tip snowboard deck
+    targetCtx.save();
+    targetCtx.translate(boardX, boardY);
+    targetCtx.rotate(boardAngle);
+    if (board.rainbow || board.aurora) {
+      targetCtx.shadowColor = boardPrimary;
+      targetCtx.shadowBlur = 11;
+    }
+    targetCtx.lineCap = "round";
+    // Outer board deck with upturned twin nose & tail
+    targetCtx.strokeStyle = boardPrimary;
+    targetCtx.lineWidth = 7.0;
+    targetCtx.beginPath();
+    targetCtx.moveTo(-28, -4.5);
+    targetCtx.quadraticCurveTo(-24, 0, -19, 0);
+    targetCtx.lineTo(19, 0);
+    targetCtx.quadraticCurveTo(24, 0, 28, -4.5);
+    targetCtx.stroke();
+
+    // Center graphic stripe
+    targetCtx.strokeStyle = boardSecondary;
+    targetCtx.lineWidth = 3.0;
+    targetCtx.beginPath();
+    targetCtx.moveTo(-21, -0.8);
+    targetCtx.lineTo(21, -0.8);
+    targetCtx.stroke();
+
+    // Two snowboard bindings mounted on the deck
+    targetCtx.fillStyle = "#0f172a";
+    targetCtx.fillRect(-12, -5.5, 5.5, 4.5);
+    targetCtx.fillRect(6.5, -5.5, 5.5, 4.5);
+    targetCtx.restore();
+
+    // 2. Sideways Snowboarder Stance (two distinct bent knees locked into the bindings!)
+    const hipX = lerp(0, 1.5, grabAmt) + lerp(0, 3, japanAmt);
+    const hipY = isTuck ? -16 : lerp(-20.5, -22, Math.max(grabAmt, japanAmt));
+    const shoulderX = isTuck ? 5 : lerp(1.5, 4, grabAmt) + lerp(0, 5, japanAmt);
+    const shoulderY = isTuck ? -27.5 : lerp(-36, -33.5, Math.max(grabAmt, japanAmt));
+
+    const backKneeX = lerp(backFootX, hipX, 0.5) - (isTuck ? 3 : 2) - japanAmt * 3;
+    const backKneeY = lerp(backFootY, hipY, 0.52) - (grabAmt * 3 + japanAmt * 4);
+    const frontKneeX = lerp(frontFootX, hipX, 0.5) + (isTuck ? 4 : 3) + grabAmt * 2;
+    const frontKneeY = lerp(frontFootY, hipY, 0.52) - (grabAmt * 3.5 + japanAmt * 3);
+
+    targetCtx.strokeStyle = outfit.pants;
+    targetCtx.lineWidth = 5.4;
+    targetCtx.lineJoin = "round";
+    targetCtx.lineCap = "round";
+    // Back leg
+    targetCtx.beginPath();
+    targetCtx.moveTo(backFootX, backFootY);
+    targetCtx.lineTo(backKneeX, backKneeY);
+    targetCtx.lineTo(hipX - 2, hipY);
+    targetCtx.stroke();
+    // Front leg
+    targetCtx.beginPath();
+    targetCtx.moveTo(frontFootX, frontFootY);
+    targetCtx.lineTo(frontKneeX, frontKneeY);
+    targetCtx.lineTo(hipX + 2, hipY);
+    targetCtx.stroke();
+
+    // 3. Snowboard Jacket Torso (slightly broader sideways stance)
+    targetCtx.strokeStyle = outfit.jacket;
+    targetCtx.lineWidth = 10.2;
+    targetCtx.beginPath();
+    targetCtx.moveTo(hipX, hipY);
+    targetCtx.lineTo(shoulderX, shoulderY);
+    targetCtx.stroke();
+
+    targetCtx.strokeStyle = outfit.stripe;
+    targetCtx.lineWidth = 3.2;
+    targetCtx.beginPath();
+    targetCtx.moveTo(hipX - 2, (hipY + shoulderY) * 0.5);
+    targetCtx.lineTo(shoulderX + 3, (hipY + shoulderY) * 0.5 - 2);
+    targetCtx.stroke();
+
+    // 4. Dynamic Free Balance Arms (NO poles!) — smooth animated grab reach, edge clamp, & release!
+    const sway = Math.sin(elapsedTime * 5.2) * 1.4;
+    const baseBackHandX = isTuck ? -9 : -15;
+    const baseBackHandY = isTuck ? -22 : -29 + sway;
+    const baseFrontHandX = isTuck ? 14 : 16;
+    const baseFrontHandY = isTuck ? -21 : -28 - sway;
+
+    let backHandX = baseBackHandX;
+    let backHandY = baseBackHandY;
+    let backElbowX = lerp(shoulderX, backHandX, 0.5) - 2;
+    let backElbowY = lerp(shoulderY, backHandY, 0.5) + 2;
+
+    let frontHandX = baseFrontHandX;
+    let frontHandY = baseFrontHandY;
+    let frontElbowX = lerp(shoulderX, frontHandX, 0.5) + 2;
+    let frontElbowY = lerp(shoulderY, frontHandY, 0.5) + 2;
+
+    let lockBack = false;
+    let lockFront = false;
+
+    if (eagleAmt > 0.01) {
+      // Method / Spread Eagle: both arms flung wide open for huge hangtime!
+      backHandX = lerp(backHandX, -23, eagleAmt);
+      backHandY = lerp(backHandY, shoulderY - 12, eagleAmt);
+      backElbowX = lerp(backElbowX, -13, eagleAmt);
+      backElbowY = lerp(backElbowY, shoulderY - 5, eagleAmt);
+
+      frontHandX = lerp(frontHandX, 23, eagleAmt);
+      frontHandY = lerp(frontHandY, shoulderY - 12, eagleAmt);
+      frontElbowX = lerp(frontElbowX, 13, eagleAmt);
+      frontElbowY = lerp(frontElbowY, shoulderY - 5, eagleAmt);
+    } else if (japanAmt >= grabAmt && japanAmt > 0.01) {
+      // Snowboard Japan Air: front hand reaches down to clamp the tweaked toe edge; back arm flings skyward!
+      const targetX = boardX - 1 * cosB;
+      const targetY = boardY - 1 * sinB - 1;
+      frontHandX = lerp(frontHandX, targetX, japanAmt);
+      frontHandY = lerp(frontHandY, targetY, japanAmt);
+      frontElbowX = lerp(frontElbowX, 11, japanAmt);
+      frontElbowY = lerp(frontElbowY, -22, japanAmt);
+
+      backHandX = lerp(backHandX, -20, japanAmt);
+      backHandY = lerp(backHandY, shoulderY - 13, japanAmt);
+      backElbowX = lerp(backElbowX, -11, japanAmt);
+      backElbowY = lerp(backElbowY, shoulderY - 5, japanAmt);
+      lockFront = isGrabLocked;
+    } else if (grabAmt > 0.01) {
+      // Snowboard Mute / Indy Grab: back hand reaches cleanly DOWN onto the center board edge; lead arm throws up!
+      const targetX = boardX + 2 * cosB;
+      const targetY = boardY + 2 * sinB - 1;
+      backHandX = lerp(backHandX, targetX, grabAmt);
+      backHandY = lerp(backHandY, targetY, grabAmt);
+      backElbowX = lerp(backElbowX, -9, grabAmt);
+      backElbowY = lerp(backElbowY, -21, grabAmt);
+
+      frontHandX = lerp(frontHandX, 21, grabAmt);
+      frontHandY = lerp(frontHandY, shoulderY - 11, grabAmt);
+      frontElbowX = lerp(frontElbowX, 12, grabAmt);
+      frontElbowY = lerp(frontElbowY, shoulderY - 4, grabAmt);
+      lockBack = isGrabLocked;
+    }
+
+    targetCtx.strokeStyle = outfit.sleeve;
+    targetCtx.lineWidth = 4.2;
+    targetCtx.lineJoin = "round";
+    // Back arm
+    targetCtx.beginPath();
+    targetCtx.moveTo(shoulderX - 2, shoulderY);
+    targetCtx.lineTo(backElbowX, backElbowY);
+    targetCtx.lineTo(backHandX, backHandY);
+    targetCtx.stroke();
+    // Front arm
+    targetCtx.beginPath();
+    targetCtx.moveTo(shoulderX + 2, shoulderY);
+    targetCtx.lineTo(frontElbowX, frontElbowY);
+    targetCtx.lineTo(frontHandX, frontHandY);
+    targetCtx.stroke();
+
+    drawGloveAndLock(targetCtx, backHandX, backHandY, outfit, lockBack, trickColor);
+    drawGloveAndLock(targetCtx, frontHandX, frontHandY, outfit, lockFront, trickColor);
+
+    // 5. Head + Helmet + Goggles looking downhill
+    const headX = shoulderX + (isTuck ? 3 : 1.5);
+    const headY = shoulderY - 8;
+
+    targetCtx.fillStyle = "#fde68a";
+    targetCtx.beginPath();
+    targetCtx.arc(headX, headY, 6.8, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    targetCtx.fillStyle = outfit.helmet;
+    targetCtx.beginPath();
+    targetCtx.arc(headX - 0.5, headY - 1.2, 7.2, Math.PI * 0.92, Math.PI * 2.08);
+    targetCtx.fill();
+
+    targetCtx.fillStyle = outfit.aurora
+      ? `hsl(${155 + Math.sin(elapsedTime * 2.8) * 65}, 92%, 62%)`
+      : outfit.goggles;
+    drawRoundedRectOn(targetCtx, headX + 1.5, headY - 3, 6.2, 4.2, 2);
+    targetCtx.fill();
+  }
+
+  function drawRiderRig(targetCtx, gear, pose) {
+    if (isSnowboardMode()) {
+      drawSnowboarderRig(targetCtx, gear, pose);
+    } else {
+      drawSkierRig(targetCtx, gear, pose);
+    }
   }
 
   function drawSkier() {
@@ -3220,24 +3683,36 @@
     ctx.fill();
     ctx.restore();
 
-    // Active trick pose info (Japan Grab, Mute Grab, and Spread Eagle all fuse freely with any Spin/Flip/Cork!)
-    const isJapan = Boolean(skier.activePose && skier.activePose.id === "japan");
-    const isGrab = Boolean(skier.activePose && skier.activePose.id === "grab");
-    const isEagle = Boolean(skier.activePose && skier.activePose.id === "eagle");
-    const isCork = Boolean(skier.activeFlip && skier.activeFlip.isCork);
-    const isFusion = Boolean(skier.activeFlip && skier.activePose);
+    // Active trick pose info with smooth Reach -> Lock/Tweak -> Release envelope!
+    const ps = skier.activePose;
+    const fl = skier.activeFlip;
+    let env = { amount: 0, tweak: 0, isLocked: false };
+    if (ps) {
+      const p = ps.fusedWithFlip && fl
+        ? clamp(fl.elapsed / fl.duration, 0, 1)
+        : clamp(ps.elapsed / ps.duration, 0, 1);
+      env = computePoseEnvelope(p);
+    }
+
+    const grabAmt = ps && ps.id === "grab" ? env.amount : 0;
+    const japanAmt = ps && ps.id === "japan" ? env.amount : 0;
+    const eagleAmt = ps && ps.id === "eagle" ? env.amount : 0;
+    const isCork = Boolean(fl && fl.isCork);
+    const isFusion = Boolean(fl && ps);
     const pose = {
-      isTuck: !isJapan && !isGrab && !isEagle && (skier.tucking || Boolean(skier.activeFlip)),
-      isGrab,
-      isEagle,
-      isJapan,
+      isTuck: !ps && (skier.tucking || Boolean(fl)),
+      grabAmt,
+      japanAmt,
+      eagleAmt,
+      grabTweak: env.tweak,
+      isGrabLocked: env.isLocked && (grabAmt > 0 || japanAmt > 0),
       isCork,
       trickColor: isFusion
         ? "#fde047"
-        : skier.activeFlip
-          ? skier.activeFlip.color
-          : skier.activePose
-            ? skier.activePose.color
+        : fl
+          ? fl.color
+          : ps
+            ? ps.color
             : null,
     };
 
@@ -3245,7 +3720,7 @@
     ctx.translate(skier.x, skier.y);
     ctx.rotate(skier.angle);
     ctx.scale(skier.spinScaleX, 1);
-    drawSkierRig(ctx, gear, pose);
+    drawRiderRig(ctx, gear, pose);
     ctx.restore();
   }
 
@@ -3289,10 +3764,10 @@
     pCtx.closePath();
     pCtx.fill();
 
-    // Preview carved ski trail on the showcase slope
+    // Preview carved ski/board trail on the showcase slope
     pCtx.save();
     pCtx.lineCap = "round";
-    pCtx.lineWidth = 4.5;
+    pCtx.lineWidth = isSnowboardMode() ? 6.8 : 4.5;
     if (gear.ski.trail === "rainbow") {
       const grad = pCtx.createLinearGradient(0, h * 0.72, w * 0.5, h * 0.78);
       grad.addColorStop(0, "rgba(244, 63, 94, 0.05)");
@@ -3336,10 +3811,13 @@
     }
     pCtx.stroke();
 
-    drawSkierRig(pCtx, gear, {
+    drawRiderRig(pCtx, gear, {
       isTuck: false,
-      isGrab: false,
-      isEagle: false,
+      grabAmt: 0,
+      japanAmt: 0,
+      eagleAmt: 0,
+      grabTweak: 0,
+      isGrabLocked: false,
       trickColor: null,
     });
     pCtx.restore();
@@ -3582,6 +4060,12 @@
     });
   });
 
+  rideStyleButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setRideStyle(btn.dataset.rideStyle, true);
+    });
+  });
+
   shopTabButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       activeShopTab = btn.dataset.tab;
@@ -3659,6 +4143,7 @@
   // Boot up!
   resizeCanvas();
   updateTrailUI();
+  updateRideStyleUI();
   resetWorld();
   updateCoinBankDisplays();
   syncAudioButtons();

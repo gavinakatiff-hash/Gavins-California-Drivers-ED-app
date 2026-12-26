@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Pow Day — Side-Scroller Ski Tricks</title>
-  <link rel="stylesheet" href="/pow-day/styles.css" />
+  <link rel="stylesheet" href="/pow-day/styles.css?v=rave27" />
 </head>
 <body>
   <div id="game-shell">
@@ -135,11 +135,23 @@
     <!-- Start Overlay -->
     <section id="screen-start" class="overlay-screen">
       <div class="modal-card start-card">
-        <div class="badge">SIDE-SCROLLER SKI ARCADE</div>
+        <div class="badge">SIDE-SCROLLER SKI &amp; SNOWBOARD ARCADE</div>
         <h1 class="game-title">POW DAY</h1>
         <p class="subtitle">
           Carve down endless mountain slopes, launch off kickers, chain mid-air tricks, and scoop up golden coin arcs.
         </p>
+
+        <!-- Rider Style Selector: Ski vs Snowboard -->
+        <div class="ride-style-bar" role="radiogroup" aria-label="Choose Ski or Snowboard">
+          <button class="ride-style-btn active" data-ride-style="ski" type="button" role="radio" aria-checked="true">
+            <span class="ride-icon">⛷️</span>
+            <span>Skis</span>
+          </button>
+          <button class="ride-style-btn" data-ride-style="snowboard" type="button" role="radio" aria-checked="false">
+            <span class="ride-icon">🏂</span>
+            <span>Snowboard</span>
+          </button>
+        </div>
 
         <!-- Trail / Run Difficulty Selector -->
         <div class="trail-selector-section" aria-label="Select Ski Run">
@@ -321,7 +333,7 @@
 
         <div class="start-actions">
           <button id="btn-play-again" class="primary-btn" type="button">
-            SKI AGAIN <span class="btn-hint">(SPACE)</span>
+            <span id="play-again-label">SKI AGAIN</span> <span class="btn-hint">(SPACE)</span>
           </button>
           <button id="btn-change-run" class="secondary-btn" type="button">
             CHANGE RUN
@@ -360,17 +372,27 @@
               <canvas id="shop-preview-canvas" width="240" height="240" aria-label="Equipped gear preview"></canvas>
               <div id="shop-preview-badge" class="shop-preview-badge hidden">PREVIEWING</div>
             </div>
+            <div class="ride-style-bar shop-ride-toggle" role="radiogroup" aria-label="Switch Ski or Snowboard preview">
+              <button class="ride-style-btn active" data-ride-style="ski" type="button" role="radio" aria-checked="true">
+                <span class="ride-icon">⛷️</span>
+                <span>Skis</span>
+              </button>
+              <button class="ride-style-btn" data-ride-style="snowboard" type="button" role="radio" aria-checked="false">
+                <span class="ride-icon">🏂</span>
+                <span>Board</span>
+              </button>
+            </div>
             <div class="equipped-summary" id="shop-equipped-summary">
-              <div><span>Skis:</span> <strong id="eq-ski-name">Alpine Blue</strong></div>
-              <div><span>Poles:</span> <strong id="eq-pole-name">Classic Alloy</strong></div>
+              <div><span id="eq-ski-label">Skis:</span> <strong id="eq-ski-name">Alpine Blue</strong></div>
+              <div id="eq-pole-row"><span>Poles:</span> <strong id="eq-pole-name">Classic Alloy</strong></div>
               <div><span>Outfit:</span> <strong id="eq-outfit-name">Resort Red</strong></div>
             </div>
           </div>
 
           <div class="shop-catalog-panel">
             <div class="shop-tabs" role="tablist">
-              <button class="shop-tab active" data-tab="skis" type="button" role="tab" aria-selected="true">⛷️ Skis (10)</button>
-              <button class="shop-tab" data-tab="poles" type="button" role="tab" aria-selected="false">🥢 Poles (10)</button>
+              <button id="shop-tab-skis" class="shop-tab active" data-tab="skis" type="button" role="tab" aria-selected="true">⛷️ Skis (10)</button>
+              <button id="shop-tab-poles" class="shop-tab" data-tab="poles" type="button" role="tab" aria-selected="false">🥢 Poles (10)</button>
               <button class="shop-tab" data-tab="outfits" type="button" role="tab" aria-selected="false">🧥 Outfits (10)</button>
             </div>
             <div id="shop-items-grid" class="shop-items-grid"></div>
@@ -386,6 +408,6 @@
   </div>
 
   <script src="/pow-day/audio.js?v=rave26"></script>
-  <script src="/pow-day/game.js"></script>
+  <script src="/pow-day/game.js?v=rave27"></script>
 </body>
 </html>

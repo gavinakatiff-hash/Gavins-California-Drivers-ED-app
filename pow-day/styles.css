@@ -478,7 +478,69 @@ kbd {
   line-height: 1.45;
   color: var(--text-muted);
   max-width: 520px;
-  margin: 0 auto 14px;
+  margin: 0 auto 12px;
+}
+
+/* Rider Style Toggle (Ski vs Snowboard) */
+.ride-style-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.ride-style-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ride-style-btn:hover {
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ride-style-btn.active {
+  color: #ffffff;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.34), rgba(37, 99, 235, 0.45));
+  border-color: rgba(56, 189, 248, 0.78);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.3);
+}
+
+.ride-icon {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.shop-ride-toggle {
+  margin-bottom: 0;
+  width: 100%;
+  justify-content: center;
+}
+
+.shop-ride-toggle .ride-style-btn {
+  flex: 1;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.shop-tab.tab-dimmed {
+  opacity: 0.55;
 }
 
 /* Trail / Run Selector */
