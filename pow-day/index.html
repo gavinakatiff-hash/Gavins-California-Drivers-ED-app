@@ -97,18 +97,23 @@
           <span class="btn-name">Frontflip</span>
           <span class="btn-pts">+300</span>
         </button>
-        <button class="control-btn trick-btn" data-trick="japan360" type="button">
+        <button class="control-btn trick-btn" data-trick="spin360" type="button">
           <div class="key-row"><kbd>B</kbd><span class="alt-key">5</span></div>
-          <span class="btn-name">360 Japan</span>
-          <span class="btn-pts">+380</span>
+          <span class="btn-name">360</span>
+          <span class="btn-pts">+240</span>
+        </button>
+        <button class="control-btn trick-btn" data-trick="japan" type="button">
+          <div class="key-row"><kbd>D</kbd><span class="alt-key">6</span></div>
+          <span class="btn-name">Japan Grab</span>
+          <span class="btn-pts">+190</span>
         </button>
         <button class="control-btn trick-btn" data-trick="cork7" type="button">
-          <div class="key-row"><kbd>F</kbd><span class="alt-key">6</span></div>
+          <div class="key-row"><kbd>F</kbd><span class="alt-key">7</span></div>
           <span class="btn-name">Cork 7</span>
           <span class="btn-pts">+520</span>
         </button>
         <button class="control-btn trick-btn" data-trick="cork9" type="button">
-          <div class="key-row"><kbd>G</kbd><span class="alt-key">7</span></div>
+          <div class="key-row"><kbd>G</kbd><span class="alt-key">8</span></div>
           <span class="btn-name">Cork 9</span>
           <span class="btn-pts">+720</span>
         </button>
@@ -183,20 +188,24 @@
           </div>
           <div class="control-item trick-accent">
             <kbd>B</kbd> / <kbd>5</kbd>
-            <span><strong>360 Japan</strong> (+380) — 360° spin + Japan grab</span>
+            <span><strong>360</strong> (+240) — full 360° spin</span>
           </div>
           <div class="control-item trick-accent">
-            <kbd>F</kbd> / <kbd>6</kbd>
-            <span><strong>Cork 7</strong> (+520) — off-axis 720° corkscrew</span>
+            <kbd>D</kbd> / <kbd>6</kbd>
+            <span><strong>Japan Grab</strong> (+190) — ski grab behind knees</span>
           </div>
           <div class="control-item trick-accent">
-            <kbd>G</kbd> / <kbd>7</kbd>
-            <span><strong>Cork 9</strong> (+720) — huge 900° off-axis cork!</span>
+            <kbd>F</kbd> / <kbd>7</kbd>
+            <span><strong>Cork 7</strong> (+520) — off-axis 720° cork</span>
+          </div>
+          <div class="control-item trick-accent">
+            <kbd>G</kbd> / <kbd>8</kbd>
+            <span><strong>Cork 9</strong> (+720) — huge 900° cork!</span>
           </div>
         </div>
 
         <p class="pro-tip">
-          Tip: Combine a <strong>Flip + Grab/Eagle</strong> at the same time mid-air for huge <strong>Fusion Combos</strong> (like Mute Backflip or Eagle Frontflip)! Finish flips before touching down. (Right-hand keys <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> <kbd>I</kbd> also work.)
+          Tip: Combine any <strong>Spin/Flip/Cork + Grab/Eagle</strong> at the same time mid-air for huge <strong>Fusion Combos</strong> (like 360 Japan Grab, Japan Backflip, or Japan Cork 9)!
         </p>
 
         <div class="start-actions">
@@ -303,7 +312,7 @@
         <div class="shop-body">
           <div class="shop-preview-panel">
             <div class="shop-preview-frame">
-              <canvas id="shop-preview-canvas" width="210" height="210" aria-label="Equipped gear preview"></canvas>
+              <canvas id="shop-preview-canvas" width="240" height="240" aria-label="Equipped gear preview"></canvas>
               <div id="shop-preview-badge" class="shop-preview-badge hidden">PREVIEWING</div>
             </div>
             <div class="equipped-summary" id="shop-equipped-summary">
@@ -315,9 +324,9 @@
 
           <div class="shop-catalog-panel">
             <div class="shop-tabs" role="tablist">
-              <button class="shop-tab active" data-tab="skis" type="button" role="tab" aria-selected="true">⛷️ Skis</button>
-              <button class="shop-tab" data-tab="poles" type="button" role="tab" aria-selected="false">🥢 Poles</button>
-              <button class="shop-tab" data-tab="outfits" type="button" role="tab" aria-selected="false">🧥 Outfits</button>
+              <button class="shop-tab active" data-tab="skis" type="button" role="tab" aria-selected="true">⛷️ Skis (10)</button>
+              <button class="shop-tab" data-tab="poles" type="button" role="tab" aria-selected="false">🥢 Poles (10)</button>
+              <button class="shop-tab" data-tab="outfits" type="button" role="tab" aria-selected="false">🧥 Outfits (10)</button>
             </div>
             <div id="shop-items-grid" class="shop-items-grid"></div>
           </div>

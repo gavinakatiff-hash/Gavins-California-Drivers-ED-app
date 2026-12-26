@@ -508,7 +508,8 @@ class SkiAudio {
       grab: [440, 580, "sine"],
       eagle: [360, 520, "sine"],
       frontflip: [380, 740, "triangle"],
-      japan360: [420, 790, "triangle"],
+      spin360: [400, 720, "triangle"],
+      japan: [480, 680, "sine"],
       cork7: [340, 880, "sawtooth"],
       cork9: [380, 1080, "sawtooth"],
     };

@@ -267,7 +267,7 @@
     }
   }
 
-  // Pro Shop Catalog: Skis, Poles, and Outfits
+  // Expanded Flagship Pro Shop Catalog: 10 Skis, 10 Poles, 10 Outfits (30 total!)
   const SHOP_CATALOG = {
     skis: [
       {
@@ -291,6 +291,16 @@
         swatch: "linear-gradient(135deg, #ea580c, #fbbf24)",
       },
       {
+        id: "cherry-blossom",
+        name: "Sakura Pow",
+        desc: "Soft cherry-blossom pink powder boards.",
+        price: 50,
+        primary: "#ec4899",
+        secondary: "#fbcfe8",
+        trail: "rgba(244, 114, 182, 0.48)",
+        swatch: "linear-gradient(135deg, #ec4899, #fbcfe8)",
+      },
+      {
         id: "mint-freestyle",
         name: "Mint Freestyle",
         desc: "Crisp teal park skis built for rails & kickers.",
@@ -299,6 +309,16 @@
         secondary: "#5eead4",
         trail: "rgba(45, 212, 191, 0.48)",
         swatch: "linear-gradient(135deg, #0d9488, #5eead4)",
+      },
+      {
+        id: "glacier-crystal",
+        name: "Glacier Crystal",
+        desc: "Frosted arctic crystal skis with icy shimmer.",
+        price: 95,
+        primary: "#67e8f9",
+        secondary: "#ffffff",
+        trail: "rgba(165, 243, 252, 0.62)",
+        swatch: "linear-gradient(135deg, #cffafe, #06b6d4)",
       },
       {
         id: "stealth-carbon",
@@ -311,15 +331,46 @@
         swatch: "linear-gradient(135deg, #0f172a 45%, #f43f5e)",
       },
       {
+        id: "electric-volt",
+        name: "Electric Volt",
+        desc: "High-voltage neon lime & obsidian park skis.",
+        price: 175,
+        primary: "#84cc16",
+        secondary: "#ecfccb",
+        trail: "rgba(163, 230, 53, 0.56)",
+        swatch: "linear-gradient(135deg, #1a2e05, #a3e635)",
+      },
+      {
+        id: "magma-core",
+        name: "Magma Core",
+        desc: "Molten volcano red skis with glowing ember edge.",
+        price: 210,
+        primary: "#b91c1c",
+        secondary: "#fb923c",
+        trail: "rgba(239, 68, 68, 0.56)",
+        swatch: "linear-gradient(135deg, #7f1d1d, #f97316, #fde047)",
+      },
+      {
         id: "rainbow-pow",
         name: "Rainbow Pow",
         desc: "Prismatic legend skis with shifting spectrum glow.",
-        price: 240,
+        price: 260,
         primary: "#ec4899",
         secondary: "#38bdf8",
         rainbow: true,
         trail: "rainbow",
         swatch: "linear-gradient(135deg, #f43f5e, #fbbf24, #34d399, #38bdf8, #a855f7)",
+      },
+      {
+        id: "aurora-borealis",
+        name: "Aurora Borealis",
+        desc: "Northern-lights emerald & violet cosmic skis.",
+        price: 380,
+        primary: "#34d399",
+        secondary: "#a855f7",
+        aurora: true,
+        trail: "aurora",
+        swatch: "linear-gradient(135deg, #059669, #22d3ee, #8b5cf6)",
       },
     ],
     poles: [
@@ -342,6 +393,15 @@
         swatch: "linear-gradient(135deg, #bef264, #4d7c0f)",
       },
       {
+        id: "bamboo-freeride",
+        name: "Bamboo Freeride",
+        desc: "Handcrafted backcountry bamboo & leather baskets.",
+        price: 45,
+        shaft: "#d97706",
+        basket: "#78350f",
+        swatch: "linear-gradient(135deg, #fcd34d, #92400e)",
+      },
+      {
         id: "glacier-ice",
         name: "Glacier Ice",
         desc: "Frosty cyan poles with snow-crystal baskets.",
@@ -351,23 +411,62 @@
         swatch: "linear-gradient(135deg, #cffafe, #06b6d4)",
       },
       {
+        id: "crimson-carbon",
+        name: "Crimson Carbon",
+        desc: "Stealth carbon shafts with racing red baskets.",
+        price: 85,
+        shaft: "#334155",
+        basket: "#ef4444",
+        swatch: "linear-gradient(135deg, #1e293b 50%, #ef4444)",
+      },
+      {
+        id: "sunset-fade",
+        name: "Sunset Fade",
+        desc: "Warm coral-orange freestyle poles.",
+        price: 110,
+        shaft: "#fb923c",
+        basket: "#f43f5e",
+        swatch: "linear-gradient(135deg, #fdba74, #e11d48)",
+      },
+      {
         id: "gold-24k",
         name: "24K Gold",
         desc: "Gleaming championship gold alloy poles.",
-        price: 120,
+        price: 140,
         shaft: "#facc15",
         basket: "#b91c1c",
         swatch: "linear-gradient(135deg, #fef08a, #ca8a04)",
       },
       {
+        id: "emerald-laser",
+        name: "Emerald Laser",
+        desc: "Glowing neon-emerald beam poles.",
+        price: 185,
+        shaft: "#6ee7b7",
+        basket: "#10b981",
+        glow: "#34d399",
+        swatch: "linear-gradient(135deg, #a7f3d0, #059669)",
+      },
+      {
         id: "plasma-saber",
         name: "Plasma Saber",
         desc: "Glowing neon-magenta energy poles.",
-        price: 220,
+        price: 230,
         shaft: "#f0abfc",
         basket: "#d946ef",
         glow: "#e879f9",
         swatch: "linear-gradient(135deg, #f0abfc, #a21caf)",
+      },
+      {
+        id: "prism-starlight",
+        name: "Prism Starlight",
+        desc: "Legendary rainbow-shifting luminous poles.",
+        price: 340,
+        shaft: "#38bdf8",
+        basket: "#fde047",
+        prism: true,
+        glow: "#38bdf8",
+        swatch: "linear-gradient(135deg, #f43f5e, #fbbf24, #34d399, #38bdf8, #a855f7)",
       },
     ],
     outfits: [
@@ -386,10 +485,24 @@
         swatch: "linear-gradient(135deg, #ef4444 55%, #38bdf8)",
       },
       {
+        id: "forest-ranger",
+        name: "Alpine Pine",
+        desc: "Deep evergreen backcountry shell & amber visor.",
+        price: 30,
+        jacket: "#15803d",
+        stripe: "#fde68a",
+        sleeve: "#bbf7d0",
+        pants: "#365314",
+        helmet: "#14532d",
+        goggles: "#f59e0b",
+        scarf: "#fbbf24",
+        swatch: "linear-gradient(135deg, #15803d 55%, #fbbf24)",
+      },
+      {
         id: "glacier-pro",
         name: "Glacier Pro",
         desc: "Crisp arctic white shell & gold mirror visor.",
-        price: 40,
+        price: 45,
         jacket: "#f1f5f9",
         stripe: "#38bdf8",
         sleeve: "#bae6fd",
@@ -400,10 +513,24 @@
         swatch: "linear-gradient(135deg, #f8fafc 50%, #0284c7)",
       },
       {
+        id: "sunset-patrol",
+        name: "Sunset Patrol",
+        desc: "Bright tangerine ski-patrol jacket & blue goggles.",
+        price: 65,
+        jacket: "#f97316",
+        stripe: "#ffffff",
+        sleeve: "#fed7aa",
+        pants: "#1e293b",
+        helmet: "#c2410c",
+        goggles: "#38bdf8",
+        scarf: "#f8fafc",
+        swatch: "linear-gradient(135deg, #f97316 55%, #ffffff)",
+      },
+      {
         id: "retro-80s",
         name: "Retro 80s",
         desc: "Neon purple & hot-pink throwback shred suit.",
-        price: 85,
+        price: 90,
         jacket: "#9333ea",
         stripe: "#22d3ee",
         sleeve: "#f472b6",
@@ -414,10 +541,24 @@
         swatch: "linear-gradient(135deg, #9333ea, #ec4899, #22d3ee)",
       },
       {
+        id: "yeti-whiteout",
+        name: "Yeti Whiteout",
+        desc: "Pure snow-camo white parka & frosty blue visor.",
+        price: 125,
+        jacket: "#ffffff",
+        stripe: "#a5f3fc",
+        sleeve: "#f1f5f9",
+        pants: "#cbd5e1",
+        helmet: "#f8fafc",
+        goggles: "#06b6d4",
+        scarf: "#e0f2fe",
+        swatch: "linear-gradient(135deg, #ffffff 55%, #67e8f9)",
+      },
+      {
         id: "midnight-ninja",
         name: "Midnight Stealth",
         desc: "All-black alpine parka with neon emerald trim.",
-        price: 150,
+        price: 160,
         jacket: "#111827",
         stripe: "#10b981",
         sleeve: "#1f2937",
@@ -428,10 +569,24 @@
         swatch: "linear-gradient(135deg, #111827 55%, #10b981)",
       },
       {
+        id: "cyberpunk-neon",
+        name: "Cyber Shred",
+        desc: "Dark violet tech-shell with hot-pink & cyan glow.",
+        price: 210,
+        jacket: "#3b0764",
+        stripe: "#f43f5e",
+        sleeve: "#6b21a8",
+        pants: "#1e1b4b",
+        helmet: "#0f172a",
+        goggles: "#22d3ee",
+        scarf: "#f43f5e",
+        swatch: "linear-gradient(135deg, #3b0764, #f43f5e, #22d3ee)",
+      },
+      {
         id: "golden-champ",
         name: "Golden Champion",
         desc: "Podium gold & royal blue legendary kit.",
-        price: 280,
+        price: 290,
         jacket: "#f59e0b",
         stripe: "#ffffff",
         sleeve: "#fde047",
@@ -441,10 +596,25 @@
         scarf: "#fde047",
         swatch: "linear-gradient(135deg, #fde047, #f59e0b 55%, #1d4ed8)",
       },
+      {
+        id: "aurora-legend",
+        name: "Aurora Legend",
+        desc: "Cosmic indigo suit with shifting northern-lights visor.",
+        price: 420,
+        jacket: "#1e1b4b",
+        stripe: "#34d399",
+        sleeve: "#312e81",
+        pants: "#0f172a",
+        helmet: "#1e1b4b",
+        goggles: "#34d399",
+        scarf: "#a855f7",
+        aurora: true,
+        swatch: "linear-gradient(135deg, #1e1b4b, #34d399, #a855f7)",
+      },
     ],
   };
 
-  // Trick catalog — each button performs a distinct animated trick
+  // Trick catalog — 5 Spin/Flip/Cork tricks + 3 independent Grab/Pose tricks!
   const TRICKS = {
     backflip: {
       id: "backflip",
@@ -487,17 +657,24 @@
       riskyLanding: true,
       color: "#f472b6",
     },
-    japan360: {
-      id: "japan360",
-      name: "360 JAPAN GRAB",
-      points: 380,
-      duration: 0.54,
+    spin360: {
+      id: "spin360",
+      name: "360",
+      points: 240,
+      duration: 0.5,
       type: "flip",
       dir: 1,
       flipTurns: 0,
       spinTurns: 1,
-      builtInPose: "japan",
       riskyLanding: false,
+      color: "#60a5fa",
+    },
+    japan: {
+      id: "japan",
+      name: "JAPAN GRAB",
+      points: 190,
+      duration: 0.4,
+      type: "pose",
       color: "#fb923c",
     },
     cork7: {
@@ -528,16 +705,23 @@
     },
   };
 
-  // Simultaneous Flip/Cork + Grab/Eagle Fusion Combos!
+  // All 15 Simultaneous Spin/Flip/Cork + Grab/Pose Fusion Combos!
   const FUSION_TRICKS = {
     "backflip+grab": { name: "MUTE BACKFLIP", points: 500, color: "#fde047" },
     "backflip+eagle": { name: "EAGLE BACKFLIP", points: 550, color: "#34d399" },
+    "backflip+japan": { name: "JAPAN BACKFLIP", points: 560, color: "#fb923c" },
     "frontflip+grab": { name: "MUTE FRONTFLIP", points: 550, color: "#f472b6" },
     "frontflip+eagle": { name: "EAGLE FRONTFLIP", points: 600, color: "#c084fc" },
+    "frontflip+japan": { name: "JAPAN FRONTFLIP", points: 610, color: "#fb923c" },
+    "spin360+grab": { name: "360 MUTE GRAB", points: 440, color: "#fde047" },
+    "spin360+eagle": { name: "360 SPREAD EAGLE", points: 460, color: "#34d399" },
+    "spin360+japan": { name: "360 JAPAN GRAB", points: 480, color: "#fb923c" },
     "cork7+grab": { name: "MUTE CORK 7", points: 750, color: "#fde047" },
     "cork7+eagle": { name: "EAGLE CORK 7", points: 800, color: "#34d399" },
+    "cork7+japan": { name: "JAPAN CORK 7", points: 820, color: "#fb923c" },
     "cork9+grab": { name: "MUTE CORK 9", points: 1000, color: "#fbbf24" },
     "cork9+eagle": { name: "EAGLE CORK 9", points: 1050, color: "#c084fc" },
+    "cork9+japan": { name: "JAPAN CORK 9", points: 1080, color: "#fb923c" },
   };
 
   // Sky palettes that smoothly cycle as you descend further down the mountain
@@ -2523,6 +2707,9 @@
         if (ski.trail === "rainbow") {
           const hue = (elapsedTime * 180 + i * 10) % 360;
           ctx.strokeStyle = `hsla(${hue}, 92%, 62%, ${(p2.life * 0.58).toFixed(2)})`;
+        } else if (ski.trail === "aurora") {
+          const hue = 150 + Math.sin(elapsedTime * 2.5 + i * 0.25) * 65;
+          ctx.strokeStyle = `hsla(${hue}, 88%, 62%, ${(p2.life * 0.62).toFixed(2)})`;
         } else {
           ctx.strokeStyle = ski.trail;
           ctx.globalAlpha = clamp(p2.life, 0, 1);
@@ -2681,11 +2868,17 @@
 
   function drawPoleSegment(targetCtx, pole, x1, y1, x2, y2) {
     targetCtx.save();
-    if (pole.glow) {
-      targetCtx.shadowColor = pole.glow;
-      targetCtx.shadowBlur = 10;
+    const shaftColor = pole.prism
+      ? `hsl(${(elapsedTime * 200) % 360}, 94%, 68%)`
+      : pole.shaft;
+    const basketColor = pole.prism
+      ? `hsl(${(elapsedTime * 200 + 90) % 360}, 96%, 64%)`
+      : pole.basket;
+    if (pole.glow || pole.prism) {
+      targetCtx.shadowColor = pole.prism ? shaftColor : pole.glow;
+      targetCtx.shadowBlur = 11;
     }
-    targetCtx.strokeStyle = pole.shaft;
+    targetCtx.strokeStyle = shaftColor;
     targetCtx.lineWidth = 2.4;
     targetCtx.lineCap = "round";
     targetCtx.beginPath();
@@ -2701,7 +2894,7 @@
     const len = Math.hypot(dx, dy) || 1;
     const nx = (-dy / len) * 3.4;
     const ny = (dx / len) * 3.4;
-    targetCtx.strokeStyle = pole.basket;
+    targetCtx.strokeStyle = basketColor;
     targetCtx.lineWidth = 2.4;
     targetCtx.beginPath();
     targetCtx.moveTo(bx - nx, by - ny);
@@ -2714,12 +2907,17 @@
     const { ski, pole, outfit } = gear;
     const { isTuck, isGrab, isEagle, isJapan, isCork, trickColor } = pose;
 
+    const auroraHue = 155 + Math.sin(elapsedTime * 2.4) * 65;
     const skiPrimary = ski.rainbow
       ? `hsl(${(elapsedTime * 190) % 360}, 92%, 56%)`
-      : ski.primary;
+      : ski.aurora
+        ? `hsl(${auroraHue}, 88%, 58%)`
+        : ski.primary;
     const skiSecondary = ski.rainbow
       ? `hsl(${(elapsedTime * 190 + 75) % 360}, 96%, 68%)`
-      : ski.secondary;
+      : ski.aurora
+        ? `hsl(${auroraHue + 55}, 92%, 68%)`
+        : ski.secondary;
 
     // Subtle trick aura ring while performing a trick (double orbital ring for Cork 7 / Cork 9!)
     if (trickColor) {
@@ -2918,7 +3116,9 @@
     targetCtx.fill();
 
     // Reflective goggles
-    targetCtx.fillStyle = outfit.goggles;
+    targetCtx.fillStyle = outfit.aurora
+      ? `hsl(${155 + Math.sin(elapsedTime * 2.8) * 65}, 92%, 62%)`
+      : outfit.goggles;
     drawRoundedRectOn(targetCtx, headX + 1.5, headY - 3, 6.2, 4.2, 2);
     targetCtx.fill();
   }
@@ -2929,7 +3129,9 @@
     // Draw flowing scarf in world coordinates first
     if (skier.scarf.length > 1) {
       ctx.save();
-      ctx.strokeStyle = gear.outfit.scarf;
+      ctx.strokeStyle = gear.outfit.aurora
+        ? `hsl(${175 + Math.sin(elapsedTime * 2.6) * 70}, 90%, 64%)`
+        : gear.outfit.scarf;
       ctx.lineWidth = 5;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
@@ -2960,10 +3162,10 @@
     ctx.fill();
     ctx.restore();
 
-    // Active trick pose info (supports 360 Japan Grab, Cork 7/9, and Flip/Cork + Grab/Eagle fusion!)
-    const isJapan = Boolean(skier.activeFlip && skier.activeFlip.builtInPose === "japan");
-    const isGrab = !isJapan && Boolean(skier.activePose && skier.activePose.id === "grab");
-    const isEagle = !isJapan && Boolean(skier.activePose && skier.activePose.id === "eagle");
+    // Active trick pose info (Japan Grab, Mute Grab, and Spread Eagle all fuse freely with any Spin/Flip/Cork!)
+    const isJapan = Boolean(skier.activePose && skier.activePose.id === "japan");
+    const isGrab = Boolean(skier.activePose && skier.activePose.id === "grab");
+    const isEagle = Boolean(skier.activePose && skier.activePose.id === "eagle");
     const isCork = Boolean(skier.activeFlip && skier.activeFlip.isCork);
     const isFusion = Boolean(skier.activeFlip && skier.activePose);
     const pose = {
@@ -3040,6 +3242,12 @@
       grad.addColorStop(0.7, `hsla(${(elapsedTime * 180 + 120) % 360}, 92%, 62%, 0.75)`);
       grad.addColorStop(1, `hsla(${(elapsedTime * 180 + 240) % 360}, 92%, 62%, 0.85)`);
       pCtx.strokeStyle = grad;
+    } else if (gear.ski.trail === "aurora") {
+      const grad = pCtx.createLinearGradient(0, h * 0.72, w * 0.5, h * 0.78);
+      grad.addColorStop(0, "rgba(52, 211, 153, 0.08)");
+      grad.addColorStop(0.5, "rgba(34, 211, 238, 0.72)");
+      grad.addColorStop(1, "rgba(168, 85, 247, 0.82)");
+      pCtx.strokeStyle = grad;
     } else {
       pCtx.strokeStyle = gear.ski.trail;
     }
@@ -3053,10 +3261,12 @@
     const bob = Math.sin(elapsedTime * 3.2) * 2.5;
     pCtx.save();
     pCtx.translate(w * 0.5, h * 0.77 + bob);
-    pCtx.scale(2.15, 2.15);
+    pCtx.scale(2.35, 2.35);
     pCtx.rotate(0.11);
 
-    pCtx.strokeStyle = gear.outfit.scarf;
+    pCtx.strokeStyle = gear.outfit.aurora
+      ? `hsl(${175 + Math.sin(elapsedTime * 2.6) * 70}, 90%, 64%)`
+      : gear.outfit.scarf;
     pCtx.lineWidth = 4.6;
     pCtx.lineCap = "round";
     pCtx.beginPath();
@@ -3254,7 +3464,7 @@
       return;
     }
 
-    // Distinct buttons for distinct tricks (Z/X/C/V/B/F/G, 1-7, or J/K/L/I/U/O/H)
+    // Distinct buttons for distinct tricks (Z/X/C/V/B/D/F/G, 1-8, or J/K/L/I/U/Y/O/H)
     if (code === "KeyZ" || code === "Digit1" || code === "KeyJ") {
       requestTrick("backflip");
     } else if (code === "KeyX" || code === "Digit2" || code === "KeyK") {
@@ -3264,10 +3474,12 @@
     } else if (code === "KeyV" || code === "Digit4" || code === "KeyI") {
       requestTrick("frontflip");
     } else if (code === "KeyB" || code === "Digit5" || code === "KeyU") {
-      requestTrick("japan360");
-    } else if (code === "KeyF" || code === "Digit6" || code === "KeyO") {
+      requestTrick("spin360");
+    } else if (code === "KeyD" || code === "Digit6" || code === "KeyY") {
+      requestTrick("japan");
+    } else if (code === "KeyF" || code === "Digit7" || code === "KeyO") {
       requestTrick("cork7");
-    } else if (code === "KeyG" || code === "Digit7" || code === "KeyH") {
+    } else if (code === "KeyG" || code === "Digit8" || code === "KeyH") {
       requestTrick("cork9");
     }
   });
