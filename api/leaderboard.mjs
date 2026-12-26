@@ -1,14 +1,17 @@
 /**
- * Vercel Serverless Function for Pow Day Per-Run Distance Leaderboard.
- * Supports persistent Upstash Redis (via UPSTASH_REDIS_REST_URL / KV_REST_API_URL)
- * with graceful Fluid Compute warm-memory fallback when no Redis store is linked yet.
+ * Vercel Serverless Function for Pow Day Dual Per-Run Leaderboards (Distance + Score).
+ * Tracks two independent Top-25 boards per run:
+ *   - "distance": ranked by furthest distance (meters), tie-broken by score
+ *   - "score":    ranked by highest score, tie-broken by distance
+ * Persists via Upstash Redis (UPSTASH_REDIS_REST_URL / KV_REST_API_URL) with
+ * graceful Fluid Compute warm-memory fallback when no Redis store is linked yet.
  */
 
 const VALID_TRAILS = new Set(["green", "blue", "black", "double-black", "triple-black"]);
 const MAX_ENTRIES_PER_TRAIL = 25;
-const REDIS_KEY_PREFIX = "powday:lb:v1:";
+const REDIS_KEY_PREFIX = "powday:lb:v2:";
 
-// Warm-instance fallback store when Redis env vars are not yet provisioned
+// Warm-instance fallback store keyed by "<metric>:<trail>"
 const memoryStore = new Map();
 
 function getRedisConfig() {
@@ -48,7 +51,21 @@ function sanitizeUsername(raw) {
   return cleaned.length >= 2 ? cleaned : "";
 }
 
-function normalizeEntries(list) {
+function isBetterEntry(candidate, existing, metric) {
+  if (!existing) return true;
+  if (metric === "score") {
+    return (
+      candidate.score > existing.score ||
+      (candidate.score === existing.score && candidate.distance > existing.distance)
+    );
+  }
+  return (
+    candidate.distance > existing.distance ||
+    (candidate.distance === existing.distance && candidate.score > existing.score)
+  );
+}
+
+function normalizeEntries(list, metric) {
   if (!Array.isArray(list)) return [];
   const byUser = new Map();
   for (const item of list) {
@@ -56,51 +73,60 @@ function normalizeEntries(list) {
     const username = sanitizeUsername(item.username);
     const distance = Math.floor(Number(item.distance) || 0);
     const score = Math.floor(Number(item.score) || 0);
-    if (!username || distance <= 0 || distance > 500000) continue;
+    if (!username) continue;
+    if (metric === "distance" && (distance <= 0 || distance > 500000)) continue;
+    if (metric === "score" && (score <= 0 || score > 50000000)) continue;
+
     const key = username.toLowerCase();
-    const prev = byUser.get(key);
     const entry = {
       username,
-      distance,
+      distance: Math.max(0, Math.min(500000, distance)),
       score: Math.max(0, Math.min(50000000, score)),
       rideStyle: item.rideStyle === "snowboard" ? "snowboard" : "ski",
       updatedAt: Number(item.updatedAt) || Date.now(),
     };
-    if (!prev || entry.distance > prev.distance || (entry.distance === prev.distance && entry.score > prev.score)) {
+    if (isBetterEntry(entry, byUser.get(key), metric)) {
       byUser.set(key, entry);
     }
   }
   return Array.from(byUser.values())
-    .sort((a, b) => b.distance - a.distance || b.score - a.score || a.updatedAt - b.updatedAt)
+    .sort((a, b) => {
+      if (metric === "score") {
+        return b.score - a.score || b.distance - a.distance || a.updatedAt - b.updatedAt;
+      }
+      return b.distance - a.distance || b.score - a.score || a.updatedAt - b.updatedAt;
+    })
     .slice(0, MAX_ENTRIES_PER_TRAIL);
 }
 
-async function loadTrailBoard(trailId) {
+async function loadBoard(metric, trailId) {
+  const storeKey = `${metric}:${trailId}`;
   const cfg = getRedisConfig();
   if (cfg) {
-    const raw = await redisCommand(cfg, ["GET", `${REDIS_KEY_PREFIX}${trailId}`]);
+    const raw = await redisCommand(cfg, ["GET", `${REDIS_KEY_PREFIX}${storeKey}`]);
     if (!raw) return { entries: [], mode: "global" };
     try {
       const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-      return { entries: normalizeEntries(parsed), mode: "global" };
+      return { entries: normalizeEntries(parsed, metric), mode: "global" };
     } catch {
       return { entries: [], mode: "global" };
     }
   }
   return {
-    entries: normalizeEntries(memoryStore.get(trailId) || []),
+    entries: normalizeEntries(memoryStore.get(storeKey) || [], metric),
     mode: "shared",
   };
 }
 
-async function saveTrailBoard(trailId, entries) {
-  const clean = normalizeEntries(entries);
+async function saveBoard(metric, trailId, entries) {
+  const storeKey = `${metric}:${trailId}`;
+  const clean = normalizeEntries(entries, metric);
   const cfg = getRedisConfig();
   if (cfg) {
-    await redisCommand(cfg, ["SET", `${REDIS_KEY_PREFIX}${trailId}`, JSON.stringify(clean)]);
+    await redisCommand(cfg, ["SET", `${REDIS_KEY_PREFIX}${storeKey}`, JSON.stringify(clean)]);
     return { entries: clean, mode: "global" };
   }
-  memoryStore.set(trailId, clean);
+  memoryStore.set(storeKey, clean);
   return { entries: clean, mode: "shared" };
 }
 
@@ -123,20 +149,31 @@ export async function GET(request) {
       if (!VALID_TRAILS.has(trail)) {
         return jsonResponse({ error: "Invalid trail id" }, 400);
       }
-      const { entries, mode } = await loadTrailBoard(trail);
-      return jsonResponse({ trail, entries, mode });
+      const [distRes, scoreRes] = await Promise.all([
+        loadBoard("distance", trail),
+        loadBoard("score", trail),
+      ]);
+      return jsonResponse({
+        trail,
+        distanceEntries: distRes.entries,
+        scoreEntries: scoreRes.entries,
+        entries: distRes.entries,
+        mode: distRes.mode,
+      });
     }
 
-    const boards = {};
+    const distanceBoards = {};
+    const scoreBoards = {};
     let mode = "shared";
     await Promise.all(
       Array.from(VALID_TRAILS).map(async (id) => {
-        const res = await loadTrailBoard(id);
-        boards[id] = res.entries;
-        mode = res.mode;
+        const [d, s] = await Promise.all([loadBoard("distance", id), loadBoard("score", id)]);
+        distanceBoards[id] = d.entries;
+        scoreBoards[id] = s.entries;
+        mode = d.mode;
       })
     );
-    return jsonResponse({ boards, mode });
+    return jsonResponse({ distanceBoards, scoreBoards, mode });
   } catch (err) {
     console.error("[pow-day leaderboard GET error]", err);
     return jsonResponse({ error: "Failed to load leaderboard" }, 500);
@@ -162,26 +199,39 @@ export async function POST(request) {
       return jsonResponse({ error: "Invalid distance" }, 400);
     }
 
-    const current = await loadTrailBoard(trail);
-    const nextList = current.entries.concat([
-      {
-        username,
-        distance,
-        score: Math.max(0, Math.min(50000000, score)),
-        rideStyle,
-        updatedAt: Date.now(),
-      },
+    const submission = {
+      username,
+      distance,
+      score: Math.max(0, Math.min(50000000, score)),
+      rideStyle,
+      updatedAt: Date.now(),
+    };
+
+    const [curDist, curScore] = await Promise.all([
+      loadBoard("distance", trail),
+      loadBoard("score", trail),
     ]);
-    const saved = await saveTrailBoard(trail, nextList);
-    const rankIndex = saved.entries.findIndex(
-      (e) => e.username.toLowerCase() === username.toLowerCase()
-    );
+
+    const [savedDist, savedScore] = await Promise.all([
+      saveBoard("distance", trail, curDist.entries.concat([submission])),
+      submission.score > 0
+        ? saveBoard("score", trail, curScore.entries.concat([submission]))
+        : Promise.resolve(curScore),
+    ]);
+
+    const lower = username.toLowerCase();
+    const dIdx = savedDist.entries.findIndex((e) => e.username.toLowerCase() === lower);
+    const sIdx = savedScore.entries.findIndex((e) => e.username.toLowerCase() === lower);
 
     return jsonResponse({
       trail,
-      entries: saved.entries,
-      rank: rankIndex >= 0 ? rankIndex + 1 : null,
-      mode: saved.mode,
+      distanceEntries: savedDist.entries,
+      scoreEntries: savedScore.entries,
+      distanceRank: dIdx >= 0 ? dIdx + 1 : null,
+      scoreRank: sIdx >= 0 ? sIdx + 1 : null,
+      entries: savedDist.entries,
+      rank: dIdx >= 0 ? dIdx + 1 : null,
+      mode: savedDist.mode,
     });
   } catch (err) {
     console.error("[pow-day leaderboard POST error]", err);

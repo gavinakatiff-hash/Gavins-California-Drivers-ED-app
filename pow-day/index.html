@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Pow Day — Side-Scroller Ski Tricks</title>
-  <link rel="stylesheet" href="/pow-day/styles.css?v=rave29" />
+  <link rel="stylesheet" href="/pow-day/styles.css?v=rave30" />
 </head>
 <body>
   <div id="game-shell">
@@ -267,7 +267,7 @@
           <button class="music-mute-btn" data-music-toggle type="button" title="Mute / Unmute Music (N)" aria-label="Mute or unmute music">
             🎵
           </button>
-          <span class="menu-music-label" data-track-name>Bluebird Funk</span>
+          <span class="menu-music-label" data-track-name>Mainstage Piano</span>
           <input
             type="range"
             class="music-slider"
@@ -306,7 +306,7 @@
           <button class="music-mute-btn" data-music-toggle type="button" title="Mute / Unmute Music (N)" aria-label="Mute or unmute music">
             🎵
           </button>
-          <span class="menu-music-label" data-track-name>Bluebird Funk</span>
+          <span class="menu-music-label" data-track-name>Mainstage Piano</span>
           <input
             type="range"
             class="music-slider"
@@ -435,13 +435,13 @@
       </div>
     </section>
 
-    <!-- Per-Run Distance Leaderboard Overlay -->
+    <!-- Dual Per-Run Leaderboard Overlay (Distance & Score) -->
     <section id="screen-leaderboard" class="overlay-screen hidden" aria-label="Pow Day Leaderboard">
       <div class="modal-card lb-card">
         <div class="shop-header">
           <div class="shop-title-group">
-            <div class="badge">FURTHEST DISTANCE PER RUN</div>
-            <h2 class="modal-title shop-heading">🏆 Mountain Leaderboard</h2>
+            <div id="lb-subtitle-badge" class="badge">FURTHEST DISTANCE PER RUN</div>
+            <h2 class="modal-title shop-heading">🏆 Mountain Leaderboards</h2>
           </div>
           <div class="shop-header-right">
             <span id="lb-mode-badge" class="lb-mode-badge">🏔️ Live Board</span>
@@ -452,6 +452,15 @@
             </button>
             <button id="btn-lb-close" class="icon-btn" type="button" aria-label="Close Leaderboard">✕</button>
           </div>
+        </div>
+
+        <div class="lb-metric-tabs" role="tablist" aria-label="Choose Distance or Score leaderboard">
+          <button class="lb-metric-tab active" data-lb-metric="distance" type="button" role="tab" aria-selected="true">
+            📏 Furthest Distance
+          </button>
+          <button class="lb-metric-tab" data-lb-metric="score" type="button" role="tab" aria-selected="false">
+            ⭐ Highest Score
+          </button>
         </div>
 
         <div class="lb-trail-tabs" id="lb-trail-tabs" role="tablist" aria-label="Leaderboard trail tabs">
@@ -466,8 +475,8 @@
           <div class="lb-table-head">
             <span>RANK</span>
             <span>RIDER</span>
-            <span>FURTHEST</span>
-            <span>SCORE</span>
+            <span id="lb-col-primary">FURTHEST</span>
+            <span id="lb-col-secondary">SCORE</span>
           </div>
           <div id="lb-rows" class="lb-rows" aria-live="polite"></div>
         </div>
@@ -513,6 +522,6 @@
   </div>
 
   <script src="/pow-day/audio.js?v=rave26"></script>
-  <script src="/pow-day/game.js?v=rave29"></script>
+  <script src="/pow-day/game.js?v=rave30"></script>
 </body>
 </html>

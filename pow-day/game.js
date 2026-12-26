@@ -16,8 +16,12 @@
   const usernameScreenEl = document.getElementById("screen-username");
   const lbRowsEl = document.getElementById("lb-rows");
   const lbModeBadgeEl = document.getElementById("lb-mode-badge");
+  const lbSubtitleBadgeEl = document.getElementById("lb-subtitle-badge");
+  const lbColPrimaryEl = document.getElementById("lb-col-primary");
+  const lbColSecondaryEl = document.getElementById("lb-col-secondary");
   const lbUserBestEl = document.getElementById("lb-user-best");
   const lbRankBannerEl = document.getElementById("lb-rank-banner");
+  const lbMetricTabButtons = Array.from(document.querySelectorAll(".lb-metric-tab"));
   const lbTrailTabButtons = Array.from(document.querySelectorAll(".lb-trail-tab"));
   const usernameFormEl = document.getElementById("username-form");
   const usernameInputEl = document.getElementById("username-input");
@@ -107,7 +111,8 @@
   const RIDE_STYLE_STORAGE_KEY = "pow_day_ride_style_v1";
   const USERNAME_COOKIE_NAME = "pow_day_username";
   const USERNAME_FALLBACK_KEY = "pow_day_username_v1";
-  const LEADERBOARD_STORAGE_KEY = "pow_day_leaderboard_v1";
+  const LEADERBOARD_STORAGE_KEY = "pow_day_leaderboard_v2";
+  const LEGACY_LEADERBOARD_STORAGE_KEY = "pow_day_leaderboard_v1";
 
   const RANDOM_RIDER_NAMES = [
     "PowderKing",
@@ -225,19 +230,43 @@
     }
   }
 
-  // Per-run furthest-distance leaderboard state (merged API + localStorage)
+  // Dual Per-Run Leaderboards (Distance + Score, merged API + localStorage)
+  function emptyTrailMap() {
+    return { green: [], blue: [], black: [], "double-black": [], "triple-black": [] };
+  }
+
   function loadLocalLeaderboards() {
-    const base = { green: [], blue: [], black: [], "double-black": [], "triple-black": [] };
+    const base = { distance: emptyTrailMap(), score: emptyTrailMap() };
     try {
-      const raw = localStorage.getItem(LEADERBOARD_STORAGE_KEY);
-      if (!raw) return base;
-      const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object") return base;
-      Object.keys(base).forEach((id) => {
-        if (Array.isArray(parsed[id])) {
-          base[id] = mergeLeaderboardEntries(parsed[id], []);
+      const rawV2 = localStorage.getItem(LEADERBOARD_STORAGE_KEY);
+      if (rawV2) {
+        const parsed = JSON.parse(rawV2);
+        if (parsed && typeof parsed === "object") {
+          ["distance", "score"].forEach((metric) => {
+            if (parsed[metric] && typeof parsed[metric] === "object") {
+              Object.keys(base[metric]).forEach((id) => {
+                if (Array.isArray(parsed[metric][id])) {
+                  base[metric][id] = mergeLeaderboardEntries(parsed[metric][id], [], metric);
+                }
+              });
+            }
+          });
+          return base;
         }
-      });
+      }
+      // Migrate any existing v1 distance leaderboard entries into both boards
+      const rawV1 = localStorage.getItem(LEGACY_LEADERBOARD_STORAGE_KEY);
+      if (rawV1) {
+        const parsedV1 = JSON.parse(rawV1);
+        if (parsedV1 && typeof parsedV1 === "object") {
+          Object.keys(base.distance).forEach((id) => {
+            if (Array.isArray(parsedV1[id])) {
+              base.distance[id] = mergeLeaderboardEntries(parsedV1[id], [], "distance");
+              base.score[id] = mergeLeaderboardEntries(parsedV1[id], [], "score");
+            }
+          });
+        }
+      }
     } catch {
       // Ignore parse errors
     }
@@ -252,7 +281,7 @@
     }
   }
 
-  function mergeLeaderboardEntries(listA, listB) {
+  function mergeLeaderboardEntries(listA, listB, metric = "distance") {
     const combined = []
       .concat(Array.isArray(listA) ? listA : [])
       .concat(Array.isArray(listB) ? listB : []);
@@ -263,22 +292,33 @@
       const username = sanitizeUsername(item.username);
       const distance = Math.floor(Number(item.distance) || 0);
       const sc = Math.floor(Number(item.score) || 0);
-      if (!username || distance <= 0) continue;
+      if (!username) continue;
+      if (metric === "distance" && distance <= 0) continue;
+      if (metric === "score" && sc <= 0) continue;
       const key = username.toLowerCase();
       const prev = byUser.get(key);
       const entry = {
         username,
-        distance,
+        distance: Math.max(0, distance),
         score: Math.max(0, sc),
         rideStyle: item.rideStyle === "snowboard" ? "snowboard" : "ski",
         updatedAt: Number(item.updatedAt) || Date.now(),
       };
-      if (!prev || entry.distance > prev.distance || (entry.distance === prev.distance && entry.score > prev.score)) {
+      const isBetter = !prev
+        ? true
+        : metric === "score"
+          ? entry.score > prev.score || (entry.score === prev.score && entry.distance > prev.distance)
+          : entry.distance > prev.distance || (entry.distance === prev.distance && entry.score > prev.score);
+      if (isBetter) {
         byUser.set(key, entry);
       }
     }
     return Array.from(byUser.values())
-      .sort((a, b) => b.distance - a.distance || b.score - a.score || a.updatedAt - b.updatedAt)
+      .sort((a, b) =>
+        metric === "score"
+          ? b.score - a.score || b.distance - a.distance || a.updatedAt - b.updatedAt
+          : b.distance - a.distance || b.score - a.score || a.updatedAt - b.updatedAt
+      )
       .slice(0, 25);
   }
 
@@ -286,6 +326,7 @@
   let leaderboardOpen = false;
   let leaderboardReturnMode = "title";
   let activeLeaderboardTrail = "blue";
+  let activeLeaderboardMetric = "distance"; // "distance" | "score"
   let leaderboardApiMode = "local"; // "global" | "shared" | "local"
 
   function canUseLeaderboardApi() {
@@ -314,13 +355,31 @@
   function renderLeaderboard() {
     if (!lbRowsEl) return;
     updateLeaderboardModeBadge();
+
+    const isScoreBoard = activeLeaderboardMetric === "score";
+    if (lbSubtitleBadgeEl) {
+      lbSubtitleBadgeEl.textContent = isScoreBoard ? "HIGHEST SCORE PER RUN" : "FURTHEST DISTANCE PER RUN";
+    }
+    if (lbColPrimaryEl) {
+      lbColPrimaryEl.textContent = isScoreBoard ? "SCORE" : "FURTHEST";
+    }
+    if (lbColSecondaryEl) {
+      lbColSecondaryEl.textContent = isScoreBoard ? "DISTANCE" : "SCORE";
+    }
+
+    lbMetricTabButtons.forEach((btn) => {
+      const isAct = btn.dataset.lbMetric === activeLeaderboardMetric;
+      btn.classList.toggle("active", isAct);
+      btn.setAttribute("aria-selected", String(isAct));
+    });
+
     lbTrailTabButtons.forEach((btn) => {
       const isAct = btn.dataset.lbTrail === activeLeaderboardTrail;
       btn.classList.toggle("active", isAct);
       btn.setAttribute("aria-selected", String(isAct));
     });
 
-    const entries = leaderboardBoards[activeLeaderboardTrail] || [];
+    const entries = (leaderboardBoards[activeLeaderboardMetric] && leaderboardBoards[activeLeaderboardMetric][activeLeaderboardTrail]) || [];
     const meKey = (playerUsername || "").toLowerCase();
     lbRowsEl.innerHTML = "";
 
@@ -328,7 +387,9 @@
       const empty = document.createElement("div");
       empty.className = "lb-empty";
       const trailObj = TRAILS.find((t) => t.id === activeLeaderboardTrail) || TRAILS[1];
-      empty.textContent = `No distance records on ${trailObj.label} (${trailObj.title}) yet. Drop in and claim #1!`;
+      empty.textContent = isScoreBoard
+        ? `No score records on ${trailObj.label} (${trailObj.title}) yet. Drop in and claim #1!`
+        : `No distance records on ${trailObj.label} (${trailObj.title}) yet. Drop in and claim #1!`;
       lbRowsEl.appendChild(empty);
     } else {
       entries.forEach((entry, idx) => {
@@ -357,18 +418,22 @@
           riderEl.appendChild(youTag);
         }
 
-        const distEl = document.createElement("span");
-        distEl.className = "lb-dist";
-        distEl.textContent = `${entry.distance.toLocaleString()}m`;
+        const primaryEl = document.createElement("span");
+        primaryEl.className = `lb-primary-val${isScoreBoard ? " is-score" : ""}`;
+        primaryEl.textContent = isScoreBoard
+          ? entry.score.toLocaleString()
+          : `${entry.distance.toLocaleString()}m`;
 
-        const scoreEl = document.createElement("span");
-        scoreEl.className = "lb-score";
-        scoreEl.textContent = entry.score.toLocaleString();
+        const secondaryEl = document.createElement("span");
+        secondaryEl.className = "lb-secondary-val";
+        secondaryEl.textContent = isScoreBoard
+          ? `${entry.distance.toLocaleString()}m`
+          : entry.score.toLocaleString();
 
         row.appendChild(rankEl);
         row.appendChild(riderEl);
-        row.appendChild(distEl);
-        row.appendChild(scoreEl);
+        row.appendChild(primaryEl);
+        row.appendChild(secondaryEl);
         lbRowsEl.appendChild(row);
       });
     }
@@ -377,9 +442,13 @@
       const myIdx = meKey ? entries.findIndex((e) => e.username.toLowerCase() === meKey) : -1;
       const trailObj = TRAILS.find((t) => t.id === activeLeaderboardTrail) || TRAILS[1];
       if (myIdx >= 0) {
-        lbUserBestEl.textContent = `Your best on ${trailObj.label}: #${myIdx + 1} • ${entries[myIdx].distance.toLocaleString()}m`;
+        lbUserBestEl.textContent = isScoreBoard
+          ? `Your best score on ${trailObj.label}: #${myIdx + 1} • ${entries[myIdx].score.toLocaleString()} pts`
+          : `Your furthest on ${trailObj.label}: #${myIdx + 1} • ${entries[myIdx].distance.toLocaleString()}m`;
       } else {
-        lbUserBestEl.textContent = `Your best on ${trailObj.label}: Not ranked yet`;
+        lbUserBestEl.textContent = isScoreBoard
+          ? `Your best score on ${trailObj.label}: Not ranked yet`
+          : `Your furthest on ${trailObj.label}: Not ranked yet`;
       }
     }
   }
@@ -389,8 +458,15 @@
     fetch(`/api/leaderboard?trail=${encodeURIComponent(trailId)}`, { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!data || !Array.isArray(data.entries)) return;
-        leaderboardBoards[trailId] = mergeLeaderboardEntries(data.entries, leaderboardBoards[trailId]);
+        if (!data) return;
+        const dList = Array.isArray(data.distanceEntries)
+          ? data.distanceEntries
+          : Array.isArray(data.entries)
+            ? data.entries
+            : [];
+        const sList = Array.isArray(data.scoreEntries) ? data.scoreEntries : [];
+        leaderboardBoards.distance[trailId] = mergeLeaderboardEntries(dList, leaderboardBoards.distance[trailId], "distance");
+        leaderboardBoards.score[trailId] = mergeLeaderboardEntries(sList, leaderboardBoards.score[trailId], "score");
         saveLocalLeaderboards();
         if (data.mode === "global" || data.mode === "shared") {
           leaderboardApiMode = data.mode;
@@ -407,6 +483,7 @@
   function submitRunToLeaderboard(trailId, dist, finalSc) {
     const cleanName = sanitizeUsername(playerUsername);
     const cleanDist = Math.floor(Number(dist) || 0);
+    const cleanScore = Math.floor(Number(finalSc) || 0);
     if (!cleanName || cleanDist <= 0) {
       if (lbRankBannerEl) lbRankBannerEl.classList.add("hidden");
       return;
@@ -415,26 +492,36 @@
     const entry = {
       username: cleanName,
       distance: cleanDist,
-      score: Math.floor(Number(finalSc) || 0),
+      score: Math.max(0, cleanScore),
       rideStyle,
       updatedAt: Date.now(),
     };
-    leaderboardBoards[trailId] = mergeLeaderboardEntries(leaderboardBoards[trailId], [entry]);
+    leaderboardBoards.distance[trailId] = mergeLeaderboardEntries(leaderboardBoards.distance[trailId], [entry], "distance");
+    if (entry.score > 0) {
+      leaderboardBoards.score[trailId] = mergeLeaderboardEntries(leaderboardBoards.score[trailId], [entry], "score");
+    }
     saveLocalLeaderboards();
 
-    const showRankBanner = (entries) => {
+    const showRankBanner = () => {
       if (!lbRankBannerEl) return;
-      const idx = entries.findIndex((e) => e.username.toLowerCase() === cleanName.toLowerCase());
+      const lower = cleanName.toLowerCase();
+      const dEntries = leaderboardBoards.distance[trailId] || [];
+      const sEntries = leaderboardBoards.score[trailId] || [];
+      const dIdx = dEntries.findIndex((e) => e.username.toLowerCase() === lower);
+      const sIdx = sEntries.findIndex((e) => e.username.toLowerCase() === lower);
       const trailObj = TRAILS.find((t) => t.id === trailId) || TRAILS[1];
-      if (idx >= 0 && idx < 10) {
-        lbRankBannerEl.textContent = `🏆 #${idx + 1} FURTHEST ON ${trailObj.label.toUpperCase()} (${entries[idx].distance.toLocaleString()}m)`;
+      const parts = [];
+      if (dIdx >= 0 && dIdx < 10) parts.push(`#${dIdx + 1} DISTANCE (${dEntries[dIdx].distance.toLocaleString()}m)`);
+      if (sIdx >= 0 && sIdx < 10) parts.push(`#${sIdx + 1} SCORE (${sEntries[sIdx].score.toLocaleString()})`);
+      if (parts.length > 0) {
+        lbRankBannerEl.textContent = `🏆 ${parts.join(" • ")} ON ${trailObj.label.toUpperCase()}`;
         lbRankBannerEl.classList.remove("hidden");
       } else {
         lbRankBannerEl.classList.add("hidden");
       }
     };
 
-    showRankBanner(leaderboardBoards[trailId]);
+    showRankBanner();
 
     if (canUseLeaderboardApi()) {
       fetch("/api/leaderboard", {
@@ -450,13 +537,18 @@
       })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
-          if (!data || !Array.isArray(data.entries)) return;
-          leaderboardBoards[trailId] = mergeLeaderboardEntries(data.entries, leaderboardBoards[trailId]);
+          if (!data) return;
+          if (Array.isArray(data.distanceEntries)) {
+            leaderboardBoards.distance[trailId] = mergeLeaderboardEntries(data.distanceEntries, leaderboardBoards.distance[trailId], "distance");
+          }
+          if (Array.isArray(data.scoreEntries)) {
+            leaderboardBoards.score[trailId] = mergeLeaderboardEntries(data.scoreEntries, leaderboardBoards.score[trailId], "score");
+          }
           saveLocalLeaderboards();
           if (data.mode === "global" || data.mode === "shared") {
             leaderboardApiMode = data.mode;
           }
-          showRankBanner(leaderboardBoards[trailId]);
+          showRankBanner();
           if (leaderboardOpen && activeLeaderboardTrail === trailId) {
             renderLeaderboard();
           }
@@ -743,7 +835,7 @@
     const track = audio.setTrackForTrail(trail.id);
     if (track) {
       trackNameEls.forEach((el) => {
-        el.textContent = `${track.name} • ${track.bpm} BPM`;
+        el.textContent = track.name;
       });
     }
   }
@@ -4600,6 +4692,14 @@
   if (btnLbGameover) btnLbGameover.addEventListener("click", () => openLeaderboard("gameover", selectedTrailId));
   if (btnLbClose) btnLbClose.addEventListener("click", closeLeaderboard);
   if (btnLbDone) btnLbDone.addEventListener("click", closeLeaderboard);
+
+  lbMetricTabButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeLeaderboardMetric = btn.dataset.lbMetric === "score" ? "score" : "distance";
+      audio.playEquip();
+      renderLeaderboard();
+    });
+  });
 
   lbTrailTabButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
