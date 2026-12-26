@@ -84,7 +84,8 @@
       symbol: "●",
       title: "Meadow Run",
       desc: "Gentle rollers, wide landings, and very few hazards.",
-      bonusLabel: "1x Score • 1x Coins",
+      bonusLabel: "♥♥♥ 3 Lives • 1x Score • 1x Coins",
+      lives: 3,
       slope: 0.195,
       waveScale: 0.72,
       baseCruise: 335,
@@ -109,7 +110,8 @@
       symbol: "■",
       title: "Alpine Cruiser",
       desc: "Balanced hills, clean kickers, and moderate boulders.",
-      bonusLabel: "1.25x Score • 1x Coins",
+      bonusLabel: "♥♥♥ 3 Lives • 1.25x Score • 1x Coins",
+      lives: 3,
       slope: 0.235,
       waveScale: 1.0,
       baseCruise: 390,
@@ -134,7 +136,8 @@
       symbol: "◆",
       title: "Ridge Chute",
       desc: "Steep drops, big kickers, and frequent boulder fields.",
-      bonusLabel: "1.6x Score • 1.5x Coins",
+      bonusLabel: "♥♥ 2 Lives • 1.6x Score • 1.5x Coins",
+      lives: 2,
       slope: 0.28,
       waveScale: 1.24,
       baseCruise: 455,
@@ -159,7 +162,8 @@
       symbol: "◆◆",
       title: "Avalanche Face",
       desc: "Blistering steep face, paired hazards, and twilight winds.",
-      bonusLabel: "2.2x Score • 2x Coins",
+      bonusLabel: "♥♥ 2 Lives • 2.2x Score • 2x Coins",
+      lives: 2,
       slope: 0.33,
       waveScale: 1.48,
       baseCruise: 520,
@@ -184,7 +188,8 @@
       symbol: "◆◆◆",
       title: "Doomsday Couloir",
       desc: "Extreme cliff chutes, blizzard speeds, and relentless gauntlets!",
-      bonusLabel: "3x Score • 3x Coins",
+      bonusLabel: "♥ 1 Life • 3x Score • 3x Coins",
+      lives: 1,
       slope: 0.38,
       waveScale: 1.7,
       baseCruise: 590,
@@ -885,6 +890,7 @@
   let score = 0;
   let coinsCollected = 0;
   let distanceMeters = 0;
+  let maxLives = 3;
   let lives = 3;
   let tricksLanded = 0;
   let bestCombo = 1;
@@ -1269,11 +1275,13 @@
   }
 
   function resetWorld() {
+    const trail = getSelectedTrail();
     worldSeed = Math.random() * 1000;
     score = 0;
     coinsCollected = 0;
     distanceMeters = 0;
-    lives = 3;
+    maxLives = trail.lives;
+    lives = maxLives;
     tricksLanded = 0;
     bestCombo = 1;
     nextMilestoneM = 250;
@@ -1290,7 +1298,6 @@
 
     spawnWorldAhead(3400);
 
-    const trail = getSelectedTrail();
     skier.x = 120;
     skier.y = getTerrainY(skier.x);
     skier.vx = trail.baseCruise;
@@ -1517,6 +1524,7 @@
 
     const hearts = hudLivesEl.querySelectorAll(".heart");
     hearts.forEach((h, idx) => {
+      h.style.display = idx < maxLives ? "" : "none";
       h.classList.toggle("active", idx < lives);
     });
   }
