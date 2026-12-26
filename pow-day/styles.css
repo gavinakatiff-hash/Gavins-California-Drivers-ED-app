@@ -243,7 +243,9 @@ body {
 .dock-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .dock-divider {
@@ -258,9 +260,9 @@ body {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-width: 78px;
-  padding: 7px 10px;
-  border-radius: 13px;
+  min-width: 66px;
+  padding: 6px 8px;
+  border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.15);
   background: rgba(255, 255, 255, 0.08);
   color: var(--text-main);
@@ -581,21 +583,21 @@ kbd {
 
 .controls-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
   text-align: left;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .control-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 13px;
+  gap: 7px;
+  padding: 8px 10px;
+  border-radius: 12px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  font-size: 12.5px;
+  font-size: 11.5px;
   color: #e2ecf8;
 }
 

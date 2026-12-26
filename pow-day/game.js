@@ -453,6 +453,9 @@
       duration: 0.54,
       type: "flip",
       dir: -1,
+      flipTurns: 1,
+      spinTurns: 0,
+      riskyLanding: true,
       color: "#38bdf8",
     },
     grab: {
@@ -479,16 +482,62 @@
       duration: 0.56,
       type: "flip",
       dir: 1,
+      flipTurns: 1,
+      spinTurns: 0,
+      riskyLanding: true,
       color: "#f472b6",
+    },
+    japan360: {
+      id: "japan360",
+      name: "360 JAPAN GRAB",
+      points: 380,
+      duration: 0.54,
+      type: "flip",
+      dir: 1,
+      flipTurns: 0,
+      spinTurns: 1,
+      builtInPose: "japan",
+      riskyLanding: false,
+      color: "#fb923c",
+    },
+    cork7: {
+      id: "cork7",
+      name: "CORK 7",
+      points: 520,
+      duration: 0.68,
+      type: "flip",
+      dir: -1,
+      flipTurns: 1,
+      spinTurns: 2,
+      isCork: true,
+      riskyLanding: true,
+      color: "#22d3ee",
+    },
+    cork9: {
+      id: "cork9",
+      name: "CORK 9",
+      points: 720,
+      duration: 0.82,
+      type: "flip",
+      dir: -1,
+      flipTurns: 1,
+      spinTurns: 2.5,
+      isCork: true,
+      riskyLanding: true,
+      color: "#f97316",
     },
   };
 
-  // Simultaneous Flip + Grab/Eagle Fusion Combos!
+  // Simultaneous Flip/Cork + Grab/Eagle Fusion Combos!
   const FUSION_TRICKS = {
     "backflip+grab": { name: "MUTE BACKFLIP", points: 500, color: "#fde047" },
     "backflip+eagle": { name: "EAGLE BACKFLIP", points: 550, color: "#34d399" },
     "frontflip+grab": { name: "MUTE FRONTFLIP", points: 550, color: "#f472b6" },
     "frontflip+eagle": { name: "EAGLE FRONTFLIP", points: 600, color: "#c084fc" },
+    "cork7+grab": { name: "MUTE CORK 7", points: 750, color: "#fde047" },
+    "cork7+eagle": { name: "EAGLE CORK 7", points: 800, color: "#34d399" },
+    "cork9+grab": { name: "MUTE CORK 9", points: 1000, color: "#fbbf24" },
+    "cork9+eagle": { name: "EAGLE CORK 9", points: 1050, color: "#c084fc" },
   };
 
   // Sky palettes that smoothly cycle as you descend further down the mountain
@@ -940,6 +989,7 @@
     vy: 0,
     grounded: true,
     angle: 0.22,
+    spinScaleX: 1,
     tucking: false,
     jumpBuffer: 0,
     coyoteTime: 0,
@@ -1314,6 +1364,7 @@
     skier.vy = 0;
     skier.grounded = true;
     skier.angle = Math.atan(getTerrainSlope(skier.x));
+    skier.spinScaleX = 1;
     skier.tucking = false;
     skier.jumpBuffer = 0;
     skier.coyoteTime = 0;
@@ -1326,6 +1377,7 @@
     skier.activePose = null;
     skier.queuedFlip = null;
     skier.queuedPose = null;
+    skier.spinScaleX = 1;
     skier.airComboCount = 0;
     skier.airComboPoints = 0;
     skier.airComboNames = [];
@@ -1454,35 +1506,38 @@
   }
 
   function startFlipTrick(trick) {
-    const fusedPoseId = skier.activePose ? skier.activePose.id : null;
+    const canFuse = !trick.builtInPose && Boolean(skier.activePose);
+    const fusedPoseId = canFuse ? skier.activePose.id : null;
     skier.activeFlip = {
       ...trick,
       elapsed: 0,
       startAngle: skier.angle,
       fusedWithPoseId: fusedPoseId,
     };
-    if (skier.activePose) {
+    if (canFuse && skier.activePose) {
       skier.activePose.fusedWithFlip = true;
+    } else if (trick.builtInPose) {
+      skier.activePose = null;
     }
     skier.queuedFlip = null;
     audio.playTrickStart(trick.id);
-    spawnSparkles(skier.x, skier.y - 24, fusedPoseId ? "#fde047" : trick.color, fusedPoseId ? 14 : 9);
+    spawnSparkles(skier.x, skier.y - 24, fusedPoseId ? "#fde047" : trick.color, fusedPoseId || trick.isCork ? 14 : 9);
     updateTrickDockHighlight();
   }
 
   function startPoseTrick(trick) {
-    const hasFlip = Boolean(skier.activeFlip);
+    const hasFusibleFlip = Boolean(skier.activeFlip && !skier.activeFlip.builtInPose);
     skier.activePose = {
       ...trick,
       elapsed: 0,
-      fusedWithFlip: hasFlip,
+      fusedWithFlip: hasFusibleFlip,
     };
-    if (skier.activeFlip) {
+    if (hasFusibleFlip && skier.activeFlip) {
       skier.activeFlip.fusedWithPoseId = trick.id;
     }
     skier.queuedPose = null;
     audio.playTrickStart(trick.id);
-    spawnSparkles(skier.x, skier.y - 24, hasFlip ? "#fde047" : trick.color, hasFlip ? 14 : 9);
+    spawnSparkles(skier.x, skier.y - 24, hasFusibleFlip ? "#fde047" : trick.color, hasFusibleFlip ? 14 : 9);
     updateTrickDockHighlight();
   }
 
@@ -1514,8 +1569,9 @@
       spawnPopup(skier.x, skier.y - 62, `${fl.name}! +${fl.points}`, fl.color, 20);
     }
 
-    // Normalize angle gently after a full 360 flip
+    // Normalize angle & spin perspective after finishing flip/cork/360
     skier.angle = clamp(getTerrainSlope(skier.x) * 0.5, -0.35, 0.35);
+    skier.spinScaleX = 1;
 
     updateComboBanner();
     updateTrickDockHighlight();
@@ -1574,6 +1630,7 @@
     skier.activePose = null;
     skier.queuedFlip = null;
     skier.queuedPose = null;
+    skier.spinScaleX = 1;
 
     const lostCombo = skier.airComboCount > 0;
     skier.airComboCount = 0;
@@ -1895,7 +1952,7 @@
         skier.peakClearance = clearance;
       }
 
-      // Advance active flip (rotation channel)
+      // Advance active flip / 360 / cork (rotation + 3D spin perspective channel)
       if (skier.activeFlip) {
         const fl = skier.activeFlip;
         fl.elapsed += dt;
@@ -1903,11 +1960,49 @@
         const eased = progress < 0.5
           ? 2 * progress * progress
           : 1 - Math.pow(-2 * progress + 2, 2) / 2;
-        skier.angle = fl.startAngle + fl.dir * Math.PI * 2 * eased;
+
+        if (fl.flipTurns) {
+          // Full inverted flip or off-axis corkscrew pitch
+          const wobble = fl.isCork ? Math.sin(eased * Math.PI * 2 * fl.spinTurns) * 0.22 : 0;
+          skier.angle = fl.startAngle + fl.dir * Math.PI * 2 * fl.flipTurns * eased + wobble;
+        } else {
+          // Upright stylish 360 Japan Grab lean
+          skier.angle = fl.startAngle + Math.sin(eased * Math.PI * 2) * 0.28;
+        }
+
+        if (fl.spinTurns) {
+          // 3D horizontal spin perspective scaling; smoothly returns forward on finish
+          const spinPhase = eased * Math.PI * 2 * fl.spinTurns;
+          let rawCos = Math.cos(spinPhase);
+          if (progress > 0.88) {
+            const settle = (progress - 0.88) / 0.12;
+            rawCos = lerp(rawCos, 1, settle);
+          }
+          skier.spinScaleX = (rawCos >= 0 ? 1 : -1) * Math.max(0.24, Math.abs(rawCos));
+
+          // Spiral sparkle trail during corks & 360s
+          if (Math.random() < (fl.isCork ? 0.85 : 0.45)) {
+            const orbitA = spinPhase * 1.4;
+            particles.push({
+              x: skier.x + Math.cos(orbitA) * 20,
+              y: skier.y - 22 + Math.sin(orbitA) * 16,
+              vx: -skier.vx * 0.12 + (Math.random() - 0.5) * 40,
+              vy: (Math.random() - 0.5) * 40,
+              r: fl.isCork ? 2.6 + Math.random() * 2.2 : 2.0 + Math.random() * 1.6,
+              life: 0.28 + Math.random() * 0.18,
+              maxLife: 0.46,
+              color: fl.color,
+              gravity: 40,
+            });
+          }
+        } else {
+          skier.spinScaleX = 1;
+        }
 
         if (fl.elapsed >= fl.duration) {
           if (isTitleDemo) {
             skier.activeFlip = null;
+            skier.spinScaleX = 1;
             if (skier.activePose && skier.activePose.fusedWithFlip) skier.activePose = null;
           } else {
             completeActiveFlip();
@@ -1915,10 +2010,12 @@
         }
       } else if (skier.crashTimer > 0) {
         skier.angle += dt * 9;
+        skier.spinScaleX = 1;
       } else {
         // Naturally align skis toward trajectory / landing slope
         const targetAngle = clamp(Math.atan2(skier.vy, skier.vx) * 0.55, -0.45, 0.52);
         skier.angle = lerp(skier.angle, targetAngle, clamp(dt * 6, 0, 1));
+        skier.spinScaleX = lerp(skier.spinScaleX, 1, clamp(dt * 12, 0, 1));
       }
 
       // Advance active pose (grab / eagle channel — held through flip if fused!)
@@ -1940,9 +2037,9 @@
         const landingSlope = getTerrainSlope(skier.x);
         const landingAngle = Math.atan(landingSlope);
 
-        // Check if skier landed mid-flip (upside down!)
+        // Check if skier landed mid-flip / mid-cork (upside down!)
         let botchedFlip = false;
-        if (!isTitleDemo && skier.activeFlip) {
+        if (!isTitleDemo && skier.activeFlip && skier.activeFlip.riskyLanding) {
           const p = skier.activeFlip.elapsed / skier.activeFlip.duration;
           if (p > 0.22 && p < 0.8) {
             botchedFlip = true;
@@ -1953,12 +2050,12 @@
         skier.vy = landingSlope * skier.vx;
 
         if (botchedFlip) {
-          triggerCrash("BOTCHED FLIP!");
+          triggerCrash(skier.activeFlip && skier.activeFlip.isCork ? "BOTCHED CORK!" : "BOTCHED FLIP!");
         } else {
-          // Generously credit a flip >= 78% done (including its fused grab/eagle!)
+          // Generously credit a flip/360/cork >= 76% done (including its fused grab/eagle!)
           if (!isTitleDemo && skier.activeFlip) {
             const p = skier.activeFlip.elapsed / skier.activeFlip.duration;
-            if (p >= 0.78) {
+            if (p >= 0.76 || (!skier.activeFlip.riskyLanding && p >= 0.65)) {
               completeActiveFlip();
             } else {
               skier.activeFlip = null;
@@ -1974,6 +2071,7 @@
           skier.activePose = null;
           skier.queuedFlip = null;
           skier.queuedPose = null;
+          skier.spinScaleX = 1;
           skier.angle = landingAngle;
 
           // Bank combo points on clean landing (scaled by trail score multiplier!)
@@ -2614,7 +2712,7 @@
 
   function drawSkierRig(targetCtx, gear, pose) {
     const { ski, pole, outfit } = gear;
-    const { isTuck, isGrab, isEagle, trickColor } = pose;
+    const { isTuck, isGrab, isEagle, isJapan, isCork, trickColor } = pose;
 
     const skiPrimary = ski.rainbow
       ? `hsl(${(elapsedTime * 190) % 360}, 92%, 56%)`
@@ -2623,7 +2721,7 @@
       ? `hsl(${(elapsedTime * 190 + 75) % 360}, 96%, 68%)`
       : ski.secondary;
 
-    // Subtle trick aura ring while performing a trick
+    // Subtle trick aura ring while performing a trick (double orbital ring for Cork 7 / Cork 9!)
     if (trickColor) {
       targetCtx.save();
       targetCtx.strokeStyle = trickColor;
@@ -2632,12 +2730,38 @@
       targetCtx.beginPath();
       targetCtx.arc(0, -22, 32, 0, Math.PI * 2);
       targetCtx.stroke();
+      if (isCork) {
+        targetCtx.globalAlpha = 0.42;
+        targetCtx.lineWidth = 2.2;
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, -22, 39, 17, elapsedTime * 8, 0, Math.PI * 2);
+        targetCtx.stroke();
+      }
       targetCtx.restore();
     }
 
     // Skis
     targetCtx.lineCap = "round";
-    if (isGrab) {
+    if (isJapan) {
+      // Japan Grab: skis angled sharply up behind the body!
+      targetCtx.save();
+      targetCtx.translate(-9, -13);
+      targetCtx.rotate(-0.78);
+      targetCtx.strokeStyle = skiPrimary;
+      targetCtx.lineWidth = 4.8;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-20, 0);
+      targetCtx.lineTo(22, 0);
+      targetCtx.quadraticCurveTo(27, 0, 29, -5);
+      targetCtx.stroke();
+      targetCtx.strokeStyle = skiSecondary;
+      targetCtx.lineWidth = 2.2;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-17, -1.5);
+      targetCtx.lineTo(20, -1.5);
+      targetCtx.stroke();
+      targetCtx.restore();
+    } else if (isGrab) {
       targetCtx.save();
       targetCtx.translate(0, -8);
       targetCtx.rotate(-0.42);
@@ -2687,9 +2811,9 @@
     }
 
     // Legs & boots
-    const hipY = isTuck ? -16 : isGrab ? -18 : -21;
-    const shoulderX = isTuck ? 8 : isEagle ? 0 : 4;
-    const shoulderY = isTuck ? -27 : isEagle ? -38 : -36;
+    const hipY = isTuck ? -16 : isGrab || isJapan ? -19 : -21;
+    const shoulderX = isTuck ? 8 : isEagle ? 0 : isJapan ? 7 : 4;
+    const shoulderY = isTuck ? -27 : isEagle ? -38 : isJapan ? -34 : -36;
 
     targetCtx.strokeStyle = outfit.pants;
     targetCtx.lineWidth = 5.5;
@@ -2699,6 +2823,13 @@
       targetCtx.moveTo(-14, -7);
       targetCtx.lineTo(0, hipY);
       targetCtx.lineTo(14, -7);
+      targetCtx.stroke();
+    } else if (isJapan) {
+      // Deep backward knee tuck for authentic Japan Grab silhouette!
+      targetCtx.beginPath();
+      targetCtx.moveTo(-11, -14);
+      targetCtx.lineTo(7, -14);
+      targetCtx.lineTo(-2, hipY);
       targetCtx.stroke();
     } else if (isGrab) {
       targetCtx.beginPath();
@@ -2743,6 +2874,15 @@
 
       drawPoleSegment(targetCtx, pole, -18, shoulderY - 12, -33, shoulderY - 22);
       drawPoleSegment(targetCtx, pole, 18, shoulderY - 12, 33, shoulderY - 22);
+    } else if (isJapan) {
+      // Back hand reaches behind knees to grab the outside ski edge; lead arm flung forward!
+      targetCtx.beginPath();
+      targetCtx.moveTo(shoulderX, shoulderY);
+      targetCtx.lineTo(-10, -14);
+      targetCtx.moveTo(shoulderX, shoulderY);
+      targetCtx.lineTo(20, shoulderY - 9);
+      targetCtx.stroke();
+      drawPoleSegment(targetCtx, pole, 20, shoulderY - 9, 34, shoulderY - 18);
     } else if (isGrab) {
       targetCtx.beginPath();
       targetCtx.moveTo(shoulderX, shoulderY);
@@ -2820,14 +2960,18 @@
     ctx.fill();
     ctx.restore();
 
-    // Active trick pose info (supports simultaneous Flip + Grab/Eagle fusion!)
-    const isGrab = Boolean(skier.activePose && skier.activePose.id === "grab");
-    const isEagle = Boolean(skier.activePose && skier.activePose.id === "eagle");
+    // Active trick pose info (supports 360 Japan Grab, Cork 7/9, and Flip/Cork + Grab/Eagle fusion!)
+    const isJapan = Boolean(skier.activeFlip && skier.activeFlip.builtInPose === "japan");
+    const isGrab = !isJapan && Boolean(skier.activePose && skier.activePose.id === "grab");
+    const isEagle = !isJapan && Boolean(skier.activePose && skier.activePose.id === "eagle");
+    const isCork = Boolean(skier.activeFlip && skier.activeFlip.isCork);
     const isFusion = Boolean(skier.activeFlip && skier.activePose);
     const pose = {
-      isTuck: !isGrab && !isEagle && (skier.tucking || Boolean(skier.activeFlip)),
+      isTuck: !isJapan && !isGrab && !isEagle && (skier.tucking || Boolean(skier.activeFlip)),
       isGrab,
       isEagle,
+      isJapan,
+      isCork,
       trickColor: isFusion
         ? "#fde047"
         : skier.activeFlip
@@ -2840,6 +2984,7 @@
     ctx.save();
     ctx.translate(skier.x, skier.y);
     ctx.rotate(skier.angle);
+    ctx.scale(skier.spinScaleX, 1);
     drawSkierRig(ctx, gear, pose);
     ctx.restore();
   }
@@ -3109,7 +3254,7 @@
       return;
     }
 
-    // Distinct buttons for distinct tricks (Z/X/C/V, 1/2/3/4, or J/K/L/I)
+    // Distinct buttons for distinct tricks (Z/X/C/V/B/F/G, 1-7, or J/K/L/I/U/O/H)
     if (code === "KeyZ" || code === "Digit1" || code === "KeyJ") {
       requestTrick("backflip");
     } else if (code === "KeyX" || code === "Digit2" || code === "KeyK") {
@@ -3118,6 +3263,12 @@
       requestTrick("eagle");
     } else if (code === "KeyV" || code === "Digit4" || code === "KeyI") {
       requestTrick("frontflip");
+    } else if (code === "KeyB" || code === "Digit5" || code === "KeyU") {
+      requestTrick("japan360");
+    } else if (code === "KeyF" || code === "Digit6" || code === "KeyO") {
+      requestTrick("cork7");
+    } else if (code === "KeyG" || code === "Digit7" || code === "KeyH") {
+      requestTrick("cork9");
     }
   });
 

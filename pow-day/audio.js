@@ -508,6 +508,9 @@ class SkiAudio {
       grab: [440, 580, "sine"],
       eagle: [360, 520, "sine"],
       frontflip: [380, 740, "triangle"],
+      japan360: [420, 790, "triangle"],
+      cork7: [340, 880, "sawtooth"],
+      cork9: [380, 1080, "sawtooth"],
     };
     const [f1, f2, type] = startMap[trickId] || [350, 550, "triangle"];
 
