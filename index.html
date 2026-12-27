@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="css/styles.css?v=20260824_v3">
+    <link rel="stylesheet" href="css/styles.css?v=20261226_v7">
     <title>Gavin's Applications Directory & DMV Questions</title>
 </head>
 <body>
@@ -28,6 +28,28 @@
                 <button id="theme-toggle" class="icon-btn" title="Toggle Light/Dark Theme" aria-label="Toggle theme">🌙</button>
             </div>
         </div>
+
+        <!-- Top Section Selector -->
+        <nav class="section-selector-bar" aria-label="App Sections">
+            <div class="section-selector-inner" id="section-selector" role="tablist">
+                <button class="section-tab active" role="tab" aria-selected="true" data-section="all" type="button">
+                    <span class="tab-icon">✨</span>
+                    <span class="tab-label">All</span>
+                </button>
+                <button class="section-tab" role="tab" aria-selected="false" data-section="games" type="button">
+                    <span class="tab-icon">🎮</span>
+                    <span class="tab-label">Games</span>
+                </button>
+                <button class="section-tab" role="tab" aria-selected="false" data-section="educational" type="button">
+                    <span class="tab-icon">🎓</span>
+                    <span class="tab-label">Educational</span>
+                </button>
+                <button class="section-tab" role="tab" aria-selected="false" data-section="businesses" type="button">
+                    <span class="tab-icon">💼</span>
+                    <span class="tab-label">Businesses</span>
+                </button>
+            </div>
+        </nav>
     </header>
 
     <main class="app-content">
@@ -37,23 +59,23 @@
         <section id="view-directory" class="view-panel active">
             <div class="directory-hero">
                 <h1>Welcome to Gavin's App Hub</h1>
-                <p class="subtitle">Explore my web applications, interactive study tools, and software projects.</p>
+                <p class="subtitle">Explore my games, educational study tools, and business projects.</p>
                 
                 <div class="directory-search-wrapper">
                     <span class="search-icon">🔍</span>
-                    <input type="text" id="dir-search-input" placeholder="Search applications, tools, and projects..." autocomplete="off">
+                    <input type="text" id="dir-search-input" placeholder="Search games, educational tools, and businesses..." autocomplete="off">
                 </div>
             </div>
 
             <!-- Featured Application Banner -->
-            <div class="featured-section">
+            <div class="featured-section" id="featured-section">
                 <div class="section-label">⭐ FEATURED APPLICATION</div>
                 <div class="featured-card card" id="featured-dmv-card" role="button" tabindex="0">
                     <div class="featured-icon">🐻</div>
                     <div class="featured-content">
                         <div class="featured-badges">
                             <span class="badge badge-live">● Live App</span>
-                            <span class="badge badge-category">Education & DMV</span>
+                            <span class="badge badge-category">Educational</span>
                         </div>
                         <h2 class="featured-title">California DMV Practice Questions</h2>
                         <p class="featured-desc">Mobile-first, auto-advancing question system with visual diagrams, instant feedback screens, and live accuracy tracking.</p>
@@ -69,14 +91,8 @@
                 </div>
             </div>
 
-            <!-- All Applications Grid -->
-            <div class="all-apps-section">
-                <div class="section-header-row">
-                    <h2>📱 All Applications & Projects</h2>
-                    <span id="apps-count-badge" class="apps-count">5 Apps Available</span>
-                </div>
-                <div class="apps-grid" id="apps-grid-container"></div>
-            </div>
+            <!-- Categorized Sections Container -->
+            <div class="sections-container" id="sections-container"></div>
 
             <!-- Footer -->
             <footer class="directory-footer">
@@ -194,11 +210,11 @@
     </main>
 
     <!-- Scripts with Cache Busting -->
-    <script src="js/apps-data.js?v=20261226_v6"></script>
+    <script src="js/apps-data.js?v=20261226_v7"></script>
     <script src="js/questions.js?v=20260824_v5"></script>
     <script src="js/illustrations.js?v=20260824_v5"></script>
     <script src="js/animations.js?v=20260824_v5"></script>
     <script src="js/adaptive-engine.js?v=20260824_v5"></script>
-    <script src="js/app.js?v=20261226_v6"></script>
+    <script src="js/app.js?v=20261226_v7"></script>
 </body>
 </html>

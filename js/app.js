@@ -3,6 +3,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- State Initialization ---
     const allQuestions = typeof QUESTIONS !== 'undefined' ? QUESTIONS : [];
     const appsDirectory = typeof APPS_DIRECTORY !== 'undefined' ? APPS_DIRECTORY : [];
+    const appSections = typeof APP_SECTIONS !== 'undefined' ? APP_SECTIONS : [];
+    const validSectionIds = new Set(['all', ...appSections.map(s => s.id)]);
     
     // Initialize Adaptive Recommendation Engine
     const adaptiveEngine = typeof AdaptiveRecommendationEngine !== 'undefined'
@@ -12,6 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentIndex = 0;
     let currentAppView = 'directory'; // 'directory' | 'dmv'
     let currentDmvSubView = 'question'; // 'question' | 'feedback'
+    let activeSection = 'all'; // 'all' | 'games' | 'educational' | 'businesses'
 
     // Load persisted state
     let answers = {};
@@ -35,7 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 reg.update();
             }
         });
-        navigator.serviceWorker.register('./sw.js?v=20260824_v2').then(reg => {
+        navigator.serviceWorker.register('./sw.js?v=20261226_v7').then(reg => {
             reg.update();
         }).catch(err => console.log('SW failed:', err));
     }
@@ -66,8 +69,60 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('theme-toggle')?.addEventListener('click', toggleTheme);
     initTheme();
 
+    // --- Top Section Selector Helpers ---
+    const updateSectionTabsUI = () => {
+        const tabs = document.querySelectorAll('#section-selector .section-tab');
+        tabs.forEach(tab => {
+            const secId = tab.dataset.section;
+            const isActive = secId === activeSection;
+            tab.classList.toggle('active', isActive);
+            tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+    };
+
+    const initSectionTabCounts = () => {
+        const tabs = document.querySelectorAll('#section-selector .section-tab');
+        tabs.forEach(tab => {
+            const secId = tab.dataset.section;
+            const count = secId === 'all'
+                ? appsDirectory.length
+                : appsDirectory.filter(app => app.section === secId).length;
+
+            if (count > 0) {
+                let badge = tab.querySelector('.tab-count');
+                if (!badge) {
+                    badge = document.createElement('span');
+                    badge.className = 'tab-count';
+                    tab.appendChild(badge);
+                }
+                badge.textContent = count;
+            }
+        });
+    };
+
+    const setActiveSection = (sectionId, updateHash = true) => {
+        const nextSection = validSectionIds.has(sectionId) ? sectionId : 'all';
+        activeSection = nextSection;
+        updateSectionTabsUI();
+
+        if (currentAppView !== 'directory') {
+            switchAppView('directory', false);
+        } else {
+            renderDirectory();
+        }
+
+        if (updateHash) {
+            const nextHash = activeSection === 'all' ? 'directory' : activeSection;
+            if (window.location.hash !== `#${nextHash}`) {
+                window.location.hash = nextHash;
+            }
+        }
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     // --- Top-Level View Routing (Directory vs DMV) ---
-    const switchAppView = (targetView) => {
+    const switchAppView = (targetView, updateHash = true) => {
         currentAppView = targetView;
         const dirView = document.getElementById('view-directory');
         const dmvView = document.getElementById('view-dmv');
@@ -78,7 +133,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (dmvView) dmvView.style.display = 'none';
             if (globalNavbar) globalNavbar.style.display = 'block';
 
-            window.location.hash = 'directory';
+            if (updateHash) {
+                const targetHash = activeSection === 'all' ? 'directory' : activeSection;
+                if (window.location.hash !== `#${targetHash}`) {
+                    window.location.hash = targetHash;
+                }
+            }
+            updateSectionTabsUI();
             renderDirectory();
         } else {
             if (dirView) dirView.style.display = 'none';
@@ -86,7 +147,9 @@ document.addEventListener('DOMContentLoaded', () => {
             // Hide the global header completely for distraction-free mobile screen
             if (globalNavbar) globalNavbar.style.display = 'none';
 
-            window.location.hash = 'dmv';
+            if (updateHash && window.location.hash !== '#dmv') {
+                window.location.hash = 'dmv';
+            }
             
             // Check if current question was already answered -> show feedback screen, else question screen
             const currentQ = allQuestions[currentIndex];
@@ -119,57 +182,137 @@ document.addEventListener('DOMContentLoaded', () => {
         window.scrollTo({ top: 0, behavior: 'instant' });
     };
 
-    // --- Render Directory Page ---
-    const renderDirectory = (searchQuery = '') => {
-        const container = document.getElementById('apps-grid-container');
-        const countBadge = document.getElementById('apps-count-badge');
+    // --- Render Directory Page (Sectioned by Games, Educational, Businesses) ---
+    const renderAppCardHtml = (app) => {
+        let statusClass = 'app-status-live';
+        if (app.statusType === 'active') statusClass = 'app-status-active';
+        else if (app.statusType === 'soon') statusClass = 'app-status-soon';
+
+        const tagsHtml = app.tags.map(t => `<span class="tag">${t}</span>`).join(' ');
+
+        let ctaText = 'Coming Soon';
+        if (app.actionType === 'internal') ctaText = 'Open App →';
+        else if (app.actionType === 'page') ctaText = app.section === 'games' ? 'Play Game →' : 'Open →';
+        else if (app.actionType === 'external') ctaText = 'Visit ↗';
+
+        return `
+            <div class="app-card" data-id="${app.id}" data-action="${app.actionType}" data-url="${app.actionUrl}">
+                <div class="app-card-header">
+                    <span class="app-card-icon">${app.icon}</span>
+                    <span class="app-status-badge ${statusClass}">${app.status}</span>
+                </div>
+                <h3 class="app-card-title">${app.title}</h3>
+                <div class="app-card-tagline">${app.tagline}</div>
+                <p class="app-card-desc">${app.description}</p>
+                <div class="app-tags" style="margin-bottom:14px;">${tagsHtml}</div>
+                <div class="app-card-footer">
+                    <span class="app-card-category">${app.category}</span>
+                    <span class="app-card-cta">${ctaText}</span>
+                </div>
+            </div>
+        `;
+    };
+
+    const renderDirectory = (searchQueryOverride) => {
+        const container = document.getElementById('sections-container');
+        const featuredSection = document.getElementById('featured-section');
+        const searchInput = document.getElementById('dir-search-input');
         if (!container) return;
 
-        let list = appsDirectory;
-        if (searchQuery && searchQuery.trim() !== '') {
-            const q = searchQuery.toLowerCase().trim();
-            list = list.filter(app => 
-                app.title.toLowerCase().includes(q) ||
-                app.description.toLowerCase().includes(q) ||
-                app.tagline.toLowerCase().includes(q) ||
-                app.tags.some(t => t.toLowerCase().includes(q))
+        const rawQuery = typeof searchQueryOverride === 'string'
+            ? searchQueryOverride
+            : (searchInput ? searchInput.value : '');
+        const query = rawQuery.toLowerCase().trim();
+        const isSearching = query.length > 0;
+
+        // Show Featured banner only on the "All" overview when not actively searching
+        if (featuredSection) {
+            featuredSection.style.display = (activeSection === 'all' && !isSearching) ? 'block' : 'none';
+        }
+
+        const matchesSearch = (app) => {
+            if (!isSearching) return true;
+            return (
+                app.title.toLowerCase().includes(query) ||
+                app.description.toLowerCase().includes(query) ||
+                app.tagline.toLowerCase().includes(query) ||
+                app.category.toLowerCase().includes(query) ||
+                app.section.toLowerCase().includes(query) ||
+                app.tags.some(t => t.toLowerCase().includes(query))
             );
-        }
+        };
 
-        if (countBadge) countBadge.textContent = `${list.length} Apps Available`;
-
-        if (list.length === 0) {
-            container.innerHTML = `<div class="card" style="text-align:center; grid-column:1/-1;"><p>No applications matched your search.</p></div>`;
-            return;
-        }
+        const visibleSections = activeSection === 'all'
+            ? appSections
+            : appSections.filter(s => s.id === activeSection);
 
         let html = '';
-        list.forEach(app => {
-            let statusClass = 'app-status-live';
-            if (app.statusType === 'active') statusClass = 'app-status-active';
-            else if (app.statusType === 'soon') statusClass = 'app-status-soon';
+        let totalRenderedCards = 0;
 
-            const tagsHtml = app.tags.map(t => `<span class="tag">${t}</span>`).join(' ');
+        visibleSections.forEach(section => {
+            const sectionApps = appsDirectory.filter(app => app.section === section.id && matchesSearch(app));
+            totalRenderedCards += sectionApps.length;
+
+            // While searching in "All" view, omit sections with 0 search matches
+            if (isSearching && activeSection === 'all' && sectionApps.length === 0) {
+                return;
+            }
+
+            const countLabel = sectionApps.length > 0
+                ? `${sectionApps.length} ${sectionApps.length === 1 ? 'App' : 'Apps'}`
+                : 'Coming Soon';
+            const countClass = sectionApps.length > 0 ? 'apps-count' : 'apps-count apps-count-soon';
+
+            let bodyHtml = '';
+            if (sectionApps.length > 0) {
+                bodyHtml = `<div class="apps-grid">${sectionApps.map(renderAppCardHtml).join('')}</div>`;
+            } else if (isSearching) {
+                bodyHtml = `
+                    <div class="section-empty-card">
+                        <div class="section-empty-icon">🔍</div>
+                        <div class="section-empty-title">No matches in ${section.title}</div>
+                        <p class="section-empty-text">Try a different search term or check all sections.</p>
+                        <div class="section-empty-actions">
+                            <button type="button" class="btn-secondary-pill" id="btn-search-all-sections">Search All Sections</button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                bodyHtml = `
+                    <div class="section-empty-card">
+                        <div class="section-empty-icon">${section.emptyIcon}</div>
+                        <div class="section-empty-title">${section.emptyTitle}</div>
+                        <p class="section-empty-text">${section.emptyText}</p>
+                    </div>
+                `;
+            }
 
             html += `
-                <div class="app-card" data-id="${app.id}" data-action="${app.actionType}" data-url="${app.actionUrl}">
-                    <div class="app-card-header">
-                        <span class="app-card-icon">${app.icon}</span>
-                        <span class="app-status-badge ${statusClass}">${app.status}</span>
+                <section class="directory-section" id="section-${section.id}" data-section-id="${section.id}">
+                    <div class="section-header-row">
+                        <div class="section-title-group">
+                            <h2><span>${section.icon}</span> ${section.title}</h2>
+                            <p class="section-subtitle">${section.subtitle}</p>
+                        </div>
+                        <span class="${countClass}">${countLabel}</span>
                     </div>
-                    <h3 class="app-card-title">${app.title}</h3>
-                    <div class="app-card-tagline">${app.tagline}</div>
-                    <p class="app-card-desc">${app.description}</p>
-                    <div class="app-tags" style="margin-bottom:14px;">${tagsHtml}</div>
-                    <div class="app-card-footer">
-                        <span class="app-card-category">${app.category}</span>
-                        <span class="app-card-cta">
-                            ${app.actionType === 'internal' ? 'Open App →' : (app.actionType === 'page' ? 'Play Game →' : (app.actionType === 'external' ? 'Visit ↗' : 'Coming Soon'))}
-                        </span>
+                    ${bodyHtml}
+                </section>
+            `;
+        });
+
+        if (isSearching && totalRenderedCards === 0 && activeSection === 'all') {
+            html = `
+                <div class="section-empty-card">
+                    <div class="section-empty-icon">🔍</div>
+                    <div class="section-empty-title">No matching projects found</div>
+                    <p class="section-empty-text">No games, educational apps, or businesses matched "${rawQuery.replace(/</g, '&lt;')}". </p>
+                    <div class="section-empty-actions">
+                        <button type="button" class="btn-secondary-pill" id="btn-clear-search">Clear Search</button>
                     </div>
                 </div>
             `;
-        });
+        }
 
         container.innerHTML = html;
 
@@ -185,6 +328,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     window.open(url, '_blank', 'noopener');
                 }
             });
+        });
+
+        container.querySelector('#btn-search-all-sections')?.addEventListener('click', () => {
+            setActiveSection('all');
+        });
+
+        container.querySelector('#btn-clear-search')?.addEventListener('click', () => {
+            if (searchInput) searchInput.value = '';
+            renderDirectory('');
         });
     };
 
@@ -459,7 +611,19 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // --- Global Event Listeners ---
-    document.getElementById('brand-home')?.addEventListener('click', () => switchAppView('directory'));
+    document.getElementById('brand-home')?.addEventListener('click', () => {
+        const searchInput = document.getElementById('dir-search-input');
+        if (searchInput) searchInput.value = '';
+        setActiveSection('all');
+    });
+
+    document.getElementById('section-selector')?.addEventListener('click', (e) => {
+        const tab = e.target.closest('.section-tab');
+        if (tab && tab.dataset.section) {
+            setActiveSection(tab.dataset.section);
+        }
+    });
+
     document.getElementById('btn-back-to-directory')?.addEventListener('click', () => switchAppView('directory'));
     document.getElementById('footer-dmv-link')?.addEventListener('click', (e) => {
         e.preventDefault();
@@ -534,11 +698,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // --- Initial Route ---
-    const initialHash = window.location.hash;
-    if (initialHash === '#dmv' || window.location.pathname.includes('/dmv')) {
-        switchAppView('dmv');
-    } else {
-        switchAppView('directory');
-    }
+    // --- Route Handling (Initial + Hash Navigation) ---
+    const applyRouteFromLocation = () => {
+        const rawHash = window.location.hash.replace(/^#/, '').toLowerCase();
+        if (rawHash === 'dmv' || window.location.pathname.includes('/dmv')) {
+            switchAppView('dmv', false);
+            return;
+        }
+        if (validSectionIds.has(rawHash)) {
+            activeSection = rawHash;
+        } else {
+            activeSection = 'all';
+        }
+        switchAppView('directory', false);
+    };
+
+    window.addEventListener('hashchange', applyRouteFromLocation);
+
+    initSectionTabCounts();
+    applyRouteFromLocation();
 });

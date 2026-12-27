@@ -1,21 +1,42 @@
+// Section definitions for Gavin's Applications Directory
+const APP_SECTIONS = [
+    {
+        id: "games",
+        label: "Games",
+        icon: "🎮",
+        title: "Games",
+        subtitle: "Fast-paced browser arcade games & playable experiments",
+        emptyIcon: "🕹️",
+        emptyTitle: "More Games Coming Soon",
+        emptyText: "New playable arcade games will appear right here."
+    },
+    {
+        id: "educational",
+        label: "Educational",
+        icon: "🎓",
+        title: "Educational",
+        subtitle: "Interactive study tools, practice tests & learning apps",
+        emptyIcon: "📚",
+        emptyTitle: "More Study Tools Coming Soon",
+        emptyText: "New educational apps and interactive guides will appear right here."
+    },
+    {
+        id: "businesses",
+        label: "Businesses",
+        icon: "💼",
+        title: "Businesses",
+        subtitle: "Ventures, services & business web projects",
+        emptyIcon: "🚀",
+        emptyTitle: "Business Projects Coming Soon",
+        emptyText: "Upcoming business websites, ventures, and client tools will be showcased here."
+    }
+];
+
 // Directory registry of Gavin's applications and projects
 const APPS_DIRECTORY = [
     {
-        id: "ca-dmv",
-        title: "California DMV Practice Test",
-        icon: "🐻",
-        tagline: "120 Interactive Questions with Visual Diagrams",
-        description: "Comprehensive California DMV driver's license practice test with instant feedback, custom SVG road diagrams, category filters, and full handbook explanations.",
-        category: "Education & Tools",
-        tags: ["PWA", "DMV Prep", "Interactive", "Offline Ready"],
-        status: "Live",
-        statusType: "live",
-        featured: true,
-        actionType: "internal", // launches the built-in DMV question app
-        actionUrl: "#dmv"
-    },
-    {
         id: "gotta-go-faster",
+        section: "games",
         title: "Gotta Go Faster",
         icon: "🚓",
         tagline: "8-Heist Police Chase Getaway Arcade",
@@ -30,6 +51,7 @@ const APPS_DIRECTORY = [
     },
     {
         id: "pow-day",
+        section: "games",
         title: "Pow Day",
         icon: "⛷️",
         tagline: "Side-Scroller Ski Tricks & Coin Arcade",
@@ -43,33 +65,21 @@ const APPS_DIRECTORY = [
         actionUrl: "/pow-day/"
     },
     {
-        id: "github-hub",
-        title: "GitHub Projects & Repositories",
-        icon: "💻",
-        tagline: "Open Source Code & Projects",
-        description: "Explore all public repositories, open source software, and active coding projects on GitHub.",
-        category: "Development",
-        tags: ["GitHub", "Open Source", "Code"],
-        status: "Active",
-        statusType: "active",
-        featured: false,
-        actionType: "external",
-        actionUrl: "https://github.com/gavinakatiff-hash"
-    },
-    {
-        id: "web-tools",
-        title: "Web Utilities & Apps",
-        icon: "⚡",
-        tagline: "Productivity & Developer Tools",
-        description: "Collection of fast, lightweight web utilities, calculators, and interactive browser tools.",
-        category: "Productivity",
-        tags: ["Utilities", "Fast", "Browser"],
-        status: "Coming Soon",
-        statusType: "soon",
-        featured: false,
-        actionType: "placeholder",
-        actionUrl: "#"
+        id: "ca-dmv",
+        section: "educational",
+        title: "California DMV Practice Test",
+        icon: "🐻",
+        tagline: "120 Interactive Questions with Visual Diagrams",
+        description: "Comprehensive California DMV driver's license practice test with instant feedback, custom SVG road diagrams, adaptive review, and full handbook explanations.",
+        category: "Education & DMV",
+        tags: ["PWA", "DMV Prep", "Interactive", "Offline Ready"],
+        status: "Live",
+        statusType: "live",
+        featured: true,
+        actionType: "internal", // launches the built-in DMV question app
+        actionUrl: "#dmv"
     }
 ];
 
+window.APP_SECTIONS = APP_SECTIONS;
 window.APPS_DIRECTORY = APPS_DIRECTORY;
