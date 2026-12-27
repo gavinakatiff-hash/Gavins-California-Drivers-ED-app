@@ -54,10 +54,71 @@
       '6. LIVE PRODUCT DEMO MOCKUP: Fill "appDemo" with 3 short, specific, concrete steps/features of what the user\'s app/business actually does (max 34 chars each) and a punchy "demoTitle" (max 24 chars) so the animated phone/card mockup on screen visually demonstrates their actual product!',
       '7. CAMERA SHOTS: Mix shots naturally: "two-shot" (both talking), "speaker-closeup" (active speaker close-up), "phone-demo" (character beside live animated mockup of the app/product), and "cta-finale" (final scene ONLY).',
       '8. PACING: Return EXACTLY ' + sceneCount + ' scenes totaling ' + durationSec + 's (~' + perSceneSec + 's each), ' + wordTarget + ' total spoken words.',
+      '9. SOUND LIKE REAL PEOPLE: Write the way two American friends actually talk out loud. Use contractions (it\'s, you\'re, I\'ve, don\'t), casual everyday words, and short natural reactions ("Wait, seriously?", "Okay, that\'s actually smart.", "Huh, I didn\'t know that."). Each line must directly respond to the line before it, like a real back-and-forth. Vary line length (3-18 words). No sales-pitch voice, no buzzwords, no exclamation mark on every line.',
+      '10. NEVER SAY CHARACTER NAMES OUT LOUD. Real friends almost never address each other by name mid-conversation. Do NOT write "Hey Marcus", "You know, Chloe", "Right, Sam?" or any name in narration. Names belong ONLY in the cast array.',
+      '11. Say the brand name at most twice in the whole script. Write narration as plain spoken text: no emojis, no hashtags, no ALL CAPS words (except real acronyms like DMV), no em dashes, no stage directions or parentheses.',
       '',
       'JSON SCHEMA:',
       '{"brand":"Exact Brand/App Name","setting":"cafe|gym|office|bakery|outdoor|studio","accentColor":"#hex","cta":"2-4 word CTA","offerBadge":"short offer or empty","caption":"social post caption + 4 hashtags","isDialogue":true/false,"cast":[{"name":"First Name","voice":"ava|andrew|emma|brian"}],"appDemo":{"demoTitle":"What app does","steps":["Concrete step 1","Concrete step 2","Concrete step 3"]},"scenes":[{"beat":"short beat","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"two-shot|speaker-closeup|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"Exact natural spoken English line"}]}'
     ].join('\n');
+  }
+
+  function escapeRegex(s) {
+    return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  // Make every spoken line sound fluent & human for the TTS voice:
+  //  - strips vocative character names ("Hey Marcus," / ", Chloe!" / "right, Sam?")
+  //  - removes emojis, hashtags, stage directions, and symbols TTS reads awkwardly
+  function sanitizeSpokenLine(text, names) {
+    let s = String(text || '');
+
+    s = s
+      .replace(/\([^)]*\)|\[[^\]]*\]|\*[^*]*\*/g, ' ')
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
+      .replace(/#\w+/g, '')
+      .replace(/\s*[\u2014\u2013]\s*|\s+-\s+/g, ', ')
+      .replace(/&/g, ' and ')
+      .replace(/["\u201C\u201D]/g, '')
+      .replace(/\u2026/g, '...')
+      .replace(/!{2,}/g, '!')
+      .replace(/\?{2,}/g, '?');
+
+    (names || []).filter((n) => n && n.length > 1).forEach((name) => {
+      const n = escapeRegex(name);
+      // "Hey Marcus, ..." / "Oh, Chloe! ..." / "Marcus, ..." at start of sentence
+      s = s.replace(new RegExp('(^|[.!?]\\s+)((?:hey|hi|oh|okay|ok|so|yo|look|listen|well|wow|dude|man|honestly|right|yeah|no)[,!]?\\s+)?' + n + '\\s*([,!.?])\\s*([A-Za-z]?)', 'gi'),
+        (m, lead, inter, punct, next) => {
+          if (!inter) return lead + next;
+          const word = inter.replace(/[\s,!]+$/, '');
+          const exclaimable = /^(hey|hi|oh|wow|yo|no|yeah|right|okay|ok)$/i.test(word);
+          if (punct === ',' || (punct === '!' && !exclaimable)) return lead + word + ', ' + next.toLowerCase();
+          return lead + word + punct + ' ' + next;
+        });
+      // "..., Marcus." / "..., Chloe?" / "..., Sam!" at end of clause
+      s = s.replace(new RegExp(',\\s*' + n + '(?=\\s*[.!?,]|\\s*$)', 'gi'), '');
+      // "Thanks Marcus" / "Right Chloe" (no comma)
+      s = s.replace(new RegExp('\\b(thanks|thank you|right|okay|ok|hey|yeah|exactly|totally)\\s+' + n + '\\b', 'gi'), '$1');
+    });
+
+    s = s
+      .replace(/\s+([,.!?])/g, '$1')
+      .replace(/,\s*([.!?])/g, '$1')
+      .replace(/([,.!?])(?=[A-Za-z])/g, '$1 ')
+      .replace(/^[\s,.!?]+/, '')
+      .replace(/,{2,}/g, ',')
+      .replace(/,\s*$/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    // Fix screaming ALL-CAPS words (keep real acronyms up to 4 letters like DMV, AI, SAT)
+    s = s.replace(/\b[A-Z]{5,}\b/g, (w) => w.toLowerCase());
+    // Capitalize the start of every sentence
+    s = s.replace(/(^|[.!?]\s+)([a-z])/g, (m, lead, ch) => lead + ch.toUpperCase());
+
+    if (s) s = s.charAt(0).toUpperCase() + s.slice(1);
+    if (s && !/[.!?]$/.test(s)) s += '.';
+    return s;
   }
 
   function parseJsonLoose(raw) {
@@ -108,8 +169,12 @@
         : ['Type what you need', 'Instant smart results', 'Ready to share today']
     };
 
+    const castNames = cast.map((c) => c.name);
     const rawScenes = Array.isArray(rawPlan.scenes)
-      ? rawPlan.scenes.filter((s) => s && String(s.narration || '').trim().length > 1).slice(0, sceneCount)
+      ? rawPlan.scenes
+          .map((s) => (s ? { ...s, narration: sanitizeSpokenLine(s.narration, castNames) } : s))
+          .filter((s) => s && String(s.narration || '').trim().length > 1)
+          .slice(0, sceneCount)
       : [];
     const scenes = rawScenes.map((s, idx, arr) => {
       const spIdx = isDialogue ? (Number(s.speakerIdx) === 1 ? 1 : 0) : 0;
@@ -222,8 +287,10 @@
     const brandMatch = stripped.match(/\b([A-Z][A-Za-z0-9'&-]+(?:\s+(?:&|and)?\s*[A-Z][A-Za-z0-9'&-]+){0,2})\b/);
     const brand = brandMatch && !skip.has(brandMatch[1].split(' ')[0]) ? brandMatch[1] : 'Our App';
 
-    const doesMatch = stripped.match(/\b(?:that|which|where|it)\s+([^.!?]{8,110})/i);
-    const doesText = doesMatch ? doesMatch[1].trim() : stripped.slice(0, 90);
+    const doesMatch = stripped.match(/\b(?:that|which|it)\s+([^.!?]{8,110})/i);
+    const hasDoes = Boolean(doesMatch);
+    const doesText = hasDoes ? doesMatch[1].trim().replace(/[,;]+$/, '') : stripped.slice(0, 90);
+    const hasBrand = brand !== 'Our App';
     const setting = detectSetting(raw);
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -243,29 +310,44 @@
 
     let scenes;
     if (isDialogue) {
+      // Natural friend-to-friend back-and-forth: reactive, casual, no names spoken aloud
+      const explain = hasDoes
+        ? (hasBrand
+            ? pick([`Oh, it's this app called ${brand}. It basically ${doesText}.`, `It's ${brand}. It ${doesText}, and it's honestly so easy.`])
+            : pick([`Oh, it's this app I found. It basically ${doesText}.`, `It's this new app. It ${doesText}, and it's honestly so easy.`]))
+        : (hasBrand
+            ? pick([`Oh, it's ${brand}. I use it pretty much every day now.`, `It's called ${brand}. Honestly, I can't believe I didn't find it sooner.`])
+            : `Oh, it's this app I found. I use it pretty much every day now.`);
       const pool = [
-        { beat: 'Hook', speakerIdx: 0, emotion: 'curious', shot: 'two-shot', demoStepIdx: 0, narration: pick([`Wait, how did you finish that so fast?`, `Hold on — what app are you using right now?`, `Okay, seriously, how did you pull that off?`]) },
-        { beat: 'Explain', speakerIdx: 1, emotion: 'happy', shot: 'phone-demo', demoStepIdx: 1, narration: `It's called ${brand}. It literally ${doesText}.` },
-        { beat: 'Reaction', speakerIdx: 0, emotion: 'surprised', shot: 'speaker-closeup', demoStepIdx: 1, narration: `Wait, really? You don't have to do all of that by hand anymore?` },
-        { beat: 'Walkthrough', speakerIdx: 1, emotion: 'excited', shot: 'phone-demo', demoStepIdx: 2, narration: `Not at all! You just put in what you want, and ${brand} handles the whole thing automatically.` },
-        { beat: 'Benefit', speakerIdx: 0, emotion: 'happy', shot: 'two-shot', demoStepIdx: 2, narration: `That saves so much time every single week. Send me the link right now!` },
-        { beat: 'CTA', speakerIdx: 1, emotion: 'excited', shot: 'cta-finale', demoStepIdx: 2, narration: `Go try ${brand} for yourself today — tap the link below!` }
+        { beat: 'Hook', speakerIdx: 0, emotion: 'curious', shot: 'two-shot', demoStepIdx: 0, narration: pick([`Okay, what are you looking at? You've been smiling at your phone for like five minutes.`, `Wait, what is that? That looks way easier than what I've been doing.`, `Hold on, how'd you get that done so fast?`]) },
+        { beat: 'Explain', speakerIdx: 1, emotion: 'happy', shot: 'phone-demo', demoStepIdx: 1, narration: explain },
+        { beat: 'Reaction', speakerIdx: 0, emotion: 'surprised', shot: 'speaker-closeup', demoStepIdx: 1, narration: pick([`Huh. And that actually works?`, `Wait, seriously? That's it?`, `No way. How does that even work?`]) },
+        { beat: 'Walkthrough', speakerIdx: 1, emotion: 'excited', shot: 'phone-demo', demoStepIdx: 2, narration: pick([`Yeah, you just open it up and it walks you through everything. Took me like a minute to figure out.`, `Look, you just tap here, and it handles the rest. That's literally the whole thing.`]) },
+        { beat: 'Benefit', speakerIdx: 0, emotion: 'happy', shot: 'two-shot', demoStepIdx: 2, narration: pick([`Okay, that's actually really smart. I need that.`, `Honestly, that would save me so much time.`, `Alright, you got me. Send me the link.`]) },
+        { beat: 'CTA', speakerIdx: 1, emotion: 'excited', shot: 'cta-finale', demoStepIdx: 2, narration: hasBrand ? pick([`Just look up ${brand}. You'll see what I mean.`, `Grab ${brand}. The link's right below.`]) : `Seriously, try it. The link's right below.` }
       ];
+      const ctaByFirst = { beat: 'CTA', speakerIdx: 0, emotion: 'excited', shot: 'cta-finale', demoStepIdx: 2, narration: hasBrand ? pick([`Okay, I'm getting ${brand} right now.`, `Alright, I'm downloading ${brand} tonight.`]) : `Okay, I'm getting it right now.` };
       scenes = durationSec === 10
-        ? [pool[0], pool[1], pool[5]]
+        ? [pool[0], pool[1], ctaByFirst]
         : durationSec === 30
         ? pool
-        : [...pool.slice(0, 5), { beat: 'Details', speakerIdx: 1, emotion: 'happy', shot: 'phone-demo', demoStepIdx: 0, narration: `There's zero learning curve, so anyone can jump in and get results on their first try.` }, { beat: 'Trust', speakerIdx: 0, emotion: 'excited', shot: 'two-shot', demoStepIdx: 2, narration: `I'm already sold. Every business owner needs to try ${brand}.` }, pool[5]];
+        : [...pool.slice(0, 4),
+           { beat: 'Doubt', speakerIdx: 0, emotion: 'thinking', shot: 'speaker-closeup', demoStepIdx: 0, narration: `I don't know, I've tried stuff like this before and it never sticks.` },
+           { beat: 'Details', speakerIdx: 1, emotion: 'happy', shot: 'phone-demo', demoStepIdx: 0, narration: `Same, but this one's different. There's nothing to learn, it just works the first time.` },
+           pool[4],
+           { beat: 'Agree', speakerIdx: 1, emotion: 'happy', shot: 'two-shot', demoStepIdx: 2, narration: `Right? I keep telling everyone about it. The link's right below.` },
+           ctaByFirst];
     } else {
+      const name = hasBrand ? brand : 'this';
       const pool = [
-        { beat: 'Hook', speakerIdx: 0, emotion: 'excited', shot: 'speaker-closeup', demoStepIdx: 0, narration: pick([`Here is a much faster way to get this done with ${brand}.`, `Let me show you how ${brand} saves you hours every week.`]) },
-        { beat: 'Demo', speakerIdx: 0, emotion: 'happy', shot: 'phone-demo', demoStepIdx: 1, narration: `${brand} makes everything simple because it ${doesText}.` },
-        { beat: 'Ease', speakerIdx: 0, emotion: 'curious', shot: 'speaker-closeup', demoStepIdx: 1, narration: `Instead of spending hours figuring out complicated tools, you get clean results right away.` },
-        { beat: 'Features', speakerIdx: 0, emotion: 'excited', shot: 'phone-demo', demoStepIdx: 2, narration: `Just open ${brand}, enter what you need, and watch everything come together in seconds.` },
-        { beat: 'Results', speakerIdx: 0, emotion: 'happy', shot: 'speaker-closeup', demoStepIdx: 2, narration: `People love how effortless ${brand} feels from their very first try.` },
-        { beat: 'Why Switch', speakerIdx: 0, emotion: 'excited', shot: 'phone-demo', demoStepIdx: 0, narration: `Whether you are just getting started or scaling up, ${brand} keeps everything fast and simple.` },
-        { beat: 'Trust', speakerIdx: 0, emotion: 'happy', shot: 'speaker-closeup', demoStepIdx: 2, narration: `See why so many people are switching to ${brand} every single day.` },
-        { beat: 'CTA', speakerIdx: 0, emotion: 'excited', shot: 'cta-finale', demoStepIdx: 2, narration: `Try ${brand} today — tap the link below to get started!` }
+        { beat: 'Hook', speakerIdx: 0, emotion: 'excited', shot: 'speaker-closeup', demoStepIdx: 0, narration: pick([`Okay, I have to show you something I've been using a lot lately.`, `So, I finally found something that actually makes this easier.`]) },
+        { beat: 'Demo', speakerIdx: 0, emotion: 'happy', shot: 'phone-demo', demoStepIdx: 1, narration: hasDoes ? (hasBrand ? `It's called ${name}, and it ${doesText}.` : `Basically, it ${doesText}.`) : (hasBrand ? `It's called ${brand}, and honestly, it just makes everything simpler.` : `Honestly, it just makes everything so much simpler.`) },
+        { beat: 'Ease', speakerIdx: 0, emotion: 'curious', shot: 'speaker-closeup', demoStepIdx: 1, narration: `No complicated setup, no figuring things out. You just get started.` },
+        { beat: 'Features', speakerIdx: 0, emotion: 'excited', shot: 'phone-demo', demoStepIdx: 2, narration: `See? You tap here, and it takes care of the rest in a few seconds.` },
+        { beat: 'Results', speakerIdx: 0, emotion: 'happy', shot: 'speaker-closeup', demoStepIdx: 2, narration: `I didn't expect to like it this much, but I use it pretty much every day now.` },
+        { beat: 'Why Switch', speakerIdx: 0, emotion: 'excited', shot: 'phone-demo', demoStepIdx: 0, narration: `Whether you're just starting out or you've been doing this for years, it fits right in.` },
+        { beat: 'Trust', speakerIdx: 0, emotion: 'happy', shot: 'speaker-closeup', demoStepIdx: 2, narration: `Honestly, I wish I'd found it sooner.` },
+        { beat: 'CTA', speakerIdx: 0, emotion: 'excited', shot: 'cta-finale', demoStepIdx: 2, narration: hasBrand ? `Give ${brand} a try. The link's right below.` : `Give it a try. The link's right below.` }
       ];
       scenes = durationSec === 10
         ? [pool[0], pool[1], pool[7]]
@@ -300,6 +382,7 @@
 
   QuickCreate.StoryEngine = {
     createCommercialPlan,
+    sanitizeSpokenLine,
     buildLocalFallback,
     normalizePlan
   };

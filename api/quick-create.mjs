@@ -3,9 +3,10 @@
  *
  * Endpoints:
  *   GET  /api/quick-create?action=config  -> returns engine capabilities
- *   POST /api/quick-create action="tts"   -> Microsoft Neural US English TTS (Ava, Andrew, Emma, Brian)
- *                                            with automatic retry + always-on Google US English MP3 fallback
- *   POST /api/quick-create action="script"-> Free AI scriptwriter backup for custom animated commercial scenes
+ *   POST /api/quick-create action="tts"   -> Native English-only Microsoft en-US Neural voices
+ *                                            (Ava, Andrew, Emma, Brian + same-gender US fallbacks)
+ *                                            at natural rate=0 with clean standard Neural fallback
+ *   POST /api/quick-create action="script"-> Free AI scriptwriter backup
  */
 
 export const maxDuration = 60;
@@ -13,11 +14,35 @@ export const maxDuration = 60;
 const EDGE_TTS_BASE = "https://innoai-edge-tts-text-to-speech.hf.space";
 const POLLINATIONS_TEXT_URL = "https://text.pollinations.ai/openai";
 
-const ALLOWED_VOICES = {
-  ava: "en-US-AvaNeural - en-US (Female)",
-  andrew: "en-US-AndrewNeural - en-US (Male)",
-  emma: "en-US-EmmaNeural - en-US (Female)",
-  brian: "en-US-BrianNeural - en-US (Male)",
+// Primary: English-ONLY en-US Neural voices. (Multilingual voices auto-detect language per line
+// and can drift into a foreign accent on short/brand-heavy lines — they're now last resort.)
+// Each chain retries the SAME voice first (so a character never changes voice mid-video),
+// then same-gender native US English voices, before ever touching Google TTS.
+const VOICE_CHAINS = {
+  ava: [
+    "en-US-AvaNeural - en-US (Female)",
+    "en-US-AvaNeural - en-US (Female)",
+    "en-US-JennyNeural - en-US (Female)",
+    "en-US-AriaNeural - en-US (Female)",
+  ],
+  andrew: [
+    "en-US-AndrewNeural - en-US (Male)",
+    "en-US-AndrewNeural - en-US (Male)",
+    "en-US-GuyNeural - en-US (Male)",
+    "en-US-ChristopherNeural - en-US (Male)",
+  ],
+  emma: [
+    "en-US-EmmaNeural - en-US (Female)",
+    "en-US-EmmaNeural - en-US (Female)",
+    "en-US-AriaNeural - en-US (Female)",
+    "en-US-JennyNeural - en-US (Female)",
+  ],
+  brian: [
+    "en-US-BrianNeural - en-US (Male)",
+    "en-US-BrianNeural - en-US (Male)",
+    "en-US-ChristopherNeural - en-US (Male)",
+    "en-US-EricNeural - en-US (Male)",
+  ],
 };
 
 function jsonResponse(payload, status = 200) {
@@ -67,11 +92,11 @@ async function callEdgeTtsOnce(text, voice, rate) {
           const parsed = JSON.parse(line.slice(5).trim());
           const first = Array.isArray(parsed) ? parsed[0] : parsed;
           const url = (first && first.url) || (first && first.path ? `${EDGE_TTS_BASE}/gradio_api/file=${first.path}` : null);
-          if (!url) throw new Error("Empty Edge-TTS audio URL");
+          if (!url) throw new Error("Edge-TTS returned empty audio");
           const audioRes = await fetch(url, { signal: controller.signal });
-          if (!audioRes.ok) throw new Error(`Edge-TTS audio fetch ${audioRes.status}`);
+          if (!audioRes.ok) throw new Error(`Audio fetch ${audioRes.status}`);
           const bytes = new Uint8Array(await audioRes.arrayBuffer());
-          if (bytes.byteLength < 1000) throw new Error("Edge-TTS audio too small");
+          if (bytes.byteLength < 1000) throw new Error("Audio payload too small");
           return bytes;
         } else if (line.startsWith("data:") && evt === "error") {
           throw new Error("Edge-TTS synthesis error");
@@ -123,9 +148,9 @@ export async function GET(request) {
   const url = new URL(request.url);
   if (url.searchParams.get("action") === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v3.1",
+      engine: "quick-create-custom-animation-v3.3",
       free: true,
-      voices: Object.keys(ALLOWED_VOICES),
+      voices: Object.keys(VOICE_CHAINS),
     });
   }
   return jsonResponse({ error: "Unsupported GET action" }, 400);
@@ -136,27 +161,31 @@ export async function POST(request) {
     const body = await request.json().catch(() => null);
     if (!body) return jsonResponse({ error: "Invalid JSON body" }, 400);
 
-    // 1. Bulletproof US English TTS (2x Edge-TTS neural retries -> instant Google US English MP3 fallback!)
+    // 1. Natural Neural HD US English Voice (tries Multilingual HD -> Standard Neural -> Alternate Neural -> Google last resort)
     if (body.action === "tts") {
       const text = String(body.text || "").replace(/\s+/g, " ").trim().slice(0, 600);
       if (!text) return jsonResponse({ error: "Missing narration text" }, 400);
-      const voice = ALLOWED_VOICES[String(body.voice || "ava").toLowerCase()] || ALLOWED_VOICES.ava;
-      const rate = Math.max(-15, Math.min(25, Number(body.rate) || 5));
+      const voiceKey = String(body.voice || "ava").toLowerCase();
+      const chain = VOICE_CHAINS[voiceKey] || VOICE_CHAINS.ava;
+      // Keep rate at 0 by default for natural human cadence (avoid robotic time-stretch!)
+      const rate = Math.max(-10, Math.min(15, Number(body.rate) || 0));
 
       let mp3Bytes = null;
-      let providerUsed = "edge-tts";
+      let providerUsed = "edge-neural-hd";
 
-      for (let attempt = 0; attempt < 2; attempt++) {
+      for (let i = 0; i < chain.length; i++) {
         try {
-          mp3Bytes = await callEdgeTtsOnce(text, voice, rate);
+          mp3Bytes = await callEdgeTtsOnce(text, chain[i], rate);
+          providerUsed = chain[i] === chain[0] ? "edge-neural-en-us" : "edge-neural-en-us-alt";
           break;
         } catch (err) {
-          console.warn(`[Edge-TTS attempt ${attempt + 1} failed]`, err.message);
+          console.warn(`[TTS ${chain[i]} failed]`, err.message);
+          await new Promise((r) => setTimeout(r, 350));
         }
       }
 
       if (!mp3Bytes) {
-        providerUsed = "google-tts-fallback";
+        providerUsed = "google-tts-last-resort";
         mp3Bytes = await fetchGoogleFallbackMp3(text);
       }
 
@@ -170,12 +199,12 @@ export async function POST(request) {
       });
     }
 
-    // 2. Server backup AI Scriptwriter for Custom Animation Studio
+    // 2. Server backup AI Scriptwriter
     if (body.action === "script") {
       const prompt = String(body.prompt || "").trim().slice(0, 1500);
       if (!prompt) return jsonResponse({ error: "Missing prompt" }, 400);
       const durationSec = [10, 30, 60].includes(Number(body.durationSec)) ? Number(body.durationSec) : 10;
-      const voice = ALLOWED_VOICES[String(body.voice || "ava").toLowerCase()] ? String(body.voice).toLowerCase() : "ava";
+      const voice = VOICE_CHAINS[String(body.voice || "ava").toLowerCase()] ? String(body.voice).toLowerCase() : "ava";
       const sceneCount = durationSec === 10 ? 3 : durationSec === 30 ? 6 : 9;
       const perSceneSec = Number((durationSec / sceneCount).toFixed(1));
       const seed = Number(body.seed) || Math.floor(Math.random() * 999999);
@@ -184,14 +213,14 @@ export async function POST(request) {
         "You are a creative director for a 2D animated commercial studio.",
         "Return ONLY valid JSON (no markdown fences) matching:",
         '{"brand":"Exact Name","setting":"cafe|gym|office|bakery|outdoor|studio","accentColor":"#hex","cta":"2-4 words","offerBadge":"","caption":"social caption + 4 hashtags","isDialogue":true/false,"cast":[{"name":"First Name","voice":"ava|andrew|emma|brian"}],"appDemo":{"demoTitle":"What app does","steps":["Concrete step 1","Concrete step 2","Concrete step 3"]},"scenes":[{"beat":"label","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"two-shot|speaker-closeup|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"natural spoken US English"}]}',
-        "Rules: NEVER echo meta-prompt instructions aloud. Clearly explain what the product/app ACTUALLY does. If 2 people/friends/guys/girls talking, set isDialogue=true, provide 2 characters in cast with gender-matched voices, and alternate speakerIdx 0 and 1. Return exactly " + sceneCount + " scenes with cta-finale on the last scene."
+        "Rules: NEVER echo meta-prompt instructions aloud. Clearly explain what the product/app ACTUALLY does. Use natural conversational contractions (it's, don't, you'll) and casual rhythm so speech sounds human. If 2 people/friends/guys/girls talking, set isDialogue=true, provide 2 characters in cast with gender-matched voices, and alternate speakerIdx 0 and 1. Write it like two real American friends talking: each line reacts directly to the previous one, short natural reactions, varied line length, no sales-pitch voice. NEVER say character names in narration (no 'Hey Marcus', no 'right, Chloe?') — names only go in the cast array. Mention the brand at most twice. No emojis, hashtags, em dashes, or stage directions in narration. Return exactly " + sceneCount + " scenes with cta-finale on the last scene."
       ].join("\n");
 
       for (const modelName of ["openai-fast", "openai"]) {
         try {
           const r = await fetch(POLLINATIONS_TEXT_URL, {
             method: "POST",
-            headers: { "Content-Type": "application/json", "User-Agent": "QuickCreate/3.1" },
+            headers: { "Content-Type": "application/json", "User-Agent": "QuickCreate/3.2" },
             body: JSON.stringify({
               model: modelName,
               seed,

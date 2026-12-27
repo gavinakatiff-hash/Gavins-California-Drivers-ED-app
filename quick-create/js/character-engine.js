@@ -11,6 +11,7 @@
 
   function clamp01(v) { return Math.max(0, Math.min(1, v)); }
   function easeOutCubic(t) { const x = clamp01(t); return 1 - Math.pow(1 - x, 3); }
+  function easeInOutCubic(t) { const x = clamp01(t); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
   function easeOutBack(t) { const x = clamp01(t); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
 
   function hexToRgb(hex) {
@@ -20,6 +21,12 @@
     return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
   }
   function rgba(hex, a) { const { r, g, b } = hexToRgb(hex); return `rgba(${r},${g},${b},${a})`; }
+
+  function shadeHex(hex, amount) {
+    const { r, g, b } = hexToRgb(hex);
+    const adj = (v) => Math.max(0, Math.min(255, Math.round(v + amount)));
+    return `rgb(${adj(r)},${adj(g)},${adj(b)})`;
+  }
 
   function roundRect(ctx, x, y, w, h, r) {
     const rad = Math.min(r, w / 2, h / 2);
@@ -32,7 +39,7 @@
     ctx.closePath();
   }
 
-  // Precompute 30fps amplitude envelope from real AudioBuffer so mouth lip-sync matches EVERY syllable!
+  // Smooth 30fps temporal low-pass lip-sync envelope (eliminates jittery flickering!)
   function buildLipSyncEnvelope(audioBuffer) {
     if (!audioBuffer) return null;
     const fps = 30;
@@ -40,7 +47,7 @@
     const sr = audioBuffer.sampleRate;
     const samplesPerFrame = Math.max(1, Math.floor(sr / fps));
     const frameCount = Math.ceil(data.length / samplesPerFrame);
-    const env = new Float32Array(frameCount);
+    const raw = new Float32Array(frameCount);
 
     for (let f = 0; f < frameCount; f++) {
       let sum = 0;
@@ -48,74 +55,80 @@
       const end = Math.min(data.length, start + samplesPerFrame);
       for (let i = start; i < end; i++) sum += Math.abs(data[i]);
       const avg = sum / Math.max(1, end - start);
-      env[f] = Math.min(1, avg * 6.5);
+      raw[f] = Math.min(1, Math.pow(avg * 7.2, 0.85));
     }
-    return env;
+
+    // 5-frame Gaussian-weighted smoothing + gentle attack/release envelope
+    const smooth = new Float32Array(frameCount);
+    let prev = 0;
+    for (let f = 0; f < frameCount; f++) {
+      const a = raw[Math.max(0, f - 2)] * 0.1 +
+        raw[Math.max(0, f - 1)] * 0.22 +
+        raw[f] * 0.36 +
+        raw[Math.min(frameCount - 1, f + 1)] * 0.22 +
+        raw[Math.min(frameCount - 1, f + 2)] * 0.1;
+      // Smooth attack (0.55) and softer release (0.35) like a real human jaw
+      const val = a > prev ? prev + (a - prev) * 0.55 : prev + (a - prev) * 0.35;
+      smooth[f] = val < 0.04 ? 0 : val;
+      prev = smooth[f];
+    }
+    return smooth;
   }
 
-  function sampleMouthOpen(scene, localTime) {
+  function sampleVoiceEnergy(scene, localTime) {
     const voiceLocal = localTime - 0.14;
-    if (voiceLocal < 0) return 0;
-    if (scene.lipEnvelope && scene.lipEnvelope.length) {
-      const idx = Math.floor(voiceLocal * 30);
-      if (idx >= 0 && idx < scene.lipEnvelope.length) {
-        return scene.lipEnvelope[idx];
-      }
-      return 0;
-    }
-    // Never silently flap the mouth when no audio buffer is playing
-    return 0;
+    if (voiceLocal < 0 || !scene.lipEnvelope || !scene.lipEnvelope.length) return 0;
+    const exactFrame = voiceLocal * 30;
+    const idx = Math.floor(exactFrame);
+    const frac = exactFrame - idx;
+    if (idx < 0 || idx >= scene.lipEnvelope.length) return 0;
+    const v0 = scene.lipEnvelope[idx];
+    const v1 = scene.lipEnvelope[Math.min(scene.lipEnvelope.length - 1, idx + 1)];
+    return v0 + (v1 - v0) * frac;
   }
 
-  // ---- 6 Rich Custom Illustrated Environments ----
+  // ---- 6 Grounded Illustrated Environments ----
   function drawEnvironment(ctx, w, h, setting, accent, elapsed, scale) {
     ctx.save();
     if (setting === 'cafe') {
       const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#271a14');
-      bg.addColorStop(0.55, '#3b251a');
-      bg.addColorStop(1, '#1a110d');
+      bg.addColorStop(0, '#231712');
+      bg.addColorStop(0.6, '#362319');
+      bg.addColorStop(1, '#18100c');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
       // Sunlit cafe window
-      const winW = w * 0.56, winH = h * 0.34, wx = w * 0.22, wy = h * 0.11;
+      const winW = w * 0.58, winH = h * 0.36, wx = w * 0.21, wy = h * 0.1;
       const sky = ctx.createLinearGradient(wx, wy, wx, wy + winH);
-      sky.addColorStop(0, '#fed7aa');
-      sky.addColorStop(1, '#fb923c');
-      roundRect(ctx, wx, wy, winW, winH, 16 * scale);
+      sky.addColorStop(0, '#ffedd5');
+      sky.addColorStop(1, '#fdba74');
+      roundRect(ctx, wx, wy, winW, winH, 14 * scale);
       ctx.fillStyle = sky;
       ctx.fill();
-      ctx.strokeStyle = '#4a3022';
+      ctx.strokeStyle = '#3f281c';
       ctx.lineWidth = 6 * scale;
       ctx.stroke();
-      // Window mullions
       ctx.beginPath();
       ctx.moveTo(wx + winW / 2, wy); ctx.lineTo(wx + winW / 2, wy + winH);
       ctx.moveTo(wx, wy + winH * 0.55); ctx.lineTo(wx + winW, wy + winH * 0.55);
       ctx.stroke();
 
-      // Warm glowing pendant lamps
+      // Warm hanging pendant lamps (subtle gentle sway)
       [0.24, 0.76].forEach((rx, idx) => {
         const lx = w * rx;
-        const swing = Math.sin(elapsed * 1.1 + idx) * 3 * scale;
+        const sway = Math.sin(elapsed * 0.55 + idx) * 1.5 * scale;
         ctx.strokeStyle = '#18100c';
-        ctx.lineWidth = 2.5 * scale;
-        ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx + swing, h * 0.14); ctx.stroke();
-        const glow = ctx.createRadialGradient(lx + swing, h * 0.16, 4, lx + swing, h * 0.16, 95 * scale);
-        glow.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+        ctx.lineWidth = 2 * scale;
+        ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx + sway, h * 0.13); ctx.stroke();
+        const glow = ctx.createRadialGradient(lx + sway, h * 0.15, 4, lx + sway, h * 0.15, 90 * scale);
+        glow.addColorStop(0, 'rgba(253, 224, 71, 0.42)');
         glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
         ctx.fillStyle = glow;
-        ctx.fillRect(lx - 100 * scale, 0, 200 * scale, h * 0.35);
-        ctx.fillStyle = '#451a03';
-        ctx.beginPath(); ctx.arc(lx + swing, h * 0.14, 18 * scale, Math.PI, 0); ctx.fill();
+        ctx.fillRect(lx - 95 * scale, 0, 190 * scale, h * 0.34);
+        ctx.fillStyle = '#3f1d0b';
+        ctx.beginPath(); ctx.arc(lx + sway, h * 0.13, 17 * scale, Math.PI, 0); ctx.fill();
       });
-
-      // Wooden cafe table foreground surface
-      ctx.fillStyle = '#5c3a24';
-      ctx.fillRect(0, h * 0.72, w, h * 0.28);
-      ctx.fillStyle = '#784c30';
-      ctx.fillRect(0, h * 0.72, w, 10 * scale);
     } else if (setting === 'gym') {
       const bg = ctx.createLinearGradient(0, 0, 0, h);
       bg.addColorStop(0, '#0f172a');
@@ -124,25 +137,15 @@
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
-      // Sleek studio LED light bars
-      ctx.fillStyle = rgba(accent, 0.25);
-      for (let i = 0; i < 4; i++) {
-        const y = h * (0.14 + i * 0.13);
-        ctx.fillRect(w * 0.08, y, w * 0.84, 3 * scale);
-      }
-      // Subtle studio mirror frame
-      roundRect(ctx, w * 0.1, h * 0.12, w * 0.8, h * 0.44, 14 * scale);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+      roundRect(ctx, w * 0.08, h * 0.1, w * 0.84, h * 0.48, 14 * scale);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
       ctx.lineWidth = 2 * scale;
       ctx.stroke();
 
-      // Rubber gym floor
-      ctx.fillStyle = '#111827';
-      ctx.fillRect(0, h * 0.73, w, h * 0.27);
-      ctx.fillStyle = accent;
-      ctx.fillRect(0, h * 0.73, w, 4 * scale);
+      ctx.fillStyle = rgba(accent, 0.22);
+      ctx.fillRect(w * 0.08, h * 0.1, w * 0.84, 3 * scale);
     } else if (setting === 'office') {
       const bg = ctx.createLinearGradient(0, 0, 0, h);
       bg.addColorStop(0, '#131b2e');
@@ -151,323 +154,523 @@
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
-      // Large loft window with soft twilight/morning skyline
-      const wx = w * 0.1, wy = h * 0.1, ww = w * 0.8, wh = h * 0.42;
+      const wx = w * 0.1, wy = h * 0.09, ww = w * 0.8, wh = h * 0.44;
       const sky = ctx.createLinearGradient(wx, wy, wx, wy + wh);
-      sky.addColorStop(0, '#38bdf8');
-      sky.addColorStop(1, '#818cf8');
+      sky.addColorStop(0, '#7dd3fc');
+      sky.addColorStop(1, '#c7d2fe');
       roundRect(ctx, wx, wy, ww, wh, 14 * scale);
       ctx.fillStyle = sky;
       ctx.fill();
-      // City silhouette inside window
+
       ctx.save();
       roundRect(ctx, wx, wy, ww, wh, 14 * scale);
       ctx.clip();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.36)';
       [0.05, 0.18, 0.34, 0.52, 0.68, 0.82].forEach((bx, i) => {
         const bh = wh * (0.28 + ((i * 19) % 30) / 100);
         ctx.fillRect(wx + ww * bx, wy + wh - bh, ww * 0.12, bh);
       });
       ctx.restore();
-
-      // Clean modern desk surface
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(0, h * 0.73, w, h * 0.27);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(0, h * 0.73, w, 8 * scale);
     } else if (setting === 'bakery') {
       const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#331d12');
-      bg.addColorStop(0.6, '#4a2a19');
-      bg.addColorStop(1, '#1f120b');
+      bg.addColorStop(0, '#2e1a10');
+      bg.addColorStop(0.6, '#472818');
+      bg.addColorStop(1, '#1c100a');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
-      // Warm bakery shelf & glow
-      const glow = ctx.createRadialGradient(w * 0.5, h * 0.35, 20, w * 0.5, h * 0.35, w * 0.65);
-      glow.addColorStop(0, 'rgba(251, 191, 36, 0.28)');
+      const glow = ctx.createRadialGradient(w * 0.5, h * 0.32, 20, w * 0.5, h * 0.32, w * 0.68);
+      glow.addColorStop(0, 'rgba(251, 191, 36, 0.25)');
       glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, w, h);
-
-      // Countertop
-      ctx.fillStyle = '#7c4a2d';
-      ctx.fillRect(0, h * 0.73, w, h * 0.27);
-      ctx.fillStyle = '#fef3c7';
-      ctx.fillRect(0, h * 0.73, w, 10 * scale);
     } else if (setting === 'outdoor') {
       const sky = ctx.createLinearGradient(0, 0, 0, h * 0.72);
       sky.addColorStop(0, '#0284c7');
       sky.addColorStop(0.65, '#38bdf8');
-      sky.addColorStop(1, '#fde68a');
+      sky.addColorStop(1, '#fef08a');
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, w, h);
 
-      // Drifting clouds
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-      [0.15, 0.65].forEach((cx, i) => {
-        const px = ((w * cx + elapsed * (8 + i * 5)) % (w + 160 * scale)) - 80 * scale;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+      [0.18, 0.68].forEach((cx, i) => {
+        const px = ((w * cx + elapsed * (5 + i * 3)) % (w + 160 * scale)) - 80 * scale;
         const py = h * (0.14 + i * 0.08);
         ctx.beginPath();
-        ctx.arc(px, py, 24 * scale, 0, Math.PI * 2);
-        ctx.arc(px + 22 * scale, py - 8 * scale, 28 * scale, 0, Math.PI * 2);
-        ctx.arc(px + 46 * scale, py, 22 * scale, 0, Math.PI * 2);
+        ctx.arc(px, py, 22 * scale, 0, Math.PI * 2);
+        ctx.arc(px + 20 * scale, py - 7 * scale, 26 * scale, 0, Math.PI * 2);
+        ctx.arc(px + 44 * scale, py, 20 * scale, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      // Soft sunlit park hills
       ctx.fillStyle = '#15803d';
-      ctx.beginPath();
-      ctx.ellipse(w * 0.25, h * 0.74, w * 0.55, h * 0.14, 0, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.ellipse(w * 0.25, h * 0.76, w * 0.58, h * 0.14, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#166534';
-      ctx.beginPath();
-      ctx.ellipse(w * 0.78, h * 0.76, w * 0.55, h * 0.15, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#14532d';
-      ctx.fillRect(0, h * 0.75, w, h * 0.25);
+      ctx.beginPath(); ctx.ellipse(w * 0.78, h * 0.78, w * 0.58, h * 0.15, 0, 0, Math.PI * 2); ctx.fill();
     } else {
-      // Modern Animated Brand Studio Backdrop
       const bg = ctx.createLinearGradient(0, 0, w, h);
       bg.addColorStop(0, '#0f172a');
       bg.addColorStop(1, '#1e1b4b');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
-      const ox = w * (0.5 + 0.22 * Math.sin(elapsed * 0.5));
-      const oy = h * 0.34;
-      const g = ctx.createRadialGradient(ox, oy, 10, ox, oy, Math.max(w, h) * 0.62);
-      g.addColorStop(0, rgba(accent, 0.36));
+      const ox = w * (0.5 + 0.12 * Math.sin(elapsed * 0.3));
+      const oy = h * 0.35;
+      const g = ctx.createRadialGradient(ox, oy, 10, ox, oy, Math.max(w, h) * 0.6);
+      g.addColorStop(0, rgba(accent, 0.32));
       g.addColorStop(1, rgba(accent, 0));
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
-
-      ctx.fillStyle = '#0b1020';
-      ctx.fillRect(0, h * 0.74, w, h * 0.26);
-      ctx.fillStyle = rgba(accent, 0.5);
-      ctx.fillRect(0, h * 0.74, w, 3 * scale);
-    }
-
-    // Floating soft bokeh ambient lights across all settings
-    for (let i = 0; i < 6; i++) {
-      const bx = ((i * 173 + elapsed * (9 + i * 2)) % (w + 40)) - 20;
-      const by = h * (0.15 + ((i * 31) % 45) / 100) + Math.sin(elapsed + i) * 8 * scale;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-      ctx.beginPath();
-      ctx.arc(bx, by, (6 + (i % 3) * 4) * scale, 0, Math.PI * 2);
-      ctx.fill();
     }
     ctx.restore();
   }
 
-  // ---- Expressive Modern Vector Character with Real-Time Lip-Sync ----
+  // Foreground table / desk drawn IN FRONT OF lower waist so characters look naturally seated/grounded!
+  function drawForegroundTable(ctx, w, h, setting, accent, elapsed, scale, isCloseup) {
+    if (isCloseup || setting === 'outdoor') return;
+    ctx.save();
+    const tableY = h * 0.75;
+
+    if (setting === 'cafe') {
+      ctx.fillStyle = '#4e3120';
+      ctx.fillRect(0, tableY, w, h - tableY);
+      ctx.fillStyle = '#6c452d';
+      ctx.fillRect(0, tableY, w, 10 * scale);
+
+      // Ceramic coffee mugs with gentle drifting steam
+      [w * 0.34, w * 0.66].forEach((mx, i) => {
+        const my = tableY - 22 * scale;
+        // Steam wisps
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 2 * scale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        const drift = Math.sin(elapsed * 1.6 + i * 2) * 3 * scale;
+        ctx.moveTo(mx, my - 4 * scale);
+        ctx.quadraticCurveTo(mx + drift, my - 16 * scale, mx - drift * 0.5, my - 26 * scale);
+        ctx.stroke();
+
+        // Mug body + handle
+        ctx.strokeStyle = '#e7e5e4';
+        ctx.lineWidth = 3.5 * scale;
+        ctx.beginPath();
+        ctx.arc(mx + (i === 0 ? -13 : 13) * scale, my + 12 * scale, 7 * scale, 0, Math.PI * 2);
+        ctx.stroke();
+        roundRect(ctx, mx - 12 * scale, my, 24 * scale, 25 * scale, 5 * scale);
+        ctx.fillStyle = i === 0 ? '#f5f5f4' : '#fde68a';
+        ctx.fill();
+      });
+    } else if (setting === 'office') {
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, tableY, w, h - tableY);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, tableY, w, 9 * scale);
+
+      // Sleek aluminum laptop silhouette on center desk
+      const lx = w * 0.5;
+      roundRect(ctx, lx - 44 * scale, tableY - 26 * scale, 88 * scale, 24 * scale, 5 * scale);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fill();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(lx - 52 * scale, tableY - 3 * scale, 104 * scale, 5 * scale);
+    } else if (setting === 'bakery') {
+      ctx.fillStyle = '#5c3823';
+      ctx.fillRect(0, tableY, w, h - tableY);
+      ctx.fillStyle = '#f5ebe0';
+      ctx.fillRect(0, tableY, w, 10 * scale);
+    } else if (setting === 'gym') {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, tableY + 14 * scale, w, h - tableY);
+      ctx.fillStyle = rgba(accent, 0.45);
+      ctx.fillRect(0, tableY + 14 * scale, w, 3 * scale);
+    } else {
+      ctx.fillStyle = 'rgba(9, 11, 18, 0.85)';
+      ctx.fillRect(0, tableY + 16 * scale, w, h - tableY);
+      ctx.fillStyle = rgba(accent, 0.35);
+      ctx.fillRect(0, tableY + 16 * scale, w, 2.5 * scale);
+    }
+    ctx.restore();
+  }
+
+  // ---- Anatomically Natural, Stylish Modern Human Character ----
   function drawCharacter(ctx, opts) {
     const {
-      x, y, scale, facing, character, isSpeaking, mouthOpen, emotion, elapsed, charSeed
+      x, y, scale, facing, character, isSpeaking, voiceEnergy, emotion, elapsed, localTime, charSeed, lookAtCamera
     } = opts;
 
-    const bob = Math.sin(elapsed * (isSpeaking ? 5.2 : 2.2) + charSeed) * (isSpeaking ? 3.5 : 1.8) * scale;
-    const headTilt = isSpeaking ? Math.sin(elapsed * 4.5 + charSeed) * 0.045 : Math.sin(elapsed * 1.4 + charSeed) * 0.02;
-    const blinkCycle = (elapsed + charSeed * 1.7) % 3.8;
-    const isBlinking = blinkCycle > 3.66;
+    const isFemale = character.voice === 'ava' || character.voice === 'emma';
+
+    // Calm, natural human breathing (slow 0.28Hz subtle chest lift — ZERO robotic spring bouncing!)
+    const breath = Math.sin(elapsed * 1.7 + charSeed * 2.1) * 1.3 * scale;
+
+    // Smooth conversational gesture transition (eases in/out naturally over 0.55s instead of waving!)
+    const speakBlend = isSpeaking ? easeInOutCubic(Math.min(1, localTime / 0.55)) : 0;
+    const microShift = Math.sin(elapsed * 1.15 + charSeed) * 2.2 * scale;
+
+    // Gentle speech-energy-driven head emphasis nod (natural & subtle, NOT metronomic rocking!)
+    const nod = isSpeaking
+      ? (voiceEnergy * 0.045 + Math.sin(elapsed * 1.5 + charSeed) * 0.015)
+      : Math.sin(elapsed * 0.85 + charSeed) * 0.014;
+
+    // Natural eye blink every ~4.2 seconds (quick 120ms close)
+    const blinkCycle = (elapsed + charSeed * 2.3) % 4.4;
+    const isBlinking = blinkCycle > 4.28;
+
+    const skin = character.skin || '#eac09d';
+    const skinShadow = shadeHex(skin, -22);
+    const shirt = character.shirt || '#6366f1';
+    const shirtDark = shadeHex(shirt, -26);
+    const innerTee = '#f8fafc';
+    const hair = character.hair || '#261c17';
+    const hairHighlight = shadeHex(hair, 28);
+
+    // Real human proportions (broad realistic shoulders, tapered waist, proportional head)
+    const shoulderW = (isFemale ? 72 : 84) * scale;
+    const waistW = (isFemale ? 50 : 62) * scale;
 
     ctx.save();
-    ctx.translate(x, y + bob);
+    ctx.translate(x, y);
     if (facing < 0) ctx.scale(-1, 1);
 
-    // Subtle speaker spotlight halo behind active speaker
+    // Subtle soft aura behind active speaker
     if (isSpeaking) {
-      const halo = ctx.createRadialGradient(0, -60 * scale, 10, 0, -60 * scale, 130 * scale);
-      halo.addColorStop(0, rgba(character.shirt, 0.28));
-      halo.addColorStop(1, rgba(character.shirt, 0));
+      const halo = ctx.createRadialGradient(0, -72 * scale, 12, 0, -72 * scale, 135 * scale);
+      halo.addColorStop(0, rgba(shirt, 0.22));
+      halo.addColorStop(1, rgba(shirt, 0));
       ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(0, -60 * scale, 130 * scale, 0, Math.PI * 2);
+      ctx.arc(0, -72 * scale, 135 * scale, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Torso / Shoulders (modern flat-shaded editorial vector)
-    ctx.fillStyle = character.shirt;
-    roundRect(ctx, -68 * scale, 12 * scale, 136 * scale, 145 * scale, 48 * scale);
-    ctx.fill();
+    // ---- 1. BACK ARM (Articulated Shoulder -> Elbow -> Forearm) ----
+    ctx.save();
+    ctx.translate(0, breath * 0.6);
+    const backShX = -shoulderW + 8 * scale;
+    const backShY = 20 * scale;
+    const backElbX = backShX - 14 * scale;
+    const backElbY = 86 * scale;
+    const backHandX = backElbX + 10 * scale;
+    const backHandY = 142 * scale;
 
-    // Subtle collar / accent stripe
-    ctx.fillStyle = rgba('#ffffff', 0.18);
-    ctx.beginPath();
-    ctx.arc(0, 18 * scale, 24 * scale, 0, Math.PI);
-    ctx.fill();
-
-    // Resting back arm + expressive gesturing front arm when speaking
-    ctx.strokeStyle = character.shirt;
-    ctx.lineWidth = 22 * scale;
+    ctx.strokeStyle = shirtDark;
+    ctx.lineWidth = (isFemale ? 22 : 26) * scale;
     ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(-46 * scale, 56 * scale);
-    ctx.quadraticCurveTo(-60 * scale, 96 * scale, -52 * scale, 134 * scale);
+    ctx.moveTo(backShX, backShY);
+    ctx.lineTo(backElbX, backElbY);
+    ctx.lineTo(backHandX, backHandY);
+    ctx.stroke();
+    ctx.restore();
+
+    // ---- 2. NATURAL ANATOMICAL TORSO (Sloped Shoulders -> Chest -> Tapered Waist) ----
+    ctx.save();
+    ctx.translate(0, breath);
+
+    // Outer jacket / sweater silhouette with realistic curved shoulders & waist taper
+    ctx.beginPath();
+    ctx.moveTo(-22 * scale, 2 * scale); // left base of neck / trapezius
+    ctx.bezierCurveTo(-50 * scale, 6 * scale, -shoulderW, 14 * scale, -shoulderW, 38 * scale); // natural shoulder slope
+    ctx.bezierCurveTo(-shoulderW, 82 * scale, -waistW - 4 * scale, 120 * scale, -waistW, 168 * scale); // left torso taper
+    ctx.lineTo(waistW, 168 * scale); // waist hem
+    ctx.bezierCurveTo(waistW + 4 * scale, 120 * scale, shoulderW, 82 * scale, shoulderW, 38 * scale); // right torso taper
+    ctx.bezierCurveTo(shoulderW, 14 * scale, 50 * scale, 6 * scale, 22 * scale, 2 * scale); // right shoulder slope
+    ctx.closePath();
+    ctx.fillStyle = shirt;
+    ctx.fill();
+
+    // Subtle fabric volume shading along left side
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.13)';
+    ctx.fillRect(-shoulderW, 0, shoulderW * 0.42, 175 * scale);
+
+    // Layered inner crewneck tee / V-opening (gives tailored realistic wardrobe depth!)
+    ctx.beginPath();
+    ctx.moveTo(-19 * scale, 0);
+    ctx.lineTo(19 * scale, 0);
+    ctx.lineTo(14 * scale, 168 * scale);
+    ctx.lineTo(-14 * scale, 168 * scale);
+    ctx.closePath();
+    ctx.fillStyle = isFemale ? innerTee : shadeHex(shirt, 36);
+    ctx.fill();
+
+    // Clean jacket/cardigan lapels
+    ctx.strokeStyle = shirtDark;
+    ctx.lineWidth = 2.5 * scale;
+    ctx.beginPath();
+    ctx.moveTo(-20 * scale, 4 * scale);
+    ctx.lineTo(-14 * scale, 168 * scale);
+    ctx.moveTo(20 * scale, 4 * scale);
+    ctx.lineTo(14 * scale, 168 * scale);
     ctx.stroke();
 
-    if (isSpeaking) {
-      const gestY = 56 * scale + Math.sin(elapsed * 8.2 + charSeed) * 13 * scale;
-      const gestX = 56 * scale + Math.cos(elapsed * 6.2) * 5 * scale;
-      ctx.beginPath();
-      ctx.moveTo(42 * scale, 58 * scale);
-      ctx.quadraticCurveTo(64 * scale, 74 * scale, gestX, gestY);
-      ctx.stroke();
-
-      ctx.fillStyle = character.skin;
-      ctx.beginPath();
-      ctx.arc(gestX, gestY - 4 * scale, 13 * scale, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.beginPath();
-      ctx.moveTo(46 * scale, 56 * scale);
-      ctx.quadraticCurveTo(58 * scale, 96 * scale, 50 * scale, 134 * scale);
-      ctx.stroke();
-    }
-
-    // Neck
-    ctx.fillStyle = character.skin;
-    roundRect(ctx, -16 * scale, -18 * scale, 32 * scale, 42 * scale, 12 * scale);
+    // Collarbone / tee neckline curve
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.ellipse(0, 4 * scale, 18 * scale, 13 * scale, 0, 0, Math.PI);
     ctx.fill();
-    // Neck shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.12)';
-    ctx.fillRect(-16 * scale, -4 * scale, 32 * scale, 10 * scale);
+    ctx.restore();
 
-    // Head Group (rotates slightly with speech)
+    // ---- 3. ANATOMICAL NECK WITH JAW SHADOW ----
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.moveTo(-14 * scale, -26 * scale);
+    ctx.lineTo(14 * scale, -26 * scale);
+    ctx.lineTo(17 * scale, 8 * scale);
+    ctx.quadraticCurveTo(0, 16 * scale, -17 * scale, 8 * scale);
+    ctx.closePath();
+    ctx.fill();
+
+    // Soft cast shadow under chin
+    ctx.fillStyle = skinShadow;
+    ctx.beginPath();
+    ctx.ellipse(0, -14 * scale, 14 * scale, 7 * scale, 0, 0, Math.PI);
+    ctx.fill();
+
+    // ---- 4. SCULPTED HUMAN HEAD (Natural Jawline, Features & Smooth Lip-Sync) ----
     ctx.save();
-    ctx.translate(0, -62 * scale);
-    ctx.rotate(headTilt);
+    ctx.translate(0, -64 * scale);
+    ctx.rotate(nod);
 
-    // Back hair layer (for long / bob styles)
-    ctx.fillStyle = character.hair;
+    // Back hair volume (for long / bob styles)
+    ctx.fillStyle = hair;
     if (character.hairStyle === 'long') {
-      roundRect(ctx, -56 * scale, -42 * scale, 112 * scale, 118 * scale, 42 * scale);
+      ctx.beginPath();
+      ctx.moveTo(-44 * scale, -26 * scale);
+      ctx.bezierCurveTo(-52 * scale, 20 * scale, -50 * scale, 68 * scale, -34 * scale, 76 * scale);
+      ctx.lineTo(30 * scale, 76 * scale);
+      ctx.bezierCurveTo(46 * scale, 64 * scale, 48 * scale, 18 * scale, 40 * scale, -26 * scale);
+      ctx.closePath();
       ctx.fill();
     } else if (character.hairStyle === 'bob') {
-      roundRect(ctx, -54 * scale, -42 * scale, 108 * scale, 92 * scale, 40 * scale);
-      ctx.fill();
-    }
-
-    // Ears
-    ctx.fillStyle = character.skin;
-    ctx.beginPath();
-    ctx.arc(-44 * scale, 6 * scale, 11 * scale, 0, Math.PI * 2);
-    ctx.arc(44 * scale, 6 * scale, 11 * scale, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Head shape
-    ctx.fillStyle = character.skin;
-    roundRect(ctx, -44 * scale, -48 * scale, 88 * scale, 98 * scale, 42 * scale);
-    ctx.fill();
-
-    // Soft blush cheeks
-    ctx.fillStyle = 'rgba(244, 114, 182, 0.22)';
-    ctx.beginPath();
-    ctx.ellipse(-22 * scale, 16 * scale, 10 * scale, 6 * scale, 0, 0, Math.PI * 2);
-    ctx.ellipse(26 * scale, 16 * scale, 10 * scale, 6 * scale, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Top hair styling
-    ctx.fillStyle = character.hair;
-    ctx.beginPath();
-    ctx.ellipse(0, -34 * scale, 47 * scale, 25 * scale, -0.06, Math.PI, Math.PI * 2);
-    ctx.fill();
-    if (character.hairStyle === 'short' || character.hairStyle === 'fade') {
-      roundRect(ctx, -44 * scale, -54 * scale, 88 * scale, 26 * scale, 16 * scale);
-      ctx.fill();
-    } else {
-      // Swept side bangs
       ctx.beginPath();
-      ctx.moveTo(-45 * scale, -32 * scale);
-      ctx.quadraticCurveTo(-5 * scale, -14 * scale, 44 * scale, -32 * scale);
-      ctx.lineTo(44 * scale, -52 * scale);
-      ctx.lineTo(-45 * scale, -52 * scale);
+      ctx.moveTo(-44 * scale, -28 * scale);
+      ctx.bezierCurveTo(-50 * scale, 12 * scale, -46 * scale, 44 * scale, -26 * scale, 50 * scale);
+      ctx.lineTo(24 * scale, 50 * scale);
+      ctx.bezierCurveTo(44 * scale, 42 * scale, 46 * scale, 10 * scale, 40 * scale, -28 * scale);
       ctx.closePath();
       ctx.fill();
     }
 
-    // Expressive Eyebrows
-    const browRaise = emotion === 'surprised' || emotion === 'curious' ? -5 * scale : emotion === 'excited' ? -3 * scale : 0;
-    ctx.strokeStyle = character.hair;
-    ctx.lineWidth = 3.5 * scale;
+    // Back ear
+    ctx.fillStyle = skinShadow;
+    ctx.beginPath();
+    ctx.ellipse(-36 * scale, 5 * scale, 7.5 * scale, 11 * scale, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.ellipse(35 * scale, 5 * scale, 6.5 * scale, 10 * scale, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Anatomically sculpted head + tapered human jawline & chin
+    ctx.beginPath();
+    ctx.moveTo(0, -45 * scale);
+    ctx.bezierCurveTo(28 * scale, -45 * scale, 37 * scale, -26 * scale, 36 * scale, 2 * scale); // right temple & cheek
+    ctx.bezierCurveTo(35 * scale, 24 * scale, 22 * scale, 42 * scale, 2 * scale, 46 * scale); // tapered jawline to chin
+    ctx.bezierCurveTo(-18 * scale, 45 * scale, -34 * scale, 26 * scale, -36 * scale, 2 * scale); // left jawline
+    ctx.bezierCurveTo(-37 * scale, -26 * scale, -28 * scale, -45 * scale, 0, -45 * scale); // left temple
+    ctx.closePath();
+    ctx.fillStyle = skin;
+    ctx.fill();
+
+    // Subtle soft cheek warmth
+    ctx.fillStyle = 'rgba(225, 112, 125, 0.15)';
+    ctx.beginPath();
+    ctx.ellipse(-14 * scale, 14 * scale, 9 * scale, 5 * scale, 0, 0, Math.PI * 2);
+    ctx.ellipse(21 * scale, 14 * scale, 8 * scale, 4.5 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sculpted layered top hair + natural hairline
+    ctx.fillStyle = hair;
+    if (character.hairStyle === 'short' || character.hairStyle === 'fade') {
+      ctx.beginPath();
+      ctx.moveTo(-36 * scale, -8 * scale);
+      ctx.bezierCurveTo(-40 * scale, -34 * scale, -24 * scale, -52 * scale, 4 * scale, -51 * scale);
+      ctx.bezierCurveTo(28 * scale, -50 * scale, 40 * scale, -34 * scale, 36 * scale, -14 * scale);
+      ctx.quadraticCurveTo(14 * scale, -27 * scale, -16 * scale, -24 * scale);
+      ctx.quadraticCurveTo(-28 * scale, -22 * scale, -32 * scale, -6 * scale);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(-38 * scale, 4 * scale);
+      ctx.bezierCurveTo(-44 * scale, -28 * scale, -26 * scale, -51 * scale, 2 * scale, -50 * scale);
+      ctx.bezierCurveTo(28 * scale, -49 * scale, 42 * scale, -30 * scale, 37 * scale, -4 * scale);
+      ctx.quadraticCurveTo(18 * scale, -26 * scale, -6 * scale, -25 * scale);
+      ctx.quadraticCurveTo(-24 * scale, -22 * scale, -34 * scale, 4 * scale);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Subtle hair sheen highlight
+    ctx.strokeStyle = hairHighlight;
+    ctx.lineWidth = 3 * scale;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-24 * scale, -15 * scale + browRaise);
-    ctx.quadraticCurveTo(-15 * scale, -19 * scale + browRaise, -6 * scale, -15 * scale + browRaise);
-    ctx.moveTo(10 * scale, -15 * scale + browRaise);
-    ctx.quadraticCurveTo(19 * scale, -19 * scale + browRaise, 28 * scale, -15 * scale + browRaise);
+    ctx.arc(0, -28 * scale, 22 * scale, Math.PI * 1.18, Math.PI * 1.65);
     ctx.stroke();
 
-    // Eyes (with natural blink & slight gaze forward)
+    // Expressive natural eyebrows
+    const browY = -14 * scale + (emotion === 'surprised' || emotion === 'curious' ? -3.5 * scale : emotion === 'excited' ? -2 * scale : 0);
+    ctx.strokeStyle = hair;
+    ctx.lineWidth = (isFemale ? 2.6 : 3.4) * scale;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-19 * scale, browY + 1 * scale);
+    ctx.quadraticCurveTo(-11 * scale, browY - 3 * scale, -3 * scale, browY);
+    ctx.moveTo(10 * scale, browY);
+    ctx.quadraticCurveTo(18 * scale, browY - 3 * scale, 26 * scale, browY + 1 * scale);
+    ctx.stroke();
+
+    // Eyes (with natural gaze toward partner or viewer!)
+    const gazeShift = lookAtCamera ? 0.5 * scale : 2.2 * scale;
     if (isBlinking) {
       ctx.strokeStyle = '#1e1b18';
-      ctx.lineWidth = 3 * scale;
+      ctx.lineWidth = 2.4 * scale;
       ctx.beginPath();
-      ctx.moveTo(-22 * scale, -2 * scale); ctx.lineTo(-10 * scale, -2 * scale);
-      ctx.moveTo(12 * scale, -2 * scale); ctx.lineTo(24 * scale, -2 * scale);
+      ctx.moveTo(-17 * scale, -2 * scale); ctx.quadraticCurveTo(-11 * scale, 1 * scale, -5 * scale, -2 * scale);
+      ctx.moveTo(11 * scale, -2 * scale); ctx.quadraticCurveTo(17 * scale, 1 * scale, 23 * scale, -2 * scale);
       ctx.stroke();
     } else {
-      [-15, 19].forEach((ex) => {
+      [-11, 17].forEach((ex) => {
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.ellipse(ex * scale, -2 * scale, 7.5 * scale, 8.5 * scale, 0, 0, Math.PI * 2);
+        ctx.ellipse(ex * scale, -2 * scale, 6.4 * scale, 6.8 * scale, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#18181b';
+        ctx.fillStyle = '#27201c';
         ctx.beginPath();
-        ctx.arc((ex + 1.5) * scale, -2 * scale, 4.4 * scale, 0, Math.PI * 2);
+        ctx.arc(ex * scale + gazeShift, -2 * scale, 3.6 * scale, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc((ex + 3) * scale, -4.5 * scale, 1.8 * scale, 0, Math.PI * 2);
+        ctx.arc(ex * scale + gazeShift + 1.2 * scale, -3.6 * scale, 1.3 * scale, 0, Math.PI * 2);
         ctx.fill();
+        // Clean upper eyelid contour
+        ctx.strokeStyle = '#1c1917';
+        ctx.lineWidth = (isFemale ? 2.2 : 1.7) * scale;
+        ctx.beginPath();
+        ctx.arc(ex * scale, -1 * scale, 6.6 * scale, Math.PI * 1.12, Math.PI * 1.88);
+        ctx.stroke();
       });
     }
 
-    // Subtle nose
-    ctx.strokeStyle = 'rgba(0,0,0,0.22)';
-    ctx.lineWidth = 2.4 * scale;
+    // Soft anatomical nose bridge & tip
+    ctx.strokeStyle = skinShadow;
+    ctx.lineWidth = 2.1 * scale;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(3 * scale, 2 * scale);
-    ctx.quadraticCurveTo(7 * scale, 10 * scale, 2 * scale, 12 * scale);
+    ctx.moveTo(5 * scale, -2 * scale);
+    ctx.quadraticCurveTo(9 * scale, 8 * scale, 3 * scale, 11 * scale);
     ctx.stroke();
 
-    // Real-Time Audio-Driven Lip-Sync Mouth!
-    const mouthY = 26 * scale;
-    const open = isSpeaking ? clamp01(mouthOpen) : 0;
-    if (open > 0.08) {
-      const mw = (11 + open * 8) * scale;
-      const mh = (4 + open * 13) * scale;
+    // Smooth Audio-Driven Lip-Sync Mouth (organic multi-shape articulation!)
+    const mouthY = 23 * scale;
+    const open = isSpeaking ? clamp01(voiceEnergy) : 0;
+    if (open > 0.06) {
+      const mw = (9 + open * 6.5) * scale;
+      const mh = (2.5 + open * 10.5) * scale;
       ctx.fillStyle = '#7f1d1d';
       ctx.beginPath();
-      ctx.ellipse(3 * scale, mouthY, mw, mh, 0, 0, Math.PI * 2);
+      ctx.ellipse(3.5 * scale, mouthY, mw, mh, 0, 0, Math.PI * 2);
       ctx.fill();
-      // Upper teeth gleam
+
+      // Subtle tongue hint on wider vowels
+      if (open > 0.45) {
+        ctx.fillStyle = '#dc6b6b';
+        ctx.beginPath();
+        ctx.ellipse(3.5 * scale, mouthY + mh * 0.45, mw * 0.55, mh * 0.42, 0, 0, Math.PI);
+        ctx.fill();
+      }
+      // Upper teeth
       ctx.fillStyle = '#ffffff';
-      roundRect(ctx, 3 * scale - mw * 0.65, mouthY - mh * 0.72, mw * 1.3, Math.min(5 * scale, mh * 0.55), 3 * scale);
+      roundRect(ctx, 3.5 * scale - mw * 0.62, mouthY - mh * 0.78, mw * 1.24, Math.min(4.2 * scale, mh * 0.52), 2.5 * scale);
       ctx.fill();
+
+      // Natural lip outline
+      ctx.strokeStyle = isFemale ? '#be5b64' : '#9a584a';
+      ctx.lineWidth = 1.8 * scale;
+      ctx.beginPath();
+      ctx.ellipse(3.5 * scale, mouthY, mw, mh, 0, 0, Math.PI * 2);
+      ctx.stroke();
     } else {
-      // Friendly listening smile
-      ctx.strokeStyle = '#7c2d12';
-      ctx.lineWidth = 3.2 * scale;
+      ctx.strokeStyle = isFemale ? '#b4535c' : '#8a4f42';
+      ctx.lineWidth = 2.6 * scale;
       ctx.lineCap = 'round';
       ctx.beginPath();
       if (emotion === 'curious' || emotion === 'thinking') {
-        ctx.moveTo(-7 * scale, mouthY);
-        ctx.quadraticCurveTo(3 * scale, mouthY + 3 * scale, 12 * scale, mouthY - 2 * scale);
+        ctx.moveTo(-6 * scale, mouthY + 1 * scale);
+        ctx.quadraticCurveTo(4 * scale, mouthY + 3 * scale, 12 * scale, mouthY - 1 * scale);
       } else {
-        ctx.moveTo(-10 * scale, mouthY - 1 * scale);
-        ctx.quadraticCurveTo(3 * scale, mouthY + 10 * scale, 15 * scale, mouthY - 1 * scale);
+        ctx.moveTo(-8 * scale, mouthY - 1 * scale);
+        ctx.quadraticCurveTo(3.5 * scale, mouthY + 7.5 * scale, 14 * scale, mouthY - 1 * scale);
       }
       ctx.stroke();
     }
 
     ctx.restore(); // end head
+
+    // ---- 5. FRONT ARTICULATED ARM (Shoulder -> Elbow -> Forearm -> Natural Sculpted Hand) ----
+    const shX = shoulderW - 10 * scale;
+    const shY = 24 * scale;
+
+    // Interpolate smoothly between relaxed resting pose & natural open-palm conversational gesture!
+    const restElbX = shX + 12 * scale;
+    const restElbY = 88 * scale;
+    const restHandX = shX - 8 * scale;
+    const restHandY = 140 * scale;
+
+    const talkElbX = shX + 16 * scale;
+    const talkElbY = 82 * scale + microShift * 0.5;
+    const talkHandX = shX + 36 * scale + voiceEnergy * 6 * scale;
+    const talkHandY = 58 * scale - voiceEnergy * 9 * scale + microShift;
+
+    const elbX = restElbX + (talkElbX - restElbX) * speakBlend;
+    const elbY = restElbY + (talkElbY - restElbY) * speakBlend;
+    const handX = restHandX + (talkHandX - restHandX) * speakBlend;
+    const handY = restHandY + (talkHandY - restHandY) * speakBlend;
+
+    // Upper sleeve + forearm
+    ctx.strokeStyle = shirt;
+    ctx.lineWidth = (isFemale ? 22 : 26) * scale;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(shX, shY);
+    ctx.lineTo(elbX, elbY);
+    ctx.lineTo(handX, handY);
+    ctx.stroke();
+
+    // Subtle elbow shadow fold
+    ctx.strokeStyle = shirtDark;
+    ctx.lineWidth = 2.2 * scale;
+    ctx.beginPath();
+    ctx.arc(elbX, elbY, 8 * scale, 0.4, 1.8);
+    ctx.stroke();
+
+    // Sculpted natural hand (palm + thumb silhouette, only drawn clearly when raised/visible)
+    ctx.save();
+    ctx.translate(handX, handY);
+    const armAngle = Math.atan2(handY - elbY, handX - elbX);
+    ctx.rotate(armAngle);
+    ctx.fillStyle = skin;
+    // Palm
+    ctx.beginPath();
+    ctx.ellipse(8 * scale, 0, 12 * scale, 8.5 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Thumb
+    ctx.beginPath();
+    ctx.ellipse(6 * scale, -8 * scale, 6 * scale, 3.6 * scale, -0.5, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
+
+    ctx.restore(); // end torso breath
+    ctx.restore(); // end character root
   }
 
   // ---- Sleek Animated Live Smartphone Product / App Mockup ----
   function drawLiveProductMockup(ctx, cx, cy, scale, plan, activeStepIdx, localTime) {
-    const pop = easeOutBack(localTime / 0.45);
+    const pop = easeOutBack(localTime / 0.48);
     const pw = 215 * scale;
     const ph = 370 * scale;
 
@@ -475,12 +678,10 @@
     ctx.translate(cx, cy);
     ctx.scale(pop, pop);
 
-    // Phone drop shadow
     ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
     ctx.shadowBlur = 32 * scale;
     ctx.shadowOffsetY = 14 * scale;
 
-    // Phone outer chassis
     roundRect(ctx, -pw / 2, -ph / 2, pw, ph, 28 * scale);
     ctx.fillStyle = '#0b0d12';
     ctx.fill();
@@ -489,7 +690,6 @@
     ctx.lineWidth = 2.5 * scale;
     ctx.stroke();
 
-    // Inner screen
     const pad = 9 * scale;
     const sw = pw - pad * 2;
     const sh = ph - pad * 2;
@@ -497,7 +697,6 @@
     ctx.fillStyle = '#131722';
     ctx.fill();
 
-    // Notch pill
     roundRect(ctx, -28 * scale, -sh / 2 + 8 * scale, 56 * scale, 10 * scale, 5 * scale);
     ctx.fillStyle = '#050608';
     ctx.fill();
@@ -520,7 +719,7 @@
 
     // Demo Title Banner
     const bannerY = topY + 38 * scale;
-    roundRect(ctx, -sw / 2 + 14 * scale, bannerY, sw - 28 * scale, 48 * scale, 10 * scale);
+    roundRect(ctx, -sw / 2 + 14 * scale, bannerY, sw - 28 * scale, 46 * scale, 10 * scale);
     ctx.fillStyle = rgba(plan.accent, 0.2);
     ctx.fill();
     ctx.strokeStyle = rgba(plan.accent, 0.55);
@@ -528,37 +727,35 @@
     ctx.stroke();
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = `700 ${Math.round(13 * scale)}px "Inter", sans-serif`;
+    ctx.font = `700 ${Math.round(12.5 * scale)}px "Inter", sans-serif`;
     ctx.textAlign = 'center';
-    ctx.fillText((plan.appDemo && plan.appDemo.demoTitle) || plan.brand, 0, bannerY + 24 * scale);
+    ctx.fillText((plan.appDemo && plan.appDemo.demoTitle) || plan.brand, 0, bannerY + 23 * scale);
 
-    // 3 Concrete Animated Feature / Step Cards!
+    // 3 Concrete Animated Feature / Step Cards (wrapped cleanly to 2 lines)
     const steps = (plan.appDemo && plan.appDemo.steps) || ['Fast setup', 'Smart workflow', 'Instant results'];
     steps.slice(0, 3).forEach((stepText, idx) => {
-      const sy = bannerY + 62 * scale + idx * 54 * scale;
+      const sy = bannerY + 58 * scale + idx * 54 * scale;
       const isHighlighted = idx <= activeStepIdx;
-      const cardPop = easeOutCubic((localTime - idx * 0.18) / 0.35);
+      const cardPop = easeOutCubic((localTime - idx * 0.16) / 0.35);
 
       ctx.save();
       ctx.globalAlpha = 0.35 + 0.65 * cardPop;
-      roundRect(ctx, -sw / 2 + 14 * scale, sy, sw - 28 * scale, 44 * scale, 10 * scale);
+      roundRect(ctx, -sw / 2 + 14 * scale, sy, sw - 28 * scale, 45 * scale, 10 * scale);
       ctx.fillStyle = isHighlighted ? rgba(plan.accent, 0.24) : '#1b2030';
       ctx.fill();
       ctx.strokeStyle = isHighlighted ? plan.accent : 'rgba(255,255,255,0.08)';
       ctx.lineWidth = isHighlighted ? 1.8 : 1;
       ctx.stroke();
 
-      // Check badge
       ctx.fillStyle = isHighlighted ? '#22c55e' : '#334155';
       ctx.beginPath();
-      ctx.arc(-sw / 2 + 32 * scale, sy + 22 * scale, 9 * scale, 0, Math.PI * 2);
+      ctx.arc(-sw / 2 + 31 * scale, sy + 22.5 * scale, 9 * scale, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.font = `800 ${Math.round(11 * scale)}px "Inter", sans-serif`;
       ctx.textAlign = 'center';
-      ctx.fillText(isHighlighted ? '✓' : String(idx + 1), -sw / 2 + 32 * scale, sy + 22.5 * scale);
+      ctx.fillText(isHighlighted ? '✓' : String(idx + 1), -sw / 2 + 31 * scale, sy + 23 * scale);
 
-      // Step text cleanly wrapped up to 2 lines (never awkwardly truncated at 20 chars!)
       ctx.fillStyle = '#f8fafc';
       ctx.font = `600 ${Math.round(10.8 * scale)}px "Inter", sans-serif`;
       ctx.textAlign = 'left';
@@ -583,15 +780,14 @@
         stepLines.push(finalL);
       }
       if (stepLines.length === 1) {
-        ctx.fillText(stepLines[0], -sw / 2 + 48 * scale, sy + 22 * scale);
+        ctx.fillText(stepLines[0], -sw / 2 + 46 * scale, sy + 22.5 * scale);
       } else {
-        ctx.fillText(stepLines[0] || '', -sw / 2 + 48 * scale, sy + 15.5 * scale);
-        ctx.fillText(stepLines[1] || '', -sw / 2 + 48 * scale, sy + 29.5 * scale);
+        ctx.fillText(stepLines[0] || '', -sw / 2 + 46 * scale, sy + 15.5 * scale);
+        ctx.fillText(stepLines[1] || '', -sw / 2 + 46 * scale, sy + 29.5 * scale);
       }
       ctx.restore();
     });
 
-    // Bottom CTA pill inside phone
     const pCtaY = sh / 2 - 44 * scale;
     roundRect(ctx, -sw / 2 + 18 * scale, pCtaY, sw - 36 * scale, 32 * scale, 16 * scale);
     ctx.fillStyle = plan.accent;
@@ -605,7 +801,7 @@
   }
 
   // ---- Speaker-Tagged Word-Highlighted Captions ----
-  function drawCaptions(ctx, w, h, scene, sceneProgress, plan, scale) {
+  function drawCaptions(ctx, w, h, scene, speechProgress, plan, scale) {
     const words = String(scene.narration || '').trim().split(/\s+/).filter(Boolean);
     if (!words.length) return;
 
@@ -614,7 +810,7 @@
 
     const chunkSize = 6;
     const totalChunks = Math.ceil(words.length / chunkSize);
-    const activeWordIdx = Math.min(words.length - 1, Math.floor(clamp01(sceneProgress) * words.length));
+    const activeWordIdx = Math.min(words.length - 1, Math.floor(clamp01(speechProgress) * words.length));
     const chunkIdx = Math.min(totalChunks - 1, Math.floor(activeWordIdx / chunkSize));
     const chunkWords = words.slice(chunkIdx * chunkSize, (chunkIdx + 1) * chunkSize);
     const localHighlight = activeWordIdx - chunkIdx * chunkSize;
@@ -648,9 +844,8 @@
     const widest = lines.reduce((m, ln) => Math.max(m, ln.reduce((s, x) => s + x.w, 0) + spaceW * (ln.length - 1)), 0);
     const boxW = Math.min(w * 0.9, widest + padX * 2);
     const bx = (w - boxW) / 2;
-    const by = h - Math.round((h > w ? 112 : 54) * scale) - boxH;
+    const by = h - Math.round((h > w ? 104 : 46) * scale) - boxH;
 
-    // Speaker Name Pill
     if (plan.isDialogue && scene.speaker) {
       ctx.save();
       const sLabel = scene.speaker.toUpperCase();
@@ -714,79 +909,99 @@
     const scene = scenes[activeIdx];
     const sceneDur = scene.actualDuration || scene.duration || 4;
     const sceneProgress = clamp01(localTime / Math.max(0.4, sceneDur));
-    // Lock caption word highlight to actual spoken audio length (not trailing silence!)
     const voiceDur = scene.audioBuffer && scene.audioBuffer.duration > 0.3
       ? scene.audioBuffer.duration
       : Math.max(0.4, sceneDur - 0.35);
     const speechProgress = clamp01((localTime - 0.14) / voiceDur);
-    const mouthOpen = sampleMouthOpen(scene, localTime);
+    const voiceEnergy = sampleVoiceEnergy(scene, localTime);
 
-    // 1. Custom Illustrated Environment
+    // 1. Background Environment
     drawEnvironment(ctx, w, h, plan.setting, plan.accent, elapsedSec, scale);
 
-    // 2. Dynamic Camera Staging per Shot Type
+    // 2. Grounded Characters & Dynamic Camera Framing
     const cast = plan.cast || [];
     const activeChar = cast[scene.speakerIdx] || cast[0];
     const shot = scene.shot || 'two-shot';
-    const charBaseY = h * (isVert ? 0.62 : 0.64);
+    const charY = h * (isVert ? 0.62 : 0.63);
 
     if (shot === 'phone-demo') {
-      // Character on left/bottom + Live Animated App/Product Mockup prominently displayed!
       if (isVert) {
-        drawLiveProductMockup(ctx, w * 0.5, h * 0.34, scale * 0.94, plan, scene.demoStepIdx, localTime);
+        drawLiveProductMockup(ctx, w * 0.5, h * 0.33, scale * 0.92, plan, scene.demoStepIdx, localTime);
         drawCharacter(ctx, {
-          x: w * 0.24, y: h * 0.72, scale: scale * 0.85, facing: 1,
-          character: activeChar, isSpeaking: true, mouthOpen, emotion: scene.emotion, elapsed: elapsedSec, charSeed: scene.speakerIdx + 1
+          x: w * 0.25, y: h * 0.71, scale: scale * 0.86, facing: 1,
+          character: activeChar, isSpeaking: true, voiceEnergy, emotion: scene.emotion, elapsed: elapsedSec, localTime, charSeed: scene.speakerIdx + 1, lookAtCamera: false
         });
         if (plan.isDialogue && cast[1]) {
           const otherIdx = scene.speakerIdx === 0 ? 1 : 0;
           drawCharacter(ctx, {
-            x: w * 0.76, y: h * 0.72, scale: scale * 0.82, facing: -1,
-            character: cast[otherIdx], isSpeaking: false, mouthOpen: 0, emotion: 'curious', elapsed: elapsedSec, charSeed: otherIdx + 1
+            x: w * 0.75, y: h * 0.71, scale: scale * 0.84, facing: -1,
+            character: cast[otherIdx], isSpeaking: false, voiceEnergy: 0, emotion: 'curious', elapsed: elapsedSec, localTime, charSeed: otherIdx + 1, lookAtCamera: false
           });
         }
       } else {
         drawCharacter(ctx, {
-          x: w * 0.28, y: charBaseY, scale: scale * 1.02, facing: 1,
-          character: activeChar, isSpeaking: true, mouthOpen, emotion: scene.emotion, elapsed: elapsedSec, charSeed: scene.speakerIdx + 1
+          x: w * 0.28, y: charY, scale: scale * 1.0, facing: 1,
+          character: activeChar, isSpeaking: true, voiceEnergy, emotion: scene.emotion, elapsed: elapsedSec, localTime, charSeed: scene.speakerIdx + 1, lookAtCamera: false
         });
-        drawLiveProductMockup(ctx, w * 0.68, h * 0.40, scale * 0.78, plan, scene.demoStepIdx, localTime);
+        drawLiveProductMockup(ctx, w * 0.68, h * 0.39, scale * 0.78, plan, scene.demoStepIdx, localTime);
       }
     } else if (shot === 'speaker-closeup') {
-      // Intimate medium close-up of the active speaker talking directly!
       drawCharacter(ctx, {
-        x: w * 0.5, y: h * (isVert ? 0.54 : 0.58), scale: scale * (isVert ? 1.48 : 1.3),
+        x: w * 0.5, y: h * (isVert ? 0.56 : 0.6), scale: scale * (isVert ? 1.42 : 1.26),
         facing: scene.speakerIdx === 1 ? -1 : 1,
-        character: activeChar, isSpeaking: true, mouthOpen, emotion: scene.emotion, elapsed: elapsedSec, charSeed: scene.speakerIdx + 1
+        character: activeChar, isSpeaking: true, voiceEnergy, emotion: scene.emotion, elapsed: elapsedSec, localTime, charSeed: scene.speakerIdx + 1, lookAtCamera: true
       });
     } else if (shot === 'cta-finale') {
-      // Closing Finale: Characters smiling + Brand CTA Card!
       if (plan.isDialogue && cast.length >= 2) {
         drawCharacter(ctx, {
-          x: w * 0.27, y: h * (isVert ? 0.66 : 0.68), scale: scale * 0.95, facing: 1,
-          character: cast[0], isSpeaking: scene.speakerIdx === 0, mouthOpen: scene.speakerIdx === 0 ? mouthOpen : 0, emotion: 'excited', elapsed: elapsedSec, charSeed: 1
+          x: w * 0.27, y: h * (isVert ? 0.66 : 0.67), scale: scale * 0.94, facing: 1,
+          character: cast[0], isSpeaking: scene.speakerIdx === 0, voiceEnergy: scene.speakerIdx === 0 ? voiceEnergy : 0, emotion: 'excited', elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: true
         });
         drawCharacter(ctx, {
-          x: w * 0.73, y: h * (isVert ? 0.66 : 0.68), scale: scale * 0.95, facing: -1,
-          character: cast[1], isSpeaking: scene.speakerIdx === 1, mouthOpen: scene.speakerIdx === 1 ? mouthOpen : 0, emotion: 'excited', elapsed: elapsedSec, charSeed: 2
+          x: w * 0.73, y: h * (isVert ? 0.66 : 0.67), scale: scale * 0.94, facing: -1,
+          character: cast[1], isSpeaking: scene.speakerIdx === 1, voiceEnergy: scene.speakerIdx === 1 ? voiceEnergy : 0, emotion: 'excited', elapsed: elapsedSec, localTime, charSeed: 2, lookAtCamera: true
         });
       } else {
         drawCharacter(ctx, {
-          x: w * 0.5, y: h * (isVert ? 0.66 : 0.68), scale: scale * 1.05, facing: 1,
-          character: cast[0], isSpeaking: true, mouthOpen, emotion: 'excited', elapsed: elapsedSec, charSeed: 1
+          x: w * 0.5, y: h * (isVert ? 0.66 : 0.67), scale: scale * 1.04, facing: 1,
+          character: cast[0], isSpeaking: true, voiceEnergy, emotion: 'excited', elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: true
         });
       }
+    } else {
+      // Natural 2-Person Conversation Two-Shot
+      if (plan.isDialogue && cast.length >= 2) {
+        drawCharacter(ctx, {
+          x: w * 0.27, y: charY, scale: scale * (isVert ? 1.04 : 1.12), facing: 1,
+          character: cast[0], isSpeaking: scene.speakerIdx === 0, voiceEnergy: scene.speakerIdx === 0 ? voiceEnergy : 0,
+          emotion: scene.speakerIdx === 0 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: false
+        });
+        drawCharacter(ctx, {
+          x: w * 0.73, y: charY, scale: scale * (isVert ? 1.04 : 1.12), facing: -1,
+          character: cast[1], isSpeaking: scene.speakerIdx === 1, voiceEnergy: scene.speakerIdx === 1 ? voiceEnergy : 0,
+          emotion: scene.speakerIdx === 1 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 2, lookAtCamera: false
+        });
+      } else {
+        drawCharacter(ctx, {
+          x: w * 0.5, y: charY, scale: scale * 1.16, facing: 1,
+          character: cast[0], isSpeaking: true, voiceEnergy, emotion: scene.emotion, elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: true
+        });
+      }
+    }
 
-      // Floating Brand + Pulsing CTA Card at upper-center
+    // 3. Foreground Table / Desk / Props (grounds characters naturally in the scene!)
+    drawForegroundTable(ctx, w, h, plan.setting, plan.accent, elapsedSec, scale, shot === 'speaker-closeup');
+
+    // 4. CTA Card (drawn cleanly above foreground in cta-finale)
+    if (shot === 'cta-finale') {
       const enter = easeOutBack(localTime / 0.48);
-      const cardY = h * (isVert ? 0.24 : 0.26);
+      const cardY = h * (isVert ? 0.24 : 0.25);
       ctx.save();
       ctx.translate(w / 2, cardY);
       ctx.scale(enter, enter);
 
       const cardW = Math.min(w * 0.84, 420 * scale);
       const hasBadge = Boolean(plan.offerBadge && plan.offerBadge.trim());
-      const cardH = Math.round((hasBadge ? 174 : 150) * scale);
+      const cardH = Math.round((hasBadge ? 172 : 148) * scale);
       roundRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 20 * scale);
       ctx.fillStyle = 'rgba(11, 14, 22, 0.9)';
       ctx.fill();
@@ -813,7 +1028,7 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(plan.brand, 0, (hasBadge ? -12 : -24) * scale);
 
-      const pulse = 1 + 0.035 * Math.sin(elapsedSec * 8);
+      const pulse = 1 + 0.025 * Math.sin(elapsedSec * 5.5);
       ctx.save();
       ctx.translate(0, (hasBadge ? 42 : 30) * scale);
       ctx.scale(pulse, pulse);
@@ -829,28 +1044,9 @@
       ctx.restore();
 
       ctx.restore();
-    } else {
-      // Classic 2-Person Conversation Two-Shot!
-      if (plan.isDialogue && cast.length >= 2) {
-        drawCharacter(ctx, {
-          x: w * 0.28, y: charBaseY, scale: scale * (isVert ? 1.08 : 1.15), facing: 1,
-          character: cast[0], isSpeaking: scene.speakerIdx === 0, mouthOpen: scene.speakerIdx === 0 ? mouthOpen : 0,
-          emotion: scene.speakerIdx === 0 ? scene.emotion : 'curious', elapsed: elapsedSec, charSeed: 1
-        });
-        drawCharacter(ctx, {
-          x: w * 0.72, y: charBaseY, scale: scale * (isVert ? 1.08 : 1.15), facing: -1,
-          character: cast[1], isSpeaking: scene.speakerIdx === 1, mouthOpen: scene.speakerIdx === 1 ? mouthOpen : 0,
-          emotion: scene.speakerIdx === 1 ? scene.emotion : 'curious', elapsed: elapsedSec, charSeed: 2
-        });
-      } else {
-        drawCharacter(ctx, {
-          x: w * 0.5, y: charBaseY, scale: scale * 1.2, facing: 1,
-          character: cast[0], isSpeaking: true, mouthOpen, emotion: scene.emotion, elapsed: elapsedSec, charSeed: 1
-        });
-      }
     }
 
-    // 3. Top Progress Segments + Brand Pill
+    // 5. Top Progress Segments + Brand Pill
     const pad = Math.round(18 * scale);
     const gap = Math.round(5 * scale);
     const segW = (w - pad * 2 - gap * (scenes.length - 1)) / scenes.length;
@@ -868,7 +1064,6 @@
       }
     });
 
-    // Top-left Brand Pill
     ctx.save();
     const bLabel = (plan.brand || 'QUICK CREATE').toUpperCase();
     ctx.font = `700 ${Math.round(14 * scale)}px "Space Grotesk", sans-serif`;
@@ -886,22 +1081,17 @@
     ctx.fillText(bLabel, pad + bw / 2, Math.round(28 * scale) + bh / 2 + 0.5);
     ctx.restore();
 
-    // 4. Word-Highlighted Captions with Speaker Badge (synced to actual audio duration!)
+    // 6. Captions
     drawCaptions(ctx, w, h, scene, speechProgress, plan, scale);
-
-    // Subtle cut flash on scene change
-    if (activeIdx > 0 && localTime < 0.16) {
-      ctx.fillStyle = rgba(plan.accent, (1 - localTime / 0.16) * 0.18);
-      ctx.fillRect(0, 0, w, h);
-    }
 
     return activeIdx;
   }
 
-  // ---- Audio Mixer (Neural US English Voices + Subtle Warm Commercial Music) ----
+  // ---- Studio Vocal EQ + Gentle Background Music Mixer ----
   class CommercialAudioMixer {
     constructor() {
       this.ctx = null;
+      this.voiceBus = null;
       this.masterGain = null;
       this.mediaDest = null;
       this.activeNodes = [];
@@ -915,6 +1105,28 @@
         this.ctx = new AC();
         this.masterGain = this.ctx.createGain();
         this.masterGain.gain.value = 0.94;
+
+        // Warm broadcast vocal chain: Highpass (80Hz) -> Warmth lowshelf (230Hz) -> Gentle Compressor
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 80;
+
+        const warmth = this.ctx.createBiquadFilter();
+        warmth.type = 'lowshelf';
+        warmth.frequency.value = 230;
+        warmth.gain.value = 2.2;
+
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.value = -16;
+        comp.ratio.value = 3;
+        comp.attack.value = 0.008;
+        comp.release.value = 0.14;
+
+        hp.connect(warmth);
+        warmth.connect(comp);
+        comp.connect(this.masterGain);
+        this.voiceBus = hp;
+
         this.masterGain.connect(this.ctx.destination);
         if (typeof this.ctx.createMediaStreamDestination === 'function') {
           this.mediaDest = this.ctx.createMediaStreamDestination();
@@ -953,8 +1165,6 @@
       this.stop();
       const ctx = this.ensureContext();
       if (!ctx) return;
-
-      // Always await resume() so Safari/Chrome never drop the opening voice lines!
       if (ctx.state === 'suspended') {
         try { await ctx.resume(); } catch {}
       }
@@ -979,7 +1189,7 @@
 
         const src = ctx.createBufferSource();
         src.buffer = scene.audioBuffer;
-        src.connect(this.masterGain);
+        src.connect(this.voiceBus || this.masterGain);
         src.onended = () => {
           this.activeNodes = this.activeNodes.filter((n) => n !== src);
         };
@@ -993,7 +1203,7 @@
         this.activeNodes.push(src);
       });
 
-      // Soft warm commercial music bed ducked gently under dialogue
+      // Gentle warm commercial chord pad ducked softly under human voices
       const chords = [
         [261.63, 329.63, 392.0],
         [196.0, 246.94, 293.66],
@@ -1006,32 +1216,32 @@
         const t = this.ctx.currentTime + 0.03;
         const filter = this.ctx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.value = 1150;
+        filter.frequency.value = 980;
 
         const gain = this.ctx.createGain();
         gain.gain.setValueAtTime(0.001, t);
-        gain.gain.linearRampToValueAtTime(0.045, t + 0.18);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 1.95);
+        gain.gain.linearRampToValueAtTime(0.035, t + 0.25);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 2.35);
 
         filter.connect(gain);
         gain.connect(this.masterGain);
 
         chords[step % chords.length].forEach((f) => {
           const osc = this.ctx.createOscillator();
-          osc.type = 'triangle';
+          osc.type = 'sine';
           osc.frequency.setValueAtTime(f, t);
           osc.connect(filter);
           osc.onended = () => {
             this.activeNodes = this.activeNodes.filter((n) => n !== osc);
           };
           osc.start(t);
-          osc.stop(t + 2.0);
+          osc.stop(t + 2.4);
           this.activeNodes.push(osc);
         });
         step++;
       };
       playBar();
-      this.musicTimer = setInterval(playBar, 2000);
+      this.musicTimer = setInterval(playBar, 2400);
     }
   }
 

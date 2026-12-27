@@ -89,7 +89,7 @@
         const res = await fetch('/api/quick-create', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'tts', text: narration, voice, rate: 5 }),
+          body: JSON.stringify({ action: 'tts', text: narration, voice, rate: 0 }),
           signal
         });
         if (!res.ok) throw new Error(`TTS failed (${res.status})`);
@@ -302,36 +302,31 @@
         `0 / ${totalScenes} voices ready`
       );
 
-      // Synthesize US English voiceover in safe batches of 2 (prevents Edge-TTS drops & guarantees audio!)
+      // Synthesize native en-US Neural voiceover sequentially (1 at a time = ZERO Edge-TTS concurrent drops!)
       let missingAudioCount = 0;
-      for (let i = 0; i < totalScenes; i += 2) {
+      for (let i = 0; i < totalScenes; i++) {
         if (state.canceled || signal.aborted) return;
-        const batch = plan.scenes.slice(i, i + 2);
-        await Promise.all(
-          batch.map(async (scene) => {
-            try {
-              const audioBuf = await fetchSceneVoice(scene.narration, scene.voice || state.voice, signal);
-              scene.audioBuffer = audioBuf;
-              scene.lipEnvelope = QuickCreate.CharacterEngine.buildLipSyncEnvelope(audioBuf);
-              // Keep natural pacing without long dead silence after a character finishes speaking
-              const voiceEnd = audioBuf.duration + 0.45;
-              scene.actualDuration = Math.min(Math.max(scene.duration, voiceEnd), voiceEnd + 0.65);
-            } catch (err) {
-              if (err.name === 'AbortError') throw err;
-              missingAudioCount += 1;
-              scene.audioBuffer = null;
-              scene.lipEnvelope = null;
-              scene.actualDuration = scene.duration;
-            }
-            doneVoices += 1;
-            const pct = 28 + (doneVoices / totalScenes) * 68;
-            setProgress(
-              pct,
-              `Recorded ${scene.speaker}'s voice (${doneVoices}/${totalScenes})...`,
-              'Computing real-time 30fps lip-sync mouth frames.',
-              `${doneVoices} / ${totalScenes} scenes ready`
-            );
-          })
+        const scene = plan.scenes[i];
+        try {
+          const audioBuf = await fetchSceneVoice(scene.narration, scene.voice || state.voice, signal);
+          scene.audioBuffer = audioBuf;
+          scene.lipEnvelope = QuickCreate.CharacterEngine.buildLipSyncEnvelope(audioBuf);
+          const voiceEnd = audioBuf.duration + 0.3; // snappier, natural turn-taking between speakers
+          scene.actualDuration = Math.min(Math.max(scene.duration, voiceEnd), voiceEnd + 0.6);
+        } catch (err) {
+          if (err.name === 'AbortError') throw err;
+          missingAudioCount += 1;
+          scene.audioBuffer = null;
+          scene.lipEnvelope = null;
+          scene.actualDuration = scene.duration;
+        }
+        doneVoices += 1;
+        const pct = 28 + (doneVoices / totalScenes) * 68;
+        setProgress(
+          pct,
+          `Recorded ${scene.speaker}'s voice (${doneVoices}/${totalScenes})...`,
+          'Smoothing natural 30fps lip-sync and conversational gestures.',
+          `${doneVoices} / ${totalScenes} scenes ready`
         );
       }
 
