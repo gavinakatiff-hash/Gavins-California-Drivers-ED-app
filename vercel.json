@@ -19,12 +19,20 @@
       "destination": "/gotta-go-faster/index.html"
     },
     {
+      "source": "/quick-create",
+      "destination": "/quick-create/index.html"
+    },
+    {
+      "source": "/quick-create/",
+      "destination": "/quick-create/index.html"
+    },
+    {
       "source": "/adforge",
-      "destination": "/adforge/index.html"
+      "destination": "/quick-create/index.html"
     },
     {
       "source": "/adforge/",
-      "destination": "/adforge/index.html"
+      "destination": "/quick-create/index.html"
     },
     {
       "source": "/((?!api/).*)",

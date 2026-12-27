@@ -58,7 +58,10 @@
       '      "headline": "Punchy visual ad headline (<=52 chars)",',
       '      "subhead": "Compelling 1-sentence subheadline (<=115 chars)",',
       '      "cta": "2-4 word CTA button",',
-      '      "layout": "swiss|editorial|gradient|artisan|split|neon",',
+      '      "theme": "kinetic|editorial|tech|artisan|neon",',
+      '      "musicVibe": "upbeat|lofi|tech|warm",',
+      '      "benefits": ["Short benefit 1", "Short benefit 2", "Short benefit 3"],',
+      '      "proofQuote": "Short 1-sentence 5-star customer proof quote",',
       '      "palette": { "bg": "#hex", "accent": "#hex", "text": "#hex", "muted": "#hex" },',
       '      "copy": {',
       '        "meta": { "primaryText": "multi-line engaging post", "headline": "<=40 chars", "description": "<=55 chars", "cta": "CTA", "hashtags": ["#tag1","#tag2","#tag3","#tag4"] },',
@@ -179,7 +182,10 @@
         headline: src.headline || fb.headline,
         subhead: src.subhead || fb.subhead,
         cta: src.cta || fb.cta,
-        layout: ['swiss', 'editorial', 'gradient', 'artisan', 'split', 'neon'].includes(src.layout) ? src.layout : fb.layout,
+        theme: ['kinetic', 'editorial', 'tech', 'artisan', 'neon'].includes(src.theme) ? src.theme : fb.theme,
+        musicVibe: ['upbeat', 'lofi', 'tech', 'warm', 'mute'].includes(src.musicVibe) ? src.musicVibe : fb.musicVibe,
+        benefits: Array.isArray(src.benefits) && src.benefits.length ? src.benefits.slice(0, 3) : fb.benefits,
+        proofQuote: src.proofQuote || fb.proofQuote,
         palette: src.palette && src.palette.bg && src.palette.accent && src.palette.text
           ? { muted: fb.palette.muted, ...src.palette }
           : fb.palette,

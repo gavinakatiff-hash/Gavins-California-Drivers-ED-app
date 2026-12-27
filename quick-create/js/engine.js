@@ -19,8 +19,11 @@
       id: 'food',
       keywords: ['coffee', 'cafe', 'bakery', 'croissant', 'sourdough', 'restaurant', 'pizza', 'burger', 'taco', 'tea', 'matcha', 'roastery', 'bistro', 'kitchen', 'dessert', 'chocolate', 'brew', 'drink', 'food', 'bar'],
       defaultLayout: 'artisan',
+      defaultTheme: 'artisan',
+      defaultMusic: 'warm',
       palette: { bg: '#231712', accent: '#e07a3f', text: '#fbf6ef', muted: '#dcc8b6' },
       painPoints: ['tired of bland, mass-produced options', 'craving something fresh and handcrafted', 'settling for ordinary when real flavor is around the corner'],
+      benefits: ['Crafted fresh in small batches', 'Locally sourced bold flavors', 'Ready fast — zero compromise'],
       proof: 'Handcrafted fresh daily and rated 4.9★ by local regulars.',
       audiences: ['Local foodies & coffee lovers', 'Neighborhood commuters & remote workers', 'Weekend brunch & artisan bakery shoppers'],
       music: 'Warm acoustic indie beat, 108 BPM — cozy, crisp foley (pour/crunch sound effects).'
@@ -29,62 +32,80 @@
       id: 'beauty',
       keywords: ['skincare', 'serum', 'beauty', 'cosmetic', 'glow', 'botanic', 'organic', 'hair', 'salon', 'spa', 'fragrance', 'perfume', 'lotion', 'makeup', 'wellness', 'skin'],
       defaultLayout: 'editorial',
+      defaultTheme: 'editorial',
+      defaultMusic: 'lofi',
       palette: { bg: '#f4eee6', accent: '#8c5a3c', text: '#1f1a17', muted: '#6b5e55' },
       painPoints: ['cluttered 10-step routines that irritate your skin', 'harsh formulas that promise glow and deliver dryness', 'guessing which ingredients actually work'],
+      benefits: ['Clean botanical ingredients', 'Gentle for sensitive skin', 'Visible radiance in days'],
       proof: 'Dermatologist-tested, clean botanical formula loved by 12,000+ customers.',
       audiences: ['Clean-beauty & skincare enthusiasts (22–45)', 'Sensitive-skin shoppers', 'Self-care & minimalist lifestyle buyers'],
-      music: 'Airy lo-fi ambient synth, 96 BPM — soft, editorial pacing.'
+      music: 'Airy lo-fi ambient synth, 92 BPM — soft, editorial pacing.'
     },
     {
       id: 'saas',
       keywords: ['saas', 'app', 'software', 'ai', 'platform', 'tool', 'crm', 'automation', 'startup', 'teams', 'workflow', 'analytics', 'cloud', 'productivity', 'dashboard', 'code', 'api', 'b2b'],
       defaultLayout: 'gradient',
+      defaultTheme: 'tech',
+      defaultMusic: 'tech',
       palette: { bg: '#0c1222', accent: '#6366f1', text: '#f8fafc', muted: '#94a3b8' },
       painPoints: ['wasting hours on manual busywork and scattered tools', 'missed deadlines caused by messy handoffs', 'paying for bloated software your team barely uses'],
+      benefits: ['Launch in minutes, zero setup', 'Automate repetitive workflows', 'Save hours every single week'],
       proof: 'Trusted by fast-moving teams to ship faster and cut busywork every week.',
       audiences: ['Founders, product & ops leaders', 'Tech-forward SMB & startup teams', 'Productivity & SaaS decision-makers'],
-      music: 'Clean modern electronic pulse, 120 BPM — crisp UI click accents.'
+      music: 'Clean modern electronic pulse, 124 BPM — crisp UI click accents.'
     },
     {
       id: 'fitness',
       keywords: ['fitness', 'gym', 'pilates', 'yoga', 'hiit', 'workout', 'training', 'coach', 'run', 'athletic', 'strength', 'studio', 'crossfit', 'boxing', 'nutrition', 'protein'],
       defaultLayout: 'neon',
+      defaultTheme: 'neon',
+      defaultMusic: 'upbeat',
       palette: { bg: '#090b0f', accent: '#a3e635', text: '#ffffff', muted: '#a1a1aa' },
       painPoints: ['crowded gyms with zero coaching or accountability', 'workouts that feel like a chore instead of a breakthrough', 'waiting for Monday to finally feel energized again'],
+      benefits: ['Expert small-group coaching', 'High-energy 45-min sessions', 'Real results you feel fast'],
       proof: 'Small-group coaching, electric atmosphere, and measurable results in 14 days.',
       audiences: ['Busy professionals seeking efficient workouts', 'Boutique fitness & wellness enthusiasts', 'Local residents within 5 miles'],
-      music: 'High-energy bass-driven hip-hop/house beat, 128 BPM — punchy cuts on the beat.'
+      music: 'High-energy upbeat pop/house beat, 120 BPM — punchy cuts on the beat.'
     },
     {
       id: 'home_service',
       keywords: ['plumbing', 'plumber', 'hvac', 'roof', 'electric', 'cleaning', 'landscaping', 'repair', 'contractor', 'handyman', 'dental', 'dentist', 'clinic', 'law', 'auto', 'detailing', 'pest', 'moving'],
       defaultLayout: 'swiss',
+      defaultTheme: 'kinetic',
+      defaultMusic: 'warm',
       palette: { bg: '#f8fafc', accent: '#ea580c', text: '#0f172a', muted: '#475569' },
       painPoints: ['waiting days for a callback when you need help right now', 'surprise invoices and unreliable no-show crews', 'stressing over a fix that should be effortless'],
+      benefits: ['Fast same-day local dispatch', 'Upfront transparent pricing', 'Licensed 5-star local pros'],
       proof: 'Licensed, insured, upfront pricing & 5-star local service guarantee.',
       audiences: ['Local homeowners & property managers', 'High-intent emergency searchers', 'Neighborhood families (28–65)'],
-      music: 'Confident upbeat corporate-indie groove, 112 BPM — clear, trustworthy voiceover.'
+      music: 'Confident upbeat indie groove, 108 BPM — clear, trustworthy pacing.'
     },
     {
       id: 'ecommerce',
       keywords: ['shop', 'store', 'brand', 'sneaker', 'fashion', 'clothing', 'apparel', 'watch', 'bag', 'jewelry', 'furniture', 'decor', 'gadget', 'candle', 'pet', 'dog', 'cat', 'gift'],
       defaultLayout: 'split',
+      defaultTheme: 'kinetic',
+      defaultMusic: 'upbeat',
       palette: { bg: '#131316', accent: '#f43f5e', text: '#fafafa', muted: '#a1a1aa' },
       painPoints: ['overpriced trends that fall apart after one season', 'scrolling forever to find something with real character', 'settling for generic products everyone else already owns'],
+      benefits: ['Signature modern craftsmanship', 'Fast shipping & easy returns', 'Built to turn heads daily'],
       proof: 'Designed to stand out, backed by fast shipping and hassle-free returns.',
       audiences: ['Style-conscious DTC online shoppers', 'Gift buyers & lookalike customers', 'Category enthusiasts on Instagram & TikTok'],
-      music: 'Stylish upbeat pop/funk groove, 118 BPM — quick product close-up transitions.'
+      music: 'Stylish upbeat pop/funk groove, 120 BPM — quick product close-up transitions.'
     }
   ];
 
   const DEFAULT_INDUSTRY = {
     id: 'general',
     defaultLayout: 'swiss',
+    defaultTheme: 'kinetic',
+    defaultMusic: 'upbeat',
     palette: { bg: '#0f172a', accent: '#6366f1', text: '#f8fafc', muted: '#cbd5e1' },
     painPoints: ['settling for slow, outdated alternatives', 'wasting time and money on options that underdeliver', 'looking for a partner that actually delivers results'],
+    benefits: ['Built around real customer results', 'Fast, simple & reliable', 'Backed by 5-star reviews'],
     proof: 'Built for real results and trusted by happy customers every day.',
     audiences: ['High-intent local & online buyers', 'Value-driven customers looking for quality', 'Lookalike audiences based on top customers'],
-    music: 'Modern energetic synth-pop track, 116 BPM — crisp transitions.'
+    music: 'Modern energetic pop track, 120 BPM — crisp transitions.'
   };
 
   function clampText(str, max) {
@@ -240,13 +261,20 @@
     return map[goal] || 'Get Started';
   }
 
-  function chooseLayout(styleChoice, industry, tone) {
+  function chooseTheme(styleChoice, industry, tone) {
     if (styleChoice && styleChoice !== 'auto') return styleChoice;
     if (tone === 'luxury') return 'editorial';
-    if (tone === 'bold') return industry.id === 'fitness' ? 'neon' : 'swiss';
+    if (tone === 'bold') return industry.id === 'fitness' ? 'neon' : 'kinetic';
     if (tone === 'warm') return 'artisan';
-    if (tone === 'playful') return 'gradient';
-    return industry.defaultLayout;
+    if (tone === 'playful') return 'tech';
+    return industry.defaultTheme || 'kinetic';
+  }
+
+  function chooseMusic(industry, tone) {
+    if (tone === 'luxury') return 'lofi';
+    if (tone === 'bold' || tone === 'playful') return 'upbeat';
+    if (tone === 'warm') return 'warm';
+    return industry.defaultMusic || 'upbeat';
   }
 
   function choosePalette(industry, tone) {
@@ -287,11 +315,15 @@
     const product = extractProductSummary(prompt, brand) || 'a standout experience built around you';
     const audience = extractAudience(prompt, industry, brand);
     const url = slugifyDomain(brand);
-    const layout = chooseLayout(style, industry, tone);
+    const theme = chooseTheme(style, industry, tone);
+    const musicVibe = chooseMusic(industry, tone);
     const palette = choosePalette(industry, tone);
     const cta = getCtaByGoal(goal, offer);
     const hashtags = buildHashtags(brand, industry, location);
     const locPhrase = location && !product.toLowerCase().includes(location.toLowerCase()) ? ` in ${location}` : '';
+    const benefits = offer
+      ? [offer, ...industry.benefits.slice(0, 2)]
+      : industry.benefits.slice(0, 3);
 
     // Build 3 distinct A/B Creative Concepts
     const concepts = [
@@ -308,7 +340,10 @@
           115
         ),
         cta: cta,
-        layout: layout,
+        theme: theme,
+        musicVibe: musicVibe,
+        benefits: benefits,
+        proofQuote: industry.proof,
         palette: { ...palette },
         hook: offer
           ? `Don't scroll past ${offer} from ${brand}.`
@@ -330,7 +365,10 @@
           118
         ),
         cta: goal === 'sales' ? 'Try It Risk-Free' : cta,
-        layout: layout === 'swiss' ? 'split' : 'swiss',
+        theme: theme === 'kinetic' ? 'neon' : 'kinetic',
+        musicVibe: musicVibe === 'lofi' ? 'warm' : 'upbeat',
+        benefits: benefits,
+        proofQuote: industry.proof,
         palette: PALETTE_PRESETS[(PALETTE_PRESETS.findIndex((p) => p.bg === palette.bg) + 3) % PALETTE_PRESETS.length] || PALETTE_PRESETS[0],
         hook: `Still dealing with ${industry.painPoints[0]}? There's a way better move.`
       },
@@ -349,8 +387,11 @@
           `${industry.proof} ${offer ? `Claim ${offer} today.` : `See what makes ${brand} different.`}`,
           118
         ),
-        cta: goal === 'local' ? 'Book Your Spot' : 'See Why →',
-        layout: layout === 'editorial' ? 'gradient' : 'editorial',
+        cta: goal === 'local' ? 'Book Your Spot' : 'See Why',
+        theme: theme === 'editorial' ? 'tech' : 'editorial',
+        musicVibe: musicVibe === 'upbeat' ? 'lofi' : 'tech',
+        benefits: benefits,
+        proofQuote: industry.proof,
         palette: PALETTE_PRESETS[(PALETTE_PRESETS.findIndex((p) => p.bg === palette.bg) + 5) % PALETTE_PRESETS.length] || PALETTE_PRESETS[2],
         hook: `Everyone keeps asking how ${brand} delivers this fast — here's why.`
       }

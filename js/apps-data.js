@@ -65,19 +65,19 @@ const APPS_DIRECTORY = [
         actionUrl: "/pow-day/"
     },
     {
-        id: "adforge",
+        id: "quick-create",
         section: "businesses",
-        title: "AdForge Studio",
-        icon: "⚡",
-        tagline: "Prompt-to-Ad Creative Suite for Businesses",
-        description: "Type a single prompt about your business to generate downloadable PNG ad graphics in 4 sizes, platform-ready copy for Meta, Google, LinkedIn & X, and animated short-form video scripts.",
+        title: "Quick Create",
+        icon: "🎬",
+        tagline: "Prompt-to-Social Video Ad Studio",
+        description: "Type a single prompt about your business to generate postable HD social video ads with built-in music, kinetic captions, and copy ready for Instagram Reels, TikTok, YouTube Shorts, Facebook & LinkedIn.",
         category: "Business & Marketing",
-        tags: ["Visual Ads", "Ad Copy Kit", "Video Scripts", "PNG Export"],
+        tags: ["Social Video Ads", "Reels & TikTok", "Built-in Music", "HD Export"],
         status: "Live",
         statusType: "live",
         featured: false,
         actionType: "page",
-        actionUrl: "/adforge/"
+        actionUrl: "/quick-create/"
     },
     {
         id: "ca-dmv",
