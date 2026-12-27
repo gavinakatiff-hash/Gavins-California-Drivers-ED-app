@@ -21,10 +21,12 @@
       difficulty: 1,
       diffLabel: 'EASY',
       diffClass: 'diff-easy',
-      turns: 4,
+      gridCols: 2,
+      gridRows: 4,
+      safehouseOffset: { col: 1, row: -3 },
       reward: 150,
       policeCount: 1,
-      policeSpeed: 375,
+      policeSpeed: 365,
       policeTurnRate: 3.1,
       trafficCount: 6,
       roadblockCount: 0,
@@ -49,13 +51,15 @@
       difficulty: 2,
       diffLabel: 'EASY+',
       diffClass: 'diff-easy',
-      turns: 5,
+      gridCols: 3,
+      gridRows: 5,
+      safehouseOffset: { col: -2, row: -4 },
       reward: 250,
       policeCount: 2,
-      policeSpeed: 405,
-      policeTurnRate: 3.35,
+      policeSpeed: 392,
+      policeTurnRate: 3.3,
       trafficCount: 9,
-      roadblockCount: 1,
+      roadblockCount: 2,
       hasChopper: false,
       hasSwat: false,
       theme: {
@@ -77,13 +81,15 @@
       difficulty: 3,
       diffLabel: 'MEDIUM',
       diffClass: 'diff-med',
-      turns: 6,
+      gridCols: 3,
+      gridRows: 6,
+      safehouseOffset: { col: 2, row: -5 },
       reward: 400,
       policeCount: 2,
-      policeSpeed: 435,
-      policeTurnRate: 3.55,
+      policeSpeed: 420,
+      policeTurnRate: 3.5,
       trafficCount: 12,
-      roadblockCount: 2,
+      roadblockCount: 3,
       hasChopper: false,
       hasSwat: false,
       theme: {
@@ -105,13 +111,15 @@
       difficulty: 4,
       diffLabel: 'MEDIUM+',
       diffClass: 'diff-med',
-      turns: 7,
+      gridCols: 4,
+      gridRows: 6,
+      safehouseOffset: { col: -3, row: -5 },
       reward: 600,
       policeCount: 3,
-      policeSpeed: 465,
-      policeTurnRate: 3.75,
-      trafficCount: 15,
-      roadblockCount: 3,
+      policeSpeed: 448,
+      policeTurnRate: 3.7,
+      trafficCount: 16,
+      roadblockCount: 4,
       hasChopper: false,
       hasSwat: false,
       theme: {
@@ -133,13 +141,15 @@
       difficulty: 5,
       diffLabel: 'HARD',
       diffClass: 'diff-hard',
-      turns: 8,
+      gridCols: 4,
+      gridRows: 7,
+      safehouseOffset: { col: 3, row: -6 },
       reward: 850,
       policeCount: 3,
-      policeSpeed: 495,
-      policeTurnRate: 3.95,
-      trafficCount: 18,
-      roadblockCount: 4,
+      policeSpeed: 476,
+      policeTurnRate: 3.9,
+      trafficCount: 20,
+      roadblockCount: 5,
       hasChopper: false,
       hasSwat: true,
       theme: {
@@ -161,13 +171,15 @@
       difficulty: 6,
       diffLabel: 'HARD+',
       diffClass: 'diff-hard',
-      turns: 9,
+      gridCols: 4,
+      gridRows: 8,
+      safehouseOffset: { col: -3, row: -7 },
       reward: 1150,
       policeCount: 4,
-      policeSpeed: 525,
-      policeTurnRate: 4.15,
-      trafficCount: 21,
-      roadblockCount: 5,
+      policeSpeed: 504,
+      policeTurnRate: 4.1,
+      trafficCount: 24,
+      roadblockCount: 6,
       hasChopper: true,
       hasSwat: true,
       theme: {
@@ -189,13 +201,15 @@
       difficulty: 7,
       diffLabel: 'VERY HARD',
       diffClass: 'diff-extreme',
-      turns: 10,
+      gridCols: 5,
+      gridRows: 8,
+      safehouseOffset: { col: 4, row: -7 },
       reward: 1550,
       policeCount: 4,
-      policeSpeed: 555,
-      policeTurnRate: 4.35,
-      trafficCount: 24,
-      roadblockCount: 6,
+      policeSpeed: 534,
+      policeTurnRate: 4.25,
+      trafficCount: 28,
+      roadblockCount: 8,
       hasChopper: true,
       hasSwat: true,
       theme: {
@@ -217,13 +231,15 @@
       difficulty: 8,
       diffLabel: 'EXTREME',
       diffClass: 'diff-extreme',
-      turns: 12,
+      gridCols: 5,
+      gridRows: 9,
+      safehouseOffset: { col: -4, row: -8 },
       reward: 2500,
       policeCount: 5,
-      policeSpeed: 585,
-      policeTurnRate: 4.55,
-      trafficCount: 28,
-      roadblockCount: 7,
+      policeSpeed: 562,
+      policeTurnRate: 4.4,
+      trafficCount: 32,
+      roadblockCount: 10,
       hasChopper: true,
       hasSwat: true,
       theme: {
@@ -325,8 +341,8 @@
 
   const TIPS = [
     'Hold SHIFT while turning to handbrake-drift 90° corners!',
-    'Follow the glowing yellow GPS arrows painted on the streets!',
-    'Watch the city minimap in the bottom-right for turns & cops!',
+    'Follow the green compass arrow & pick your own city streets!',
+    'Watch the city minimap in the bottom-right for the safehouse & cops!',
     'Tap ↓/S to brake slightly before a tight 90° intersection!',
     'Release a clean drift for a DRIFT BOOST + bonus coins!',
   ];
@@ -543,18 +559,16 @@
   window.addEventListener('resize', resize);
   resize();
 
-  // ================= 2D CITY MAP & ROUTE GENERATOR =================
+  // ================= 2D OPEN CITY MAP GENERATOR =================
   let city = {
-    minCol: -3,
-    maxCol: 3,
-    minRow: -6,
+    minCol: -2,
+    maxCol: 2,
+    minRow: -4,
     maxRow: 2,
-    routeNodes: [], // [{col, row}] connected by 90° orthogonal street segments
-    routeTurns: [], // [{col, row, inDir, outDir, turnType: 'LEFT'|'RIGHT', x, y}]
     totalRouteDist: 2000,
     startX: 0,
     startY: 0,
-    safehouse: { col: 0, row: -4, x: 0, y: -2000 },
+    safehouse: { col: 1, row: -3, x: 500, y: -1500 },
     robberyBlock: { bx: 0, by: 0 },
     blocks: new Map(), // key "bx,by" -> visual details
   };
@@ -563,100 +577,23 @@
   function nodeY(row) { return row * STRIDE; }
 
   function buildCityForHeist(heist) {
-    // Deterministic RNG per heist
     let seed = heist.id * 7919 + 104729;
     function rand() {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     }
 
-    // Build a true 90° city street route starting at (0, 1) -> (0, 0) going North,
-    // alternating horizontal (East/West) and vertical (North) segments for crisp 90° corners!
-    const nodes = [{ col: 0, row: 1 }, { col: 0, row: 0 }];
-    let curCol = 0;
-    let curRow = 0;
-    let nextAxis = 'H'; // first turn at (0, 0) goes East or West!
-    let horizDir = heist.id % 2 === 0 ? 1 : -1;
+    // Open city grid scaled by robbery difficulty — pick ANY streets & 90° turns to reach the Safehouse!
+    const minCol = -heist.gridCols;
+    const maxCol = heist.gridCols;
+    const minRow = -heist.gridRows;
+    const maxRow = 2; // Extra room South so all pursuing police spawn behind you!
 
-    const maxHorizBound = Math.min(4, 2 + Math.floor(heist.difficulty / 3));
+    const safeCol = heist.safehouseOffset.col;
+    const safeRow = heist.safehouseOffset.row;
+    const safeX = nodeX(safeCol);
+    const safeY = nodeY(safeRow);
 
-    for (let t = 0; t < heist.turns; t++) {
-      if (nextAxis === 'H') {
-        // Choose East or West so we stay inside city bounds and zigzag cleanly
-        if (curCol >= maxHorizBound) horizDir = -1;
-        else if (curCol <= -maxHorizBound) horizDir = 1;
-        else if (t > 0 && rand() < 0.75) horizDir *= -1;
-
-        const maxStep = horizDir > 0 ? maxHorizBound - curCol : curCol - (-maxHorizBound);
-        const steps = Math.max(1, Math.min(maxStep, rand() < 0.55 ? 1 : 2));
-        for (let s = 0; s < steps; s++) {
-          curCol += horizDir;
-          nodes.push({ col: curCol, row: curRow });
-        }
-        nextAxis = 'V';
-      } else {
-        // Go North 1 or 2 city blocks
-        const steps = rand() < 0.6 ? 1 : 2;
-        for (let s = 0; s < steps; s++) {
-          curRow -= 1;
-          nodes.push({ col: curCol, row: curRow });
-        }
-        nextAxis = 'H';
-      }
-    }
-
-    // Add 1 final straight block to the safehouse so arrival feels dramatic
-    if (nextAxis === 'V') {
-      curRow -= 1;
-      nodes.push({ col: curCol, row: curRow });
-    } else {
-      const dir = curCol >= 0 ? -1 : 1;
-      curCol += dir;
-      nodes.push({ col: curCol, row: curRow });
-    }
-
-    // Compute city bounds with 1 extra city street margin all around so players can freely loop blocks!
-    let minCol = 0, maxCol = 0, minRow = 0, maxRow = 1;
-    nodes.forEach((n) => {
-      if (n.col < minCol) minCol = n.col;
-      if (n.col > maxCol) maxCol = n.col;
-      if (n.row < minRow) minRow = n.row;
-      if (n.row > maxRow) maxRow = n.row;
-    });
-    minCol -= 1;
-    maxCol += 1;
-    minRow -= 1;
-    maxRow += 1;
-
-    // Identify every 90° corner turn along the route
-    const turns = [];
-    for (let i = 1; i < nodes.length - 1; i++) {
-      const prev = nodes[i - 1];
-      const curr = nodes[i];
-      const next = nodes[i + 1];
-      const dx1 = curr.col - prev.col;
-      const dy1 = curr.row - prev.row;
-      const dx2 = next.col - curr.col;
-      const dy2 = next.row - curr.row;
-      // 2D cross product tells us whether this 90° turn is LEFT or RIGHT in canvas coordinates (+y down)!
-      const cross = dx1 * dy2 - dy1 * dx2;
-      if (cross !== 0) {
-        turns.push({
-          idx: i,
-          col: curr.col,
-          row: curr.row,
-          x: nodeX(curr.col),
-          y: nodeY(curr.row),
-          dx1, dy1, dx2, dy2,
-          outHeading: Math.atan2(dy2, dx2),
-          turnType: cross > 0 ? 'RIGHT' : 'LEFT',
-        });
-      }
-    }
-
-    const endNode = nodes[nodes.length - 1];
-
-    // Generate visual building details for every city block (bx in [minCol..maxCol-1], by in [minRow..maxRow-1])
     const blockColors = ['#334155', '#1e293b', '#3f3f46', '#27272a', '#2e3440', '#312e81', '#283548'];
     const blocks = new Map();
     for (let bx = minCol; bx < maxCol; bx++) {
@@ -675,21 +612,20 @@
       }
     }
 
+    const manhattanBlocks = Math.abs(safeCol) + Math.abs(safeRow - 1);
     city = {
       minCol,
       maxCol,
       minRow,
       maxRow,
-      routeNodes: nodes,
-      routeTurns: turns,
-      totalRouteDist: (nodes.length - 1) * STRIDE,
+      totalRouteDist: manhattanBlocks * STRIDE,
       startX: 46,
-      startY: STRIDE * 0.5, // halfway along street beside Robbery Building block (0,0)
+      startY: STRIDE * 0.5, // parked curbside beside Robbery Building block (0,0)
       safehouse: {
-        col: endNode.col,
-        row: endNode.row,
-        x: nodeX(endNode.col),
-        y: nodeY(endNode.row),
+        col: safeCol,
+        row: safeRow,
+        x: safeX,
+        y: safeY,
       },
       robberyBlock: { bx: 0, by: 0 },
       blocks,
@@ -835,6 +771,7 @@
   let particles = []; // world coordinates!
   let floatingTexts = []; // world coordinates!
   let crewMembers = [];
+  let playerTrail = []; // breadcrumb trail so police strictly pursue from behind!
 
   let camX = 0;
   let camY = 0;
@@ -899,7 +836,7 @@
             <span class="heist-name">${h.name}</span>
           </div>
           <div class="heist-route" style="margin-top:6px;">
-            Escape to <strong>${h.destIcon} ${h.destination}</strong> (${h.turns} city 90° turns)
+            Escape to <strong>${h.destIcon} ${h.destination}</strong> (${Math.round((Math.hypot(h.safehouseOffset.col, h.safehouseOffset.row - 0.5) * STRIDE) / PIXELS_PER_METER)}m away)
           </div>
           <div class="heist-stars" style="margin-top:5px;" title="Difficulty ${h.difficulty}/8">${stars}</div>
         </div>
@@ -1048,64 +985,89 @@
     obstacles = [];
     traffic = [];
 
-    const nodes = city.routeNodes;
+    let seed = heist.id * 4127 + 881;
+    function rand() {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    }
 
-    // Place coin trails & boost pads along the city route (including corner apex coins!)
-    for (let i = 1; i < nodes.length - 1; i++) {
-      const a = nodes[i];
-      const b = nodes[i + 1];
-      const ax = nodeX(a.col), ay = nodeY(a.row);
-      const bx = nodeX(b.col), by = nodeY(b.row);
+    // Scatter collectible gold coins & boost pads across the entire open city grid!
+    for (let c = city.minCol; c <= city.maxCol; c++) {
+      for (let r = city.minRow; r <= city.maxRow; r++) {
+        // Keep start pickup street & safehouse plaza clear of clutter
+        if (c === 0 && r >= 0 && r <= 1) continue;
+        if (c === city.safehouse.col && r === city.safehouse.row) continue;
 
-      // 3 coins along each street block
-      for (let k = 1; k <= 3; k++) {
-        const t = k / 4;
-        roadCoins.push({
-          x: ax + (bx - ax) * t,
-          y: ay + (by - ay) * t,
-          value: 6 + heist.difficulty * 2,
-          collected: false,
-          spin: k * 0.7,
-        });
-      }
-
-      // Boost pad every 2 blocks on straightaways
-      if (i % 2 === 1 && i < nodes.length - 2) {
-        boostPads.push({
-          x: (ax + bx) * 0.5,
-          y: (ay + by) * 0.5,
-          angle: Math.atan2(by - ay, bx - ax),
-          used: false,
-        });
+        // Vertical street coins between (c, r) and (c, r+1)
+        if (r < city.maxRow - 1 && rand() < 0.42) {
+          for (let k = 1; k <= 3; k++) {
+            roadCoins.push({
+              x: nodeX(c),
+              y: nodeY(r) + (STRIDE * k) / 4,
+              value: 6 + heist.difficulty * 2,
+              collected: false,
+              spin: k * 0.7,
+            });
+          }
+        }
+        // Horizontal street coins between (c, r) and (c+1, r)
+        if (c < city.maxCol && rand() < 0.42) {
+          for (let k = 1; k <= 3; k++) {
+            roadCoins.push({
+              x: nodeX(c) + (STRIDE * k) / 4,
+              y: nodeY(r),
+              value: 6 + heist.difficulty * 2,
+              collected: false,
+              spin: k * 0.7,
+            });
+          }
+        }
+        // Occasional green turbo pad on mid-blocks
+        if (r < city.maxRow - 1 && rand() < 0.16) {
+          boostPads.push({
+            x: nodeX(c),
+            y: nodeY(r) + STRIDE * 0.5,
+            angle: -Math.PI / 2,
+            used: false,
+          });
+        } else if (c < city.maxCol && rand() < 0.16) {
+          boostPads.push({
+            x: nodeX(c) + STRIDE * 0.5,
+            y: nodeY(r),
+            angle: heist.safehouseOffset.col >= 0 ? 0 : Math.PI,
+            used: false,
+          });
+        }
       }
     }
 
-    // Place police roadblocks on selected non-corner street midpoints (leaves half the street open to squeeze by!)
+    // Place partial roadblocks sparingly across city mid-blocks (always leaving room to drive around)
     let rbPlaced = 0;
-    for (let i = 2; i < nodes.length - 2 && rbPlaced < heist.roadblockCount; i += 2) {
-      const a = nodes[i];
-      const b = nodes[i + 1];
-      const horizontal = a.row === b.row;
-      const mx = (nodeX(a.col) + nodeX(b.col)) * 0.5;
-      const my = (nodeY(a.row) + nodeY(b.row)) * 0.5;
+    let attempts = 0;
+    while (rbPlaced < heist.roadblockCount && attempts < 80) {
+      attempts++;
+      const c = city.minCol + Math.floor(rand() * (city.maxCol - city.minCol));
+      const r = city.minRow + Math.floor(rand() * (city.maxRow - 1 - city.minRow));
+      if (Math.abs(c) <= 0 && r >= -1) continue;
+      if (Math.abs(c - city.safehouse.col) <= 0 && Math.abs(r - city.safehouse.row) <= 0) continue;
+      const horizontal = rand() < 0.5;
       const sideSign = rbPlaced % 2 === 0 ? -1 : 1;
       obstacles.push({
         type: 'barricade',
-        x: horizontal ? mx : mx + sideSign * 42,
-        y: horizontal ? my + sideSign * 42 : my,
+        x: horizontal ? nodeX(c) + STRIDE * 0.5 : nodeX(c) + sideSign * 44,
+        y: horizontal ? nodeY(r) + sideSign * 44 : nodeY(r) + STRIDE * 0.5,
         angle: horizontal ? Math.PI / 2 : 0,
         hit: false,
       });
       rbPlaced++;
     }
 
-    // Spawn roaming city civilian traffic driving along the grid streets!
+    // Spawn roaming city civilian traffic driving along grid streets (kept clear of pickup zone)
     for (let t = 0; t < heist.trafficCount; t++) {
       const horiz = t % 2 === 0;
       const col = city.minCol + Math.floor(Math.random() * (city.maxCol - city.minCol + 1));
       const row = city.minRow + Math.floor(Math.random() * (city.maxRow - city.minRow + 1));
-      // Keep start pickup zone & safehouse clear
-      if (Math.abs(col) <= 0 && Math.abs(row - 0.5) <= 1) continue;
+      if (col === 0 && row >= -1 && row <= 2) continue;
       if (col === city.safehouse.col && row === city.safehouse.row) continue;
 
       const dir = Math.random() < 0.5 ? 1 : -1;
@@ -1116,7 +1078,7 @@
         x: horiz ? nodeX(col) + (Math.random() - 0.5) * 200 : nodeX(col) + laneOff,
         y: horiz ? nodeY(row) - laneOff : nodeY(row) + (Math.random() - 0.5) * 200,
         heading: horiz ? (dir > 0 ? 0 : Math.PI) : (dir > 0 ? Math.PI / 2 : -Math.PI / 2),
-        speed: 135 + Math.random() * 65,
+        speed: 125 + Math.random() * 55,
         color: TRAFFIC_COLORS[t % TRAFFIC_COLORS.length],
         hitCooldown: 0,
       });
@@ -1184,43 +1146,33 @@
       bobPhase: idx * 2.1,
     }));
 
-    // Police cruisers roll up from the South street (0, 1) and side streets!
+    // ALL police cruisers spawn BEHIND you on the South avenue — never ahead coming towards you!
     policeCars = [];
     for (let i = 0; i < heist.policeCount; i++) {
       const isSwat = heist.hasSwat && i === heist.policeCount - 1;
-      // First 2 start south of pickup; extra cruisers patrol nearby intersections to join the chase!
-      let sx, sy, sh;
-      if (i < 2) {
-        sx = i === 0 ? -36 : 36;
-        sy = city.startY + 285 + i * 110;
-        sh = -Math.PI / 2;
-      } else {
-        const routeIdx = Math.min(city.routeNodes.length - 3, 2 + (i - 2) * 2);
-        const rn = city.routeNodes[routeIdx];
-        sx = nodeX(rn.col);
-        sy = nodeY(rn.row) + 90;
-        sh = Math.PI / 2;
-      }
+      const laneOffset = i % 2 === 0 ? -36 : 36;
+      const sx = laneOffset;
+      const sy = city.startY + 290 + i * 105;
       policeCars.push({
         id: i,
         x: sx,
         y: sy,
         vx: 0,
         vy: 0,
-        heading: sh,
-        maxSpeed: heist.policeSpeed * (isSwat ? 1.04 : 0.96 + (i % 3) * 0.03),
+        heading: -Math.PI / 2, // Facing North, chasing behind your bumper!
+        maxSpeed: heist.policeSpeed * (isSwat ? 1.03 : 0.96 + (i % 3) * 0.025),
         turnRate: heist.policeTurnRate,
         sirenPhase: i * 1.8,
         isSwat,
+        trailIdx: 0,
         path: [],
         pathTimer: 0,
         hitCooldown: 0,
         countedDodge: false,
-        lastRearL: null,
-        lastRearR: null,
       });
     }
 
+    playerTrail = [{ x: player.x, y: player.y }];
     skidMarks = [];
     particles = [];
     floatingTexts = [];
@@ -1394,12 +1346,12 @@
       }
     });
 
-    // Bring first 2 police cruisers rolling into view from the South street
+    // Bring pursuing police cruisers rolling up behind you from the South street
     policeCars.forEach((cop, idx) => {
       cop.sirenPhase += dt * 10;
-      if (idx < 2 && pickupPhaseTimer > 1.0) {
-        const stopY = city.startY + 195 + idx * 95;
-        if (cop.y > stopY) cop.y -= 130 * dt;
+      if (pickupPhaseTimer > 1.0) {
+        const stopY = city.startY + 215 + idx * 95;
+        if (cop.y > stopY) cop.y -= 125 * dt;
       }
     });
 
@@ -1422,7 +1374,7 @@
       player.vy = -270;
       window.HeistAudio.playTireScreech();
       window.HeistAudio.startChaseMusic();
-      showBanner('FLOOR IT!', 'Hold W/↑ for Gas • A/D or ←/→ to Steer 90° Turns • SHIFT to Drift!', 3400);
+      showBanner('FLOOR IT!', `Follow the green arrow to ${currentHeist.destination} — pick your own route!`, 3200);
     }
 
     updateHud();
@@ -1677,9 +1629,21 @@
       }
     });
 
-    // ===== GRID-NAVIGATING 2D POLICE CHASE AI =====
+    // Record breadcrumb trail behind player so police ALWAYS chase from behind along your route!
+    const lastTrail = playerTrail[playerTrail.length - 1];
+    if (!lastTrail || Math.hypot(player.x - lastTrail.x, player.y - lastTrail.y) > 72) {
+      playerTrail.push({ x: player.x, y: player.y });
+      if (playerTrail.length > 260) {
+        playerTrail.shift();
+        policeCars.forEach((c) => { c.trailIdx = Math.max(0, c.trailIdx - 1); });
+      }
+    }
+
+    // ===== REAR-PURSUIT 2D POLICE CHASE AI (NEVER AMBUSHES HEAD-ON!) =====
     const pCol = Math.round(player.x / STRIDE);
     const pRow = Math.round(player.y / STRIDE);
+    const pFwdX = Math.cos(player.heading);
+    const pFwdY = Math.sin(player.heading);
     let closestCopDist = 99999;
 
     policeCars.forEach((cop) => {
@@ -1690,34 +1654,60 @@
       const distToPlayer = Math.hypot(player.x - cop.x, player.y - cop.y);
       if (distToPlayer < closestCopDist) closestCopDist = distToPlayer;
 
-      // Recompute BFS city path every 0.25s
-      if (cop.pathTimer <= 0) {
-        cop.pathTimer = 0.22 + Math.random() * 0.1;
-        const cCol = Math.round(cop.x / STRIDE);
-        const cRow = Math.round(cop.y / STRIDE);
-        cop.path = findGridPath(cCol, cRow, pCol, pRow);
+      // Advance along the player's breadcrumb trail so police chase BEHIND you through the corners you took!
+      while (cop.trailIdx < playerTrail.length - 1) {
+        const wp = playerTrail[cop.trailIdx];
+        if (Math.hypot(wp.x - cop.x, wp.y - cop.y) < 95) {
+          cop.trailIdx++;
+        } else {
+          break;
+        }
       }
-
-      // Pick steering target: direct intercept if in same street corridor, otherwise follow BFS intersection!
-      const sameVertStreet = Math.abs(cop.x - player.x) < ROAD_W * 0.52 && Math.abs(Math.round(cop.x / STRIDE) * STRIDE - cop.x) < ROAD_W * 0.45;
-      const sameHorizStreet = Math.abs(cop.y - player.y) < ROAD_W * 0.52 && Math.abs(Math.round(cop.y / STRIDE) * STRIDE - cop.y) < ROAD_W * 0.45;
 
       let targetX = player.x;
       let targetY = player.y;
 
-      if (!(distToPlayer < 460 && (sameVertStreet || sameHorizStreet))) {
-        if (cop.path && cop.path.length > 1) {
+      const trailPt = playerTrail[cop.trailIdx];
+      const distToTrail = trailPt ? Math.hypot(trailPt.x - cop.x, trailPt.y - cop.y) : 9999;
+
+      if (trailPt && cop.trailIdx < playerTrail.length - 1 && distToTrail < 440) {
+        // Follow player's exact escape trail from behind!
+        targetX = trailPt.x;
+        targetY = trailPt.y;
+      } else {
+        // Fallback: BFS grid path toward player's rear bumper
+        if (cop.pathTimer <= 0) {
+          cop.pathTimer = 0.25 + Math.random() * 0.1;
+          const cCol = Math.round(cop.x / STRIDE);
+          const cRow = Math.round(cop.y / STRIDE);
+          cop.path = findGridPath(cCol, cRow, pCol, pRow);
+        }
+        const sameVert = Math.abs(cop.x - player.x) < ROAD_W * 0.5 && Math.abs(Math.round(cop.x / STRIDE) * STRIDE - cop.x) < ROAD_W * 0.45;
+        const sameHoriz = Math.abs(cop.y - player.y) < ROAD_W * 0.5 && Math.abs(Math.round(cop.y / STRIDE) * STRIDE - cop.y) < ROAD_W * 0.45;
+        if (!(distToPlayer < 420 && (sameVert || sameHoriz)) && cop.path && cop.path.length > 1) {
           const wp = cop.path[1];
           targetX = nodeX(wp.col);
           targetY = nodeY(wp.row);
-        } else if (cop.path && cop.path.length === 1) {
-          const wp = cop.path[0];
-          const wpDist = Math.hypot(nodeX(wp.col) - cop.x, nodeY(wp.row) - cop.y);
-          if (wpDist > 85) {
-            targetX = nodeX(wp.col);
-            targetY = nodeY(wp.row);
-          }
+        } else {
+          // Aim slightly behind the player's rear bumper rather than head-on!
+          targetX = player.x - pFwdX * 36;
+          targetY = player.y - pFwdY * 36;
         }
+      }
+
+      // Anti-head-on guard: if a police car somehow ended up directly in front of the player moving towards them,
+      // make it peel aside & yield so police only chase from behind rather than insta-busting head-on!
+      const toCopX = cop.x - player.x;
+      const toCopY = cop.y - player.y;
+      const aheadDot = (toCopX * pFwdX + toCopY * pFwdY) / Math.max(1, distToPlayer);
+      const facingDot = Math.cos(cop.heading) * pFwdX + Math.sin(cop.heading) * pFwdY;
+      const isHeadOn = distToPlayer < 360 && aheadDot > 0.45 && facingDot < -0.25 && player.speed > 100;
+
+      if (isHeadOn) {
+        // Veer cleanly to the side and slow to loop behind the player!
+        const sideSign = (toCopX * -pFwdY + toCopY * pFwdX) >= 0 ? 1 : -1;
+        targetX = cop.x + (-pFwdY * sideSign) * 180 - pFwdX * 80;
+        targetY = cop.y + (pFwdX * sideSign) * 180 - pFwdY * 80;
       }
 
       const desiredHeading = Math.atan2(targetY - cop.y, targetX - cop.x);
@@ -1725,10 +1715,9 @@
       const turnStep = Math.max(-cop.turnRate * dt, Math.min(cop.turnRate * dt, diff * 4.5 * dt));
       cop.heading += turnStep;
 
-      // Slow slightly for sharp 90° corners, accelerate hard on straights (fair catch-up if far behind)
       const cornerSlow = Math.abs(diff) > 0.7 ? 0.68 : 1.0;
-      const farBoost = distToPlayer > 680 ? 1.18 : 1.0;
-      const desiredSpd = cop.maxSpeed * cornerSlow * farBoost;
+      const farBoost = distToPlayer > 720 ? 1.16 : 1.0;
+      const desiredSpd = cop.maxSpeed * cornerSlow * farBoost * (isHeadOn ? 0.45 : 1.0);
 
       const cfx = Math.cos(cop.heading);
       const cfy = Math.sin(cop.heading);
@@ -1747,12 +1736,10 @@
 
       resolveCityCollisions(cop, 20, false);
 
-      // Police drift smoke & skid marks when sliding around 90° corners!
       if (Math.abs(cLat) > 75 && Math.random() < 0.4) {
         spawnParticles(cop.x - cfx * 20, cop.y - cfy * 20, 'rgba(203, 213, 225, 0.5)', 1, 50, 4);
       }
 
-      // Near-miss dodge count
       if (distToPlayer < 115 && !cop.countedDodge) {
         cop.countedDodge = true;
         copsDodged += 1;
@@ -1760,8 +1747,8 @@
         cop.countedDodge = false;
       }
 
-      // BUSTED CHECK: Did the police reach your car?!
-      if (distToPlayer < 40) {
+      // BUSTED CHECK: Did the pursuing police car reach your car?!
+      if (distToPlayer < 39) {
         triggerBusted();
       }
     });
@@ -1792,32 +1779,7 @@
   }
 
   function updateCornerAndDriftHud() {
-    // Find nearest upcoming 90° turn along the route within 340px ahead of player
-    const bannerVisible = !els.actionBanner.classList.contains('hidden');
-    let nextTurn = null;
-    let bestDist = 360;
-
-    for (let i = 0; i < city.routeTurns.length; i++) {
-      const t = city.routeTurns[i];
-      const d = Math.hypot(t.x - player.x, t.y - player.y);
-      if (d < bestDist && d > 55) {
-        // Check if turn is roughly in front of the player's current heading
-        const toTurnAngle = Math.atan2(t.y - player.y, t.x - player.x);
-        if (Math.abs(angleDiff(toTurnAngle, player.heading)) < 1.15) {
-          bestDist = d;
-          nextTurn = t;
-        }
-      }
-    }
-
-    if (nextTurn && !bannerVisible) {
-      els.turnWarning.classList.remove('hidden');
-      els.turnWarning.classList.add('sharp');
-      els.turnArrow.textContent = nextTurn.turnType === 'RIGHT' ? '↱' : '↰';
-      els.turnLabel.textContent = `90° ${nextTurn.turnType} TURN (${Math.round(bestDist / PIXELS_PER_METER)}m)`;
-    } else {
-      els.turnWarning.classList.add('hidden');
-    }
+    els.turnWarning.classList.add('hidden');
 
     // Live drift charge meter
     if (player.isDrifting && player.driftAmount > 0.2) {
@@ -2052,7 +2014,6 @@
     ctx.translate(W / 2 - camX + shakeX, H / 2 - camY + shakeY);
 
     drawCityStreetsAndMarkings(theme);
-    drawGpsRouteOnRoad();
     drawSkidMarks();
     drawSafehousePlaza(currentHeist);
 
@@ -2254,60 +2215,6 @@
     }
   }
 
-  function drawGpsRouteOnRoad() {
-    const nodes = city.routeNodes;
-    if (nodes.length < 2) return;
-
-    ctx.save();
-    // Glowing animated GPS ribbon painted onto the city streets!
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.34)';
-    ctx.lineWidth = 14;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.setLineDash([28, 24]);
-    ctx.lineDashOffset = -globalTime * 85;
-    ctx.beginPath();
-    ctx.moveTo(nodeX(nodes[0].col), nodeY(nodes[0].row));
-    for (let i = 1; i < nodes.length; i++) {
-      ctx.lineTo(nodeX(nodes[i].col), nodeY(nodes[i].row));
-    }
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Draw bold pulsing 90° TURN CHEVRONS right inside every corner intersection!
-    const pulse = 0.72 + Math.sin(globalTime * 7) * 0.28;
-    city.routeTurns.forEach((t) => {
-      if (!isVisible(t.x, t.y, 120)) return;
-      ctx.save();
-      ctx.translate(t.x, t.y);
-      ctx.rotate(t.outHeading);
-      ctx.globalAlpha = pulse;
-
-      // Glowing circular turn pad
-      ctx.fillStyle = 'rgba(250, 204, 21, 0.16)';
-      ctx.beginPath();
-      ctx.arc(0, 0, 56, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Big directional arrows pointing down the new 90° street
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 6;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      for (let k = -1; k <= 1; k++) {
-        const ox = k * 20;
-        ctx.beginPath();
-        ctx.moveTo(ox - 10, -18);
-        ctx.lineTo(ox + 8, 0);
-        ctx.lineTo(ox - 10, 18);
-        ctx.stroke();
-      }
-      ctx.restore();
-    });
-
-    ctx.restore();
-  }
-
   function drawSkidMarks() {
     ctx.lineWidth = 4.5;
     ctx.lineCap = 'round';
@@ -2471,30 +2378,63 @@
     const dx = city.safehouse.x - player.x;
     const dy = city.safehouse.y - player.y;
     const dist = Math.hypot(dx, dy);
-    if (dist < 260) return;
+    if (dist < 150) return;
 
-    // Draw a crisp floating compass arrow around the car pointing toward the Safehouse!
+    // Bold glowing green directional pointer orbiting your car & pointing straight at the Safehouse endpoint!
     const angle = Math.atan2(dy, dx);
     const px = W / 2 + (player.x - camX);
     const py = H / 2 + (player.y - camY);
-    const r = 68;
+    const pulse = 1 + Math.sin(globalTime * 7) * 0.08;
+    const r = 78;
     const ax = px + Math.cos(angle) * r;
     const ay = py + Math.sin(angle) * r;
 
     ctx.save();
     ctx.translate(ax, ay);
     ctx.rotate(angle);
+    ctx.scale(pulse, pulse);
+
+    // Glow behind pointer
+    const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 22);
+    glow.addColorStop(0, 'rgba(74, 222, 128, 0.55)');
+    glow.addColorStop(1, 'rgba(74, 222, 128, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp arrow chevron
     ctx.fillStyle = '#4ade80';
     ctx.strokeStyle = '#052e16';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(11, 0);
-    ctx.lineTo(-7, -7);
+    ctx.moveTo(16, 0);
+    ctx.lineTo(-9, -10);
     ctx.lineTo(-4, 0);
-    ctx.lineTo(-7, 7);
+    ctx.lineTo(-9, 10);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
+
+    // Distance pill right next to the pointer
+    const lx = px + Math.cos(angle) * (r + 26);
+    const ly = py + Math.sin(angle) * (r + 26);
+    const meters = Math.max(1, Math.round(dist / PIXELS_PER_METER));
+    ctx.save();
+    ctx.font = '900 11px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const label = `${currentHeist.destIcon} ${meters}m`;
+    const tw = ctx.measureText(label).width + 12;
+    ctx.fillStyle = 'rgba(5, 46, 22, 0.88)';
+    roundRect(ctx, lx - tw / 2, ly - 10, tw, 20, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#bbf7d0';
+    ctx.fillText(label, lx, ly + 0.5);
     ctx.restore();
   }
 
@@ -2516,7 +2456,6 @@
     const toMapY = (wy) => my + pad + (wy - minY) * scale + (mapSize - pad * 2 - (maxY - minY) * scale) * 0.5;
 
     ctx.save();
-    // Minimap background
     ctx.fillStyle = 'rgba(9, 13, 22, 0.88)';
     roundRect(ctx, mx, my, mapSize, mapSize, 14);
     ctx.fill();
@@ -2524,8 +2463,8 @@
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Draw city streets
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    // Open city grid streets (no fixed path — choose your own getaway route!)
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
     ctx.lineWidth = Math.max(3, ROAD_W * scale);
     for (let c = city.minCol; c <= city.maxCol; c++) {
       ctx.beginPath();
@@ -2540,23 +2479,18 @@
       ctx.stroke();
     }
 
-    // Draw golden 90° GPS route
-    ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 3;
-    ctx.lineJoin = 'round';
+    // Pulsing green Safehouse endpoint beacon
+    const sx = toMapX(city.safehouse.x);
+    const sy = toMapY(city.safehouse.y);
+    const ringR = 7 + Math.sin(globalTime * 6) * 2.5;
+    ctx.strokeStyle = 'rgba(74, 222, 128, 0.75)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    city.routeNodes.forEach((n, i) => {
-      const rx = toMapX(nodeX(n.col));
-      const ry = toMapY(nodeY(n.row));
-      if (i === 0) ctx.moveTo(rx, ry);
-      else ctx.lineTo(rx, ry);
-    });
+    ctx.arc(sx, sy, ringR, 0, Math.PI * 2);
     ctx.stroke();
-
-    // Safehouse dot
     ctx.fillStyle = '#22c55e';
     ctx.beginPath();
-    ctx.arc(toMapX(city.safehouse.x), toMapY(city.safehouse.y), 5.5, 0, Math.PI * 2);
+    ctx.arc(sx, sy, 5, 0, Math.PI * 2);
     ctx.fill();
 
     // Police flashing dots
@@ -2568,7 +2502,7 @@
       ctx.fill();
     });
 
-    // Player arrow
+    // Player directional arrow
     if (player) {
       const px = toMapX(player.x);
       const py = toMapY(player.y);
@@ -2577,9 +2511,9 @@
       ctx.rotate(player.heading);
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.moveTo(6, 0);
-      ctx.lineTo(-4, -4);
-      ctx.lineTo(-4, 4);
+      ctx.moveTo(6.5, 0);
+      ctx.lineTo(-4.5, -4.5);
+      ctx.lineTo(-4.5, 4.5);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
