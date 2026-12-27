@@ -333,9 +333,116 @@ html, body {
   transform: scale(0.95);
 }
 
+.touch-drift {
+  border-color: rgba(56, 189, 248, 0.7);
+  background: rgba(14, 165, 233, 0.28);
+}
+
 .touch-nitro {
   border-color: rgba(249, 115, 22, 0.65);
   background: rgba(249, 115, 22, 0.28);
+}
+
+/* Upcoming Corner Warning & Live Drift Charge */
+.turn-warning {
+  position: fixed;
+  top: 86px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 18;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 2px solid #facc15;
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.35);
+  pointer-events: none;
+  animation: turnPulse 0.42s infinite alternate;
+}
+
+.turn-warning.sharp {
+  border-color: #ef4444;
+  box-shadow: 0 0 28px rgba(239, 68, 68, 0.45);
+}
+
+.turn-arrow {
+  font-size: 24px;
+  font-weight: 950;
+  color: #fde047;
+  line-height: 1;
+}
+
+.turn-warning.sharp .turn-arrow {
+  color: #f87171;
+}
+
+.turn-label {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #fff;
+}
+
+@keyframes turnPulse {
+  from { transform: translateX(-50%) scale(1); }
+  to { transform: translateX(-50%) scale(1.06); }
+}
+
+.drift-meter {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 18;
+  min-width: 190px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: rgba(10, 15, 28, 0.86);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  text-align: center;
+  pointer-events: none;
+}
+
+.drift-meter-label {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #38bdf8;
+  margin-bottom: 5px;
+}
+
+.drift-meter.tier-orange {
+  border-color: rgba(249, 115, 22, 0.75);
+}
+
+.drift-meter.tier-orange .drift-meter-label {
+  color: #fb923c;
+}
+
+.drift-meter.tier-purple {
+  border-color: rgba(217, 70, 239, 0.85);
+}
+
+.drift-meter.tier-purple .drift-meter-label {
+  color: #e879f9;
+}
+
+.drift-bar-bg {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.drift-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #f97316, #e879f9);
 }
 
 /* ================= OVERLAYS ================= */

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Gotta Go Faster — Heist Getaway</title>
-  <link rel="stylesheet" href="/gotta-go-faster/styles.css?v=1" />
+  <link rel="stylesheet" href="/gotta-go-faster/styles.css?v=2" />
 </head>
 <body>
   <div id="game-shell">
@@ -66,6 +66,19 @@
       <div class="banner-text" id="banner-text">Waiting for crew to pile in...</div>
     </div>
 
+    <!-- Upcoming Corner & Live Drift Meter -->
+    <div id="turn-warning" class="turn-warning hidden" aria-live="polite">
+      <span class="turn-arrow" id="turn-arrow">↱</span>
+      <span class="turn-label" id="turn-label">SHARP RIGHT AHEAD</span>
+    </div>
+
+    <div id="drift-meter" class="drift-meter hidden" aria-live="polite">
+      <div class="drift-meter-label" id="drift-meter-label">🔥 DRIFTING!</div>
+      <div class="drift-bar-bg">
+        <div class="drift-bar-fill" id="drift-bar-fill"></div>
+      </div>
+    </div>
+
     <!-- Mobile / On-Screen Driving Controls -->
     <div id="touch-controls" class="touch-controls hidden">
       <div class="touch-left">
@@ -73,7 +86,7 @@
         <button class="touch-btn" data-control="right" type="button" aria-label="Steer Right">▶</button>
       </div>
       <div class="touch-right">
-        <button class="touch-btn touch-brake" data-control="brake" type="button" aria-label="Brake">BRAKE</button>
+        <button class="touch-btn touch-drift" data-control="drift" type="button" aria-label="Drift">💨 DRIFT</button>
         <button class="touch-btn touch-nitro" data-control="nitro" type="button" aria-label="Nitro Boost">🔥 NITRO</button>
       </div>
     </div>
@@ -108,8 +121,8 @@
 
         <div class="controls-strip">
           <span><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd> Steer</span>
+          <span><kbd>↓</kbd> / <kbd>S</kbd> or <kbd>SHIFT</kbd> + Steer = <strong>DRIFT</strong> (Charges Boost!)</span>
           <span><kbd>↑</kbd> / <kbd>W</kbd> Gas</span>
-          <span><kbd>↓</kbd> / <kbd>S</kbd> Brake / Tight Turn</span>
           <span><kbd>SPACE</kbd> Nitro Boost</span>
         </div>
 
@@ -274,7 +287,7 @@
     </section>
   </div>
 
-  <script src="/gotta-go-faster/audio.js?v=1"></script>
-  <script src="/gotta-go-faster/game.js?v=1"></script>
+  <script src="/gotta-go-faster/audio.js?v=2"></script>
+  <script src="/gotta-go-faster/game.js?v=2"></script>
 </body>
 </html>

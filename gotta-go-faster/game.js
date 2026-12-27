@@ -1,4 +1,4 @@
-// Gotta Go Faster — 8-Heist Police Chase Getaway Game
+// Gotta Go Faster — 8-Heist Police Chase & Drift Getaway Game
 (function () {
   'use strict';
 
@@ -16,14 +16,16 @@
       difficulty: 1,
       diffLabel: 'EASY',
       diffClass: 'diff-easy',
-      distance: 650,
+      distance: 680,
       reward: 150,
       policeCount: 1,
       policeSpeed: 28.5,
       policeAggro: 0.55,
-      trafficRate: 1.55,
+      trafficRate: 1.58,
       roadblockRate: 0,
       oilRate: 0,
+      curveIntensity: 0.72,
+      cornerCount: 5,
       hasChopper: false,
       hasSwat: false,
       theme: {
@@ -46,14 +48,16 @@
       difficulty: 2,
       diffLabel: 'EASY+',
       diffClass: 'diff-easy',
-      distance: 820,
+      distance: 840,
       reward: 250,
       policeCount: 2,
       policeSpeed: 30.8,
       policeAggro: 0.65,
-      trafficRate: 1.35,
+      trafficRate: 1.38,
       roadblockRate: 0.12,
       oilRate: 0,
+      curveIntensity: 0.85,
+      cornerCount: 7,
       hasChopper: false,
       hasSwat: false,
       theme: {
@@ -76,14 +80,16 @@
       difficulty: 3,
       diffLabel: 'MEDIUM',
       diffClass: 'diff-med',
-      distance: 1000,
+      distance: 1020,
       reward: 400,
       policeCount: 2,
-      policeSpeed: 33.2,
+      policeSpeed: 33.0,
       policeAggro: 0.76,
-      trafficRate: 1.18,
+      trafficRate: 1.2,
       roadblockRate: 0.24,
       oilRate: 0.12,
+      curveIntensity: 0.96,
+      cornerCount: 9,
       hasChopper: false,
       hasSwat: false,
       theme: {
@@ -106,14 +112,16 @@
       difficulty: 4,
       diffLabel: 'MEDIUM+',
       diffClass: 'diff-med',
-      distance: 1200,
+      distance: 1220,
       reward: 600,
       policeCount: 3,
-      policeSpeed: 35.5,
+      policeSpeed: 35.4,
       policeAggro: 0.85,
-      trafficRate: 1.05,
+      trafficRate: 1.06,
       roadblockRate: 0.34,
       oilRate: 0.2,
+      curveIntensity: 1.06,
+      cornerCount: 11,
       hasChopper: false,
       hasSwat: false,
       theme: {
@@ -136,14 +144,16 @@
       difficulty: 5,
       diffLabel: 'HARD',
       diffClass: 'diff-hard',
-      distance: 1420,
+      distance: 1440,
       reward: 850,
       policeCount: 3,
-      policeSpeed: 38.0,
+      policeSpeed: 37.8,
       policeAggro: 0.94,
-      trafficRate: 0.92,
+      trafficRate: 0.94,
       roadblockRate: 0.42,
-      oilRate: 0.28,
+      oilRate: 0.26,
+      curveIntensity: 1.16,
+      cornerCount: 13,
       hasChopper: false,
       hasSwat: true,
       theme: {
@@ -166,14 +176,16 @@
       difficulty: 6,
       diffLabel: 'HARD+',
       diffClass: 'diff-hard',
-      distance: 1650,
+      distance: 1680,
       reward: 1150,
       policeCount: 4,
-      policeSpeed: 40.4,
+      policeSpeed: 40.2,
       policeAggro: 1.02,
-      trafficRate: 0.84,
+      trafficRate: 0.85,
       roadblockRate: 0.5,
-      oilRate: 0.32,
+      oilRate: 0.3,
+      curveIntensity: 1.24,
+      cornerCount: 15,
       hasChopper: true,
       hasSwat: true,
       theme: {
@@ -196,14 +208,16 @@
       difficulty: 7,
       diffLabel: 'VERY HARD',
       diffClass: 'diff-extreme',
-      distance: 1920,
+      distance: 1940,
       reward: 1550,
       policeCount: 4,
-      policeSpeed: 42.8,
+      policeSpeed: 42.6,
       policeAggro: 1.12,
-      trafficRate: 0.76,
-      roadblockRate: 0.58,
-      oilRate: 0.36,
+      trafficRate: 0.78,
+      roadblockRate: 0.56,
+      oilRate: 0.34,
+      curveIntensity: 1.32,
+      cornerCount: 18,
       hasChopper: true,
       hasSwat: true,
       theme: {
@@ -226,14 +240,16 @@
       difficulty: 8,
       diffLabel: 'EXTREME',
       diffClass: 'diff-extreme',
-      distance: 2250,
+      distance: 2260,
       reward: 2500,
       policeCount: 5,
-      policeSpeed: 45.2,
+      policeSpeed: 45.0,
       policeAggro: 1.22,
-      trafficRate: 0.68,
-      roadblockRate: 0.66,
-      oilRate: 0.42,
+      trafficRate: 0.7,
+      roadblockRate: 0.64,
+      oilRate: 0.38,
+      curveIntensity: 1.42,
+      cornerCount: 21,
       hasChopper: true,
       hasSwat: true,
       theme: {
@@ -254,7 +270,7 @@
     {
       id: 'coupe',
       name: 'Street Coupe',
-      desc: 'Reliable getaway hatchback. Balanced handling.',
+      desc: 'Reliable getaway hatchback. Balanced drift handling.',
       cost: 0,
       color: '#2563eb',
       stripe: '#93c5fd',
@@ -266,38 +282,38 @@
     {
       id: 'muscle',
       name: 'Crimson V8 Muscle',
-      desc: 'Heavy horsepower with scorching straight-line speed.',
+      desc: 'Heavy horsepower with smoky wide power-slides.',
       cost: 450,
       color: '#dc2626',
       stripe: '#fef08a',
       emoji: '🏎️',
       speedBonus: 4.5,
       nitroBonus: 18,
-      handlingBonus: 0.08,
+      handlingBonus: 0.1,
     },
     {
       id: 'rally',
       name: 'Cyber Rally Turbo',
-      desc: 'Razor-sharp steering and rapid nitro recharge.',
+      desc: 'Razor-sharp cornering and rapid drift boost charge.',
       cost: 1100,
       color: '#06b6d4',
       stripe: '#f0abfc',
       emoji: '⚡',
       speedBonus: 8.5,
       nitroBonus: 36,
-      handlingBonus: 0.24,
+      handlingBonus: 0.28,
     },
     {
       id: 'supercar',
       name: 'Apex Gold Hypercar',
-      desc: 'Built to outrun the Federal Reserve SWAT fleet.',
+      desc: 'Built to carve hairpins and outrun the Federal SWAT fleet.',
       cost: 2400,
       color: '#f59e0b',
       stripe: '#ffffff',
       emoji: '🔥',
       speedBonus: 13.5,
       nitroBonus: 55,
-      handlingBonus: 0.35,
+      handlingBonus: 0.4,
     },
   ];
 
@@ -313,22 +329,21 @@
     {
       id: 'nitro',
       name: 'Nitrous Oxide Tank',
-      desc: 'Larger nitro capacity, faster recharge & stronger burst.',
+      desc: 'Larger nitro capacity, faster recharge & stronger drift boosts.',
       maxLevel: 5,
       baseCost: 120,
       costStep: 155,
     },
     {
       id: 'tires',
-      name: 'Apex Grip Tires',
-      desc: 'Sharper lane-weaving and faster recovery from bumps.',
+      name: 'Apex Drift Tires',
+      desc: 'Tighter corner grip, smoother power-slides & faster bump recovery.',
       maxLevel: 5,
       baseCost: 110,
       costStep: 140,
     },
   ];
 
-  // The 3 crew members who rob the location and jump in your car
   const CREW_PROFILES = [
     { name: 'Vinnie', color: '#ef4444', bagColor: '#22c55e', line: 'GOT THE LOOT!' },
     { name: 'Roxy', color: '#a855f7', bagColor: '#fbbf24', line: 'COPS COMING!' },
@@ -336,11 +351,11 @@
   ];
 
   const TIPS = [
-    'Hold SPACE for Nitro!',
-    'Hit green boost chevrons!',
-    'Upgrade your engine in Garage!',
-    'Avoid traffic & barricades!',
-    'Brake briefly to thread gaps!',
+    'Hold ↓ / S or SHIFT while steering to DRIFT corners!',
+    'Release a clean drift for a DRIFT BOOST + Nitro!',
+    'Hug the inside apex on sharp bends!',
+    'Hit green turbo chevrons for extra speed!',
+    'Upgrade your Drift Tires & Engine in Garage!',
   ];
 
   // ================= PERSISTENT SAVE STATE =================
@@ -377,7 +392,7 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
     } catch {
-      // Ignore storage quota errors
+      // Ignore storage errors
     }
   }
 
@@ -392,14 +407,16 @@
     const tir = save.upgrades.tires || 0;
 
     return {
-      maxSpeed: 33.5 + car.speedBonus + eng * 2.4, // m/s
-      nitroBoostSpeed: 15.5 + nit * 1.8, // extra m/s during nitro
-      accel: 22 + eng * 2.0 + car.speedBonus * 0.4,
-      steerSpeed: 1.95 + car.handlingBonus + tir * 0.14,
+      maxSpeed: 33.5 + car.speedBonus + eng * 2.4,
+      nitroBoostSpeed: 15.5 + nit * 1.8,
+      accel: 22.5 + eng * 2.0 + car.speedBonus * 0.4,
+      steerSpeed: 2.05 + car.handlingBonus + tir * 0.16,
+      driftSteerMult: 1.48 + tir * 0.05,
+      centrifugalResist: Math.min(0.45, tir * 0.06 + car.handlingBonus * 0.35),
       maxNitro: 100 + car.nitroBonus + nit * 16,
-      nitroRecharge: 11 + nit * 2.2,
+      nitroRecharge: 10 + nit * 2.2,
       nitroDrain: 34,
-      bumpPenalty: Math.max(0.42, 0.65 - tir * 0.045), // speed retention on hit
+      bumpPenalty: Math.max(0.45, 0.66 - tir * 0.042),
     };
   }
 
@@ -423,6 +440,12 @@
     actionBanner: document.getElementById('action-banner'),
     bannerBadge: document.getElementById('banner-badge'),
     bannerText: document.getElementById('banner-text'),
+    turnWarning: document.getElementById('turn-warning'),
+    turnArrow: document.getElementById('turn-arrow'),
+    turnLabel: document.getElementById('turn-label'),
+    driftMeter: document.getElementById('drift-meter'),
+    driftMeterLabel: document.getElementById('drift-meter-label'),
+    driftBarFill: document.getElementById('drift-bar-fill'),
     touchControls: document.getElementById('touch-controls'),
 
     menuOverlay: document.getElementById('menu-overlay'),
@@ -474,6 +497,7 @@
     right: false,
     up: false,
     down: false,
+    drift: false,
     nitro: false,
   };
 
@@ -486,7 +510,8 @@
     if (code === 'ArrowRight' || code === 'KeyD') keys.right = true;
     if (code === 'ArrowUp' || code === 'KeyW') keys.up = true;
     if (code === 'ArrowDown' || code === 'KeyS') keys.down = true;
-    if (code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') keys.nitro = true;
+    if (code === 'ShiftLeft' || code === 'ShiftRight') keys.drift = true;
+    if (code === 'Space') keys.nitro = true;
 
     if (code === 'KeyP' || code === 'Escape') {
       if (state === 'chase' || state === 'pickup') togglePause();
@@ -502,7 +527,8 @@
     if (code === 'ArrowRight' || code === 'KeyD') keys.right = false;
     if (code === 'ArrowUp' || code === 'KeyW') keys.up = false;
     if (code === 'ArrowDown' || code === 'KeyS') keys.down = false;
-    if (code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') keys.nitro = false;
+    if (code === 'ShiftLeft' || code === 'ShiftRight') keys.drift = false;
+    if (code === 'Space') keys.nitro = false;
   });
 
   // On-screen touch/pointer controls
@@ -511,7 +537,7 @@
     const setCtrl = (val) => {
       if (ctrl === 'left') keys.left = val;
       if (ctrl === 'right') keys.right = val;
-      if (ctrl === 'brake') keys.down = val;
+      if (ctrl === 'drift' || ctrl === 'brake') keys.drift = val;
       if (ctrl === 'nitro') keys.nitro = val;
       btn.classList.toggle('active', val);
     };
@@ -525,21 +551,15 @@
     });
   });
 
-  // ================= CANVAS RESIZE =================
+  // ================= CANVAS RESIZE & ROAD METRICS =================
   let W = window.innerWidth;
   let H = window.innerHeight;
 
   function getRoadMetrics() {
-    const roadWidth = Math.min(460, Math.max(280, W * 0.52));
-    const roadLeft = (W - roadWidth) / 2;
-    const roadRight = roadLeft + roadWidth;
+    const roadWidth = Math.min(440, Math.max(260, W * 0.48));
     const laneWidth = roadWidth / 4;
-    return { roadWidth, roadLeft, roadRight, laneWidth, centerX: W / 2 };
-  }
-
-  function roadXToScreen(roadX) {
-    const { centerX, roadWidth } = getRoadMetrics();
-    return centerX + roadX * (roadWidth * 0.5);
+    const curveVisualScale = Math.max(0.55, Math.min(1.12, W / 960));
+    return { roadWidth, laneWidth, centerX: W / 2, curveVisualScale };
   }
 
   function resize() {
@@ -555,22 +575,146 @@
   window.addEventListener('resize', resize);
   resize();
 
+  // ================= CURVED ROAD COURSE GENERATOR =================
+  // Pre-baked 1m samples for smooth, zero-jitter curves, corners & hairpins
+  const ROAD_MIN_Y = -120;
+  let roadMaxY = 2600;
+  let roadOffsetArr = new Float32Array(1);
+  let roadSlopeArr = new Float32Array(1);
+  let roadAngleArr = new Float32Array(1);
+  let roadCorners = [];
+
+  function generateRoadCourse(heist) {
+    roadMaxY = heist.distance + 260;
+    const len = roadMaxY - ROAD_MIN_Y + 2;
+    roadOffsetArr = new Float32Array(len);
+    roadSlopeArr = new Float32Array(len);
+    roadAngleArr = new Float32Array(len);
+    roadCorners = [];
+
+    // Deterministic pseudo-random per heist so every robbery has its own signature route!
+    let seed = heist.id * 9301 + 49297;
+    function rand() {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    }
+
+    // Keep pickup (worldY < 50) and safehouse arrival (worldY > distance - 65) straight
+    const usableStart = 58;
+    const usableEnd = heist.distance - 70;
+    const span = usableEnd - usableStart;
+    const count = heist.cornerCount;
+    const slotLen = span / count;
+
+    let dir = heist.id % 2 === 0 ? 1 : -1;
+    for (let i = 0; i < count; i++) {
+      // Alternate left/right often to create awesome S-curves, with occasional double-apex corners
+      if (i > 0 && rand() < 0.78) dir *= -1;
+      const isSharp = rand() < (0.22 + heist.difficulty * 0.065);
+      const startY = usableStart + i * slotLen + rand() * 8;
+      const cornerLen = Math.min(slotLen - 6, isSharp ? 54 + rand() * 18 : 66 + rand() * 24);
+      const endY = Math.min(usableEnd, startY + cornerLen);
+      const basePeak = isSharp ? 9.6 : 6.4;
+      const peakSlope = dir * basePeak * heist.curveIntensity * (0.9 + rand() * 0.22);
+
+      roadCorners.push({
+        startY,
+        endY,
+        dir,
+        peakSlope,
+        sharp: isSharp,
+        label: isSharp
+          ? (dir > 0 ? 'SHARP RIGHT!' : 'SHARP LEFT!')
+          : (dir > 0 ? 'RIGHT CURVE' : 'LEFT CURVE'),
+      });
+    }
+
+    // Compute smooth slope at every 1m using raised-sine curves (C1 continuous, zero kinks!)
+    for (let i = 0; i < len; i++) {
+      const y = ROAD_MIN_Y + i;
+      let slope = 0;
+      for (let c = 0; c < roadCorners.length; c++) {
+        const cn = roadCorners[c];
+        if (y > cn.startY && y < cn.endY) {
+          const u = (y - cn.startY) / (cn.endY - cn.startY);
+          // Smooth bell curve (sin^1.3) gives crisp sustained corner apex + smooth entry/exit
+          slope += cn.peakSlope * Math.pow(Math.sin(Math.PI * u), 1.25);
+        }
+      }
+      roadSlopeArr[i] = slope;
+    }
+
+    // Integrate slope to get cumulative horizontal offset (world pixels)
+    let accum = 0;
+    for (let i = 0; i < len; i++) {
+      roadOffsetArr[i] = accum;
+      accum += roadSlopeArr[i];
+      roadAngleArr[i] = Math.atan2(roadSlopeArr[i], PIXELS_PER_METER);
+    }
+
+    // Shift offset so worldY = 0 sits cleanly at 0
+    const zeroIdx = Math.max(0, Math.min(len - 1, -ROAD_MIN_Y));
+    const baseOff = roadOffsetArr[zeroIdx];
+    for (let i = 0; i < len; i++) {
+      roadOffsetArr[i] -= baseOff;
+    }
+  }
+
+  function sampleRoadOffset(worldY) {
+    if (state === 'menu') {
+      return Math.sin(worldY * 0.025) * 140;
+    }
+    const f = worldY - ROAD_MIN_Y;
+    const i0 = Math.max(0, Math.min(roadOffsetArr.length - 2, Math.floor(f)));
+    const frac = Math.max(0, Math.min(1, f - i0));
+    return roadOffsetArr[i0] + (roadOffsetArr[i0 + 1] - roadOffsetArr[i0]) * frac;
+  }
+
+  function sampleRoadSlope(worldY) {
+    if (state === 'menu') {
+      return Math.cos(worldY * 0.025) * 3.5;
+    }
+    const f = worldY - ROAD_MIN_Y;
+    const i0 = Math.max(0, Math.min(roadSlopeArr.length - 2, Math.floor(f)));
+    const frac = Math.max(0, Math.min(1, f - i0));
+    return roadSlopeArr[i0] + (roadSlopeArr[i0 + 1] - roadSlopeArr[i0]) * frac;
+  }
+
+  function sampleRoadAngle(worldY) {
+    const { curveVisualScale } = getRoadMetrics();
+    const slope = sampleRoadSlope(worldY) * curveVisualScale;
+    return Math.atan2(slope, PIXELS_PER_METER);
+  }
+
+  function getRoadCenterScreenX(worldY) {
+    const { centerX, curveVisualScale } = getRoadMetrics();
+    const camY = state === 'menu' ? menuScrollY : cameraWorldY;
+    const camOff = sampleRoadOffset(camY);
+    const yOff = sampleRoadOffset(worldY);
+    return centerX + (yOff - camOff) * curveVisualScale;
+  }
+
+  function roadXToScreen(roadX, worldY = cameraWorldY) {
+    const { roadWidth } = getRoadMetrics();
+    return getRoadCenterScreenX(worldY) + roadX * (roadWidth * 0.5);
+  }
+
   // ================= GAME STATE =================
-  // States: 'menu', 'pickup', 'chase', 'arriving', 'busted', 'win', 'paused'
   let state = 'menu';
   let stateBeforePause = 'chase';
   let currentHeist = HEISTS[0];
-  let garageReturnTo = 'menu'; // 'menu' | 'win' | 'lose'
+  let garageReturnTo = 'menu';
 
   let player = null;
   let policeCars = [];
   let traffic = [];
-  let obstacles = []; // cones, roadblocks, oil
+  let obstacles = [];
   let roadCoins = [];
   let boostPads = [];
+  let skidMarks = []; // { x1, y1, x2, y2, alpha } in road-space (roadX, worldY)
   let particles = [];
   let floatingTexts = [];
-  let crewMembers = []; // animated people during pickup & arrival
+  let crewMembers = [];
   let sceneryBuildings = [];
 
   let cameraWorldY = 0;
@@ -592,8 +736,6 @@
   let nextCoinSpawnY = 0;
   let nextBoostSpawnY = 0;
   let chopperAngle = 0;
-
-  // Demo background camera scroll on menu
   let menuScrollY = 0;
 
   // ================= UI RENDERING =================
@@ -641,7 +783,7 @@
             <span class="heist-name">${h.name}</span>
           </div>
           <div class="heist-route" style="margin-top:6px;">
-            Escape to <strong>${h.destIcon} ${h.destination}</strong> (${h.distance}m)
+            Escape to <strong>${h.destIcon} ${h.destination}</strong> (${h.distance}m • ${h.cornerCount} turns)
           </div>
           <div class="heist-stars" style="margin-top:5px;" title="Difficulty ${h.difficulty}/8">${stars}</div>
         </div>
@@ -661,7 +803,6 @@
   function renderGarage() {
     els.garageCoins.textContent = save.coins.toLocaleString();
 
-    // Upgrades
     els.upgradesList.innerHTML = '';
     UPGRADES.forEach((u) => {
       const lvl = save.upgrades[u.id] || 0;
@@ -700,7 +841,6 @@
       els.upgradesList.appendChild(item);
     });
 
-    // Cars
     els.carsList.innerHTML = '';
     CARS.forEach((c) => {
       const owned = save.ownedCars.includes(c.id);
@@ -755,6 +895,8 @@
     window.HeistAudio.stopChaseMusic();
     els.hud.classList.add('hidden');
     els.actionBanner.classList.add('hidden');
+    els.turnWarning.classList.add('hidden');
+    els.driftMeter.classList.add('hidden');
     els.touchControls.classList.add('hidden');
     renderMenu();
     showOverlay('menu');
@@ -783,30 +925,29 @@
   // ================= STARTING A HEIST =================
   function generateScenery(heist) {
     sceneryBuildings = [];
-    const totalMeters = heist.distance + 260;
+    const totalMeters = heist.distance + 240;
     const colors = ['#334155', '#1e293b', '#3f3f46', '#27272a', '#2e3440', '#312e81'];
-    for (let y = -120; y < totalMeters; y += 26) {
-      // Leave space on right side near y=0 for the robbed location building, and near distance for safehouse
+    for (let y = -100; y < totalMeters; y += 26) {
       const skipRight = Math.abs(y) < 35 || Math.abs(y - heist.distance) < 42;
       const skipLeft = Math.abs(y - heist.distance) < 42;
       if (!skipLeft) {
         sceneryBuildings.push({
           side: -1,
           worldY: y,
-          heightM: 14 + ((y * 7) % 9),
-          depthPx: 75 + ((y * 13) % 45),
+          heightM: 13 + ((Math.abs(y) * 7) % 8),
+          depthPx: 72 + ((Math.abs(y) * 13) % 42),
           color: colors[Math.abs(y) % colors.length],
-          litWindows: (y * 17) % 5 !== 0,
+          litWindows: (Math.abs(y) * 17) % 5 !== 0,
         });
       }
       if (!skipRight) {
         sceneryBuildings.push({
           side: 1,
           worldY: y + 4,
-          heightM: 14 + ((y * 11) % 9),
-          depthPx: 75 + ((y * 19) % 45),
+          heightM: 13 + ((Math.abs(y) * 11) % 8),
+          depthPx: 72 + ((Math.abs(y) * 19) % 42),
           color: colors[Math.abs(y + 3) % colors.length],
-          litWindows: (y * 23) % 4 !== 0,
+          litWindows: (Math.abs(y) * 23) % 4 !== 0,
         });
       }
     }
@@ -816,6 +957,9 @@
     currentHeist = heist;
     const stats = getPlayerStats();
     const car = getEquippedCar();
+
+    // Generate the curved road course for this robbery!
+    generateRoadCourse(heist);
 
     state = 'pickup';
     pickupPhaseTimer = 0;
@@ -830,13 +974,18 @@
     screenShake = 0;
     chopperAngle = 0;
 
-    // Player car waits curbside on the right lane outside the robbed location
     player = {
       roadX: 0.72,
       worldY: 0,
       speed: 0,
       vx: 0,
       angle: 0,
+      driftDir: 0, // -1 left, +1 right
+      driftAmount: 0, // 0..1 visual & audio slide intensity
+      driftCharge: 0, // builds while drifting cleanly -> mini-turbo on release!
+      isDrifting: false,
+      lastSkidY: 0,
+      lastSkidX: 0.72,
       nitro: stats.maxNitro,
       maxNitro: stats.maxNitro,
       usingNitro: false,
@@ -851,20 +1000,16 @@
 
     cameraWorldY = 2;
 
-    // Spawn the 3 robbers who just robbed the building on the right sidewalk
     crewMembers = CREW_PROFILES.map((profile, idx) => ({
       ...profile,
       idx,
-      // Starts inside the robbed building doorway on the right (roadX ~ 1.48)
       roadX: 1.52,
       worldY: 3.5 - idx * 1.4,
       delay: 0.45 + idx * 0.95,
-      state: 'waiting', // waiting -> running -> boarded
+      state: 'waiting',
       bobPhase: idx * 2.1,
-      shoutTimer: 0,
     }));
 
-    // Police cars start off-screen behind and roll in as crew boards
     policeCars = [];
     for (let i = 0; i < heist.policeCount; i++) {
       const laneChoices = [-0.72, -0.24, 0.24, 0.72];
@@ -872,10 +1017,11 @@
       policeCars.push({
         id: i,
         roadX: laneChoices[i % laneChoices.length],
-        worldY: -30 - i * 11, // start behind the player and roll into view
+        worldY: -30 - i * 11,
         speed: heist.policeSpeed * (0.94 + i * 0.025),
         baseSpeed: heist.policeSpeed * (isSwat ? 1.03 : 0.96 + (i % 3) * 0.03),
         angle: 0,
+        driftAmount: 0,
         sirenPhase: i * 1.7,
         isSwat,
         weaveSeed: i * 13.7 + 1,
@@ -888,25 +1034,26 @@
     obstacles = [];
     roadCoins = [];
     boostPads = [];
+    skidMarks = [];
     particles = [];
     floatingTexts = [];
 
-    nextTrafficSpawnY = 55;
-    nextObstacleSpawnY = 95;
-    nextCoinSpawnY = 38;
-    nextBoostSpawnY = 120;
+    nextTrafficSpawnY = 58;
+    nextObstacleSpawnY = 100;
+    nextCoinSpawnY = 40;
+    nextBoostSpawnY = 125;
 
     generateScenery(heist);
 
-    // Pre-seed initial stretch so road looks rich immediately
     for (let i = 0; i < 6; i++) {
       spawnAheadEntities(heist, 150);
     }
 
-    // Update UI
     showOverlay(null);
     els.hud.classList.remove('hidden');
     els.touchControls.classList.remove('hidden');
+    els.turnWarning.classList.add('hidden');
+    els.driftMeter.classList.add('hidden');
     els.hudHeistNum.textContent = `HEIST ${heist.id}/8`;
     els.hudHeistName.textContent = heist.name;
     els.hudCrewCount.textContent = '0/3';
@@ -948,31 +1095,28 @@
 
   function spawnAheadEntities(heist, lookAheadM = 145) {
     const horizonY = player.worldY + lookAheadM;
-    const stopSpawningY = heist.distance - 48; // keep final approach clean for the safehouse!
+    const stopSpawningY = heist.distance - 55;
 
-    // Civilian traffic
     while (nextTrafficSpawnY < horizonY && nextTrafficSpawnY < stopSpawningY) {
       const lane = LANES[Math.floor(Math.random() * LANES.length)];
-      const oncoming = lane < 0 && Math.random() < 0.35;
+      const oncoming = lane < 0 && Math.random() < 0.3;
       traffic.push({
         roadX: lane,
         worldY: nextTrafficSpawnY,
         speed: oncoming ? -(10 + Math.random() * 6) : 11 + Math.random() * 9,
         color: TRAFFIC_COLORS[Math.floor(Math.random() * TRAFFIC_COLORS.length)],
         width: 34,
-        height: 60 + (Math.random() < 0.22 ? 16 : 0),
+        height: 60 + (Math.random() < 0.2 ? 14 : 0),
         hit: false,
       });
-      const spacing = (24 + Math.random() * 26) * heist.trafficRate;
-      nextTrafficSpawnY += Math.max(18, spacing);
+      const spacing = (26 + Math.random() * 28) * heist.trafficRate;
+      nextTrafficSpawnY += Math.max(20, spacing);
     }
 
-    // Roadblocks, traffic cones, & oil slicks
     while (nextObstacleSpawnY < horizonY && nextObstacleSpawnY < stopSpawningY) {
       const roll = Math.random();
       if (roll < heist.roadblockRate) {
-        // Police roadblock spanning 2 lanes (always leaves 2 open lanes to weave through!)
-        const startLaneIdx = Math.floor(Math.random() * 3); // 0, 1, or 2
+        const startLaneIdx = Math.floor(Math.random() * 3);
         for (let k = 0; k < 2; k++) {
           obstacles.push({
             type: 'barricade',
@@ -989,7 +1133,6 @@
           hit: false,
         });
       } else {
-        // Traffic cone cluster
         obstacles.push({
           type: 'cone',
           roadX: LANES[Math.floor(Math.random() * LANES.length)],
@@ -997,13 +1140,20 @@
           hit: false,
         });
       }
-      nextObstacleSpawnY += Math.max(38, 76 - heist.difficulty * 4.5 + Math.random() * 28);
+      nextObstacleSpawnY += Math.max(42, 78 - heist.difficulty * 4.2 + Math.random() * 28);
     }
 
-    // Collectible gold coin lines
+    // Place coin arcs along the INSIDE APEX of curves!
     while (nextCoinSpawnY < horizonY && nextCoinSpawnY < stopSpawningY) {
-      const lane = LANES[Math.floor(Math.random() * LANES.length)];
-      const count = 3 + Math.floor(Math.random() * 3);
+      const slopeAtCoin = sampleRoadSlope(nextCoinSpawnY + 12);
+      let lane;
+      if (Math.abs(slopeAtCoin) > 3.2) {
+        // Guide player toward the sweet racing apex!
+        lane = slopeAtCoin > 0 ? 0.62 : -0.62;
+      } else {
+        lane = LANES[Math.floor(Math.random() * LANES.length)];
+      }
+      const count = 4 + Math.floor(Math.random() * 2);
       for (let c = 0; c < count; c++) {
         roadCoins.push({
           roadX: lane,
@@ -1013,17 +1163,16 @@
           spin: c * 0.6,
         });
       }
-      nextCoinSpawnY += 54 + Math.random() * 36;
+      nextCoinSpawnY += 54 + Math.random() * 34;
     }
 
-    // Speed boost chevrons
     while (nextBoostSpawnY < horizonY && nextBoostSpawnY < stopSpawningY) {
       boostPads.push({
         roadX: LANES[Math.floor(Math.random() * LANES.length)],
         worldY: nextBoostSpawnY,
         used: false,
       });
-      nextBoostSpawnY += 115 + Math.random() * 65;
+      nextBoostSpawnY += 118 + Math.random() * 62;
     }
   }
 
@@ -1037,17 +1186,17 @@
         y: screenY,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd,
-        life: 0.35 + Math.random() * 0.45,
-        maxLife: 0.8,
+        life: 0.32 + Math.random() * 0.42,
+        maxLife: 0.74,
         color,
         size: size * (0.6 + Math.random() * 0.8),
       });
     }
   }
 
-  function addFloatingText(worldX, worldY, text, color = '#fde047') {
+  function addFloatingText(roadX, worldY, text, color = '#fde047') {
     floatingTexts.push({
-      roadX: worldX,
+      roadX,
       worldY,
       text,
       color,
@@ -1061,7 +1210,6 @@
     globalTime += dt;
     if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 28);
 
-    // Update particles & floating texts
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.x += p.vx * dt;
@@ -1077,13 +1225,13 @@
     }
 
     if (state === 'menu') {
-      menuScrollY += 16 * dt;
-      window.HeistAudio.updateChaseLoop(dt, { active: false, idling: false, speedRatio: 0, nitro: false, policeProximity: 0 });
+      menuScrollY += 18 * dt;
+      window.HeistAudio.updateChaseLoop(dt, { active: false, idling: false, speedRatio: 0, nitro: false, policeProximity: 0, driftIntensity: 0 });
       return;
     }
 
     if (state === 'paused') {
-      window.HeistAudio.updateChaseLoop(dt, { active: false, idling: false, speedRatio: 0, nitro: false, policeProximity: 0 });
+      window.HeistAudio.updateChaseLoop(dt, { active: false, idling: false, speedRatio: 0, nitro: false, policeProximity: 0, driftIntensity: 0 });
       return;
     }
 
@@ -1107,8 +1255,7 @@
       return;
     }
 
-    // win state: slow idle
-    window.HeistAudio.updateChaseLoop(dt, { active: false, idling: false, speedRatio: 0, nitro: false, policeProximity: 0 });
+    window.HeistAudio.updateChaseLoop(dt, { active: false, idling: false, speedRatio: 0, nitro: false, policeProximity: 0, driftIntensity: 0 });
   }
 
   function updatePickupCutscene(dt) {
@@ -1122,14 +1269,12 @@
     player.bounce = Math.max(0, player.bounce - dt * 5);
     player.doorOpen = Math.max(0, player.doorOpen - dt * 3.2);
 
-    // Animate 3 crew members running out of the robbed building into the car!
     let allBoarded = true;
     crewMembers.forEach((m) => {
       if (m.state === 'waiting') {
         allBoarded = false;
         if (pickupPhaseTimer >= m.delay) {
           m.state = 'running';
-          m.shoutTimer = 1.1;
           addFloatingText(m.roadX - 0.1, m.worldY + 3, `${m.name}: "${m.line}"`, '#fef08a');
         }
       } else if (m.state === 'running') {
@@ -1141,11 +1286,8 @@
         const dy = targetY - m.worldY;
         const dist = Math.hypot(dx, dy);
 
-        // Drop celebratory dollar bill particles as they sprint with loot!
         if (Math.random() < 0.22) {
-          const sx = roadXToScreen(m.roadX);
-          const sy = worldYToScreen(m.worldY);
-          spawnParticles(sx, sy, '#4ade80', 1, 45, 3);
+          spawnParticles(roadXToScreen(m.roadX, m.worldY), worldYToScreen(m.worldY), '#4ade80', 1, 45, 3);
         }
 
         if (dist < 0.12) {
@@ -1160,7 +1302,7 @@
             'CREW BOARDING',
             player.crewInside < 3
               ? `${m.name} jumped in! (${player.crewInside}/3 aboard)`
-              : 'ALL 3 CREW IN — HIT THE GAS!'
+              : 'ALL 3 CREW IN — DRIFT THE CORNERS!'
           );
         } else {
           const runSpeed = 1.55;
@@ -1170,7 +1312,6 @@
       }
     });
 
-    // Bring police rolling onto the scene right behind you as crew finishes boarding
     const leadPoliceTargetY = -17;
     policeCars.forEach((p, idx) => {
       p.sirenPhase += dt * 10;
@@ -1186,15 +1327,17 @@
       speedRatio: 0,
       nitro: false,
       policeProximity: pickupPhaseTimer > 1.4 ? 0.45 : 0.1,
+      driftIntensity: 0,
     });
 
-    // Launch into full chase shortly after 3rd crew member hops in!
     if (allBoarded && pickupPhaseTimer > 3.25) {
       state = 'chase';
       player.speed = 20;
+      player.lastSkidX = player.roadX;
+      player.lastSkidY = player.worldY;
       window.HeistAudio.playTireScreech();
       window.HeistAudio.startChaseMusic();
-      showBanner('POLICE CHASE!', `Reach ${currentHeist.destination} before the police catch you!`, 2600);
+      showBanner('POLICE CHASE!', `Hold ↓ / S or SHIFT while steering to DRIFT corners!`, 2800);
     }
 
     updateHud();
@@ -1210,6 +1353,64 @@
     if (boostTimer > 0) boostTimer -= dt;
     if (nitroSoundCooldown > 0) nitroSoundCooldown -= dt;
 
+    // Sample current road slope/curvature right beneath the player!
+    const roadSlope = sampleRoadSlope(player.worldY);
+    const roadAngle = sampleRoadAngle(player.worldY);
+
+    // Steering & Drift Input
+    let steerInput = 0;
+    if (keys.left) steerInput -= 1;
+    if (keys.right) steerInput += 1;
+
+    // Drift triggers when:
+    // 1) Holding SHIFT or ↓/S while steering at speed, OR
+    // 2) Carving into a sharp curve at high speed
+    const wantsManualDrift = (keys.drift || keys.down) && steerInput !== 0 && player.speed > 14;
+    const carvingSharpTurn =
+      Math.abs(roadSlope) > 4.2 &&
+      steerInput !== 0 &&
+      Math.sign(steerInput) === Math.sign(roadSlope) &&
+      player.speed > 20;
+
+    const wasDrifting = player.isDrifting;
+    player.isDrifting = wantsManualDrift || carvingSharpTurn;
+
+    if (player.isDrifting) {
+      // Lock drift direction to steering (allow slight counter-steer modulation while holding manual drift)
+      if (player.driftDir === 0 || wantsManualDrift) {
+        player.driftDir = steerInput;
+      }
+      const targetAmt = wantsManualDrift ? 1.0 : 0.72;
+      player.driftAmount += (targetAmt - player.driftAmount) * Math.min(1, dt * 9);
+
+      // Charge drift boost & refill nitro faster when drifting through an actual corner!
+      const cornerBonus = Math.sign(roadSlope) === player.driftDir && Math.abs(roadSlope) > 2.0 ? 1.55 : 0.9;
+      player.driftCharge = Math.min(2.8, player.driftCharge + dt * cornerBonus);
+      player.nitro = Math.min(player.maxNitro, player.nitro + dt * (11 * cornerBonus));
+    } else {
+      // Released drift! Award Drift Mini-Turbo boost if charged!
+      if (wasDrifting && player.driftCharge >= 0.58) {
+        const tier = player.driftCharge >= 2.2 ? 3 : player.driftCharge >= 1.3 ? 2 : 1;
+        const boostDur = tier === 3 ? 1.35 : tier === 2 ? 0.95 : 0.62;
+        const bonusCoins = tier * 5;
+        boostTimer = Math.max(boostTimer, boostDur);
+        player.nitro = Math.min(player.maxNitro, player.nitro + tier * 10);
+        runCoins += bonusCoins;
+        els.hudCoins.textContent = runCoins.toLocaleString();
+        window.HeistAudio.playBoostPad();
+
+        const label = tier === 3 ? `ULTRA DRIFT BOOST! +${bonusCoins}` : tier === 2 ? `SUPER DRIFT! +${bonusCoins}` : `DRIFT BOOST! +${bonusCoins}`;
+        const col = tier === 3 ? '#e879f9' : tier === 2 ? '#fb923c' : '#38bdf8';
+        addFloatingText(player.roadX, player.worldY + 4, label, col);
+        const px = roadXToScreen(player.roadX, player.worldY);
+        const py = worldYToScreen(player.worldY) + 26;
+        spawnParticles(px, py, col, 14 + tier * 5, 190, 5);
+      }
+      player.driftCharge = 0;
+      player.driftAmount = Math.max(0, player.driftAmount - dt * 6.5);
+      if (player.driftAmount < 0.05) player.driftDir = 0;
+    }
+
     // Nitro activation
     const wantsNitro = keys.nitro && player.nitro > 4;
     if (wantsNitro) {
@@ -1224,92 +1425,145 @@
       player.nitro = Math.min(player.maxNitro, player.nitro + stats.nitroRecharge * dt);
     }
 
-    // Target speed (auto-accelerates smoothly; Up/W gives extra urgency, Down/S brakes)
+    // Straight braking only when holding ↓/S WITHOUT steering
+    const isBraking = keys.down && steerInput === 0;
+
     let targetSpeed = stats.maxSpeed;
     if (keys.up) targetSpeed *= 1.04;
-    if (keys.down) targetSpeed *= 0.48;
+    if (isBraking) targetSpeed *= 0.48;
+    else if (player.isDrifting) targetSpeed *= 0.95; // Drift maintains almost full racing speed!
     if (player.usingNitro) targetSpeed += stats.nitroBoostSpeed;
-    if (boostTimer > 0) targetSpeed += 14;
+    if (boostTimer > 0) targetSpeed += 14.5;
 
-    // Accelerate or brake toward target speed
     if (player.speed < targetSpeed) {
-      const rate = player.usingNitro || boostTimer > 0 ? stats.accel * 1.9 : stats.accel;
+      const rate = player.usingNitro || boostTimer > 0 ? stats.accel * 1.95 : stats.accel;
       player.speed = Math.min(targetSpeed, player.speed + rate * dt);
     } else {
-      const decel = keys.down ? 36 : 16;
+      const decel = isBraking ? 36 : 14;
       player.speed = Math.max(targetSpeed, player.speed - decel * dt);
     }
 
-    // Steering
-    let steerInput = 0;
-    if (keys.left) steerInput -= 1;
-    if (keys.right) steerInput += 1;
+    // Lateral Physics: Player Steering + Centrifugal Corner Force!
+    let effectiveSteer = steerInput;
     if (player.slipTimer > 0) {
-      steerInput += Math.sin(globalTime * 24) * 0.85;
+      effectiveSteer += Math.sin(globalTime * 24) * 0.9;
     }
 
-    const steerRate = stats.steerSpeed * (keys.down ? 1.18 : 1.0);
-    player.vx += (steerInput * steerRate - player.vx) * Math.min(1, dt * 11);
+    const driftSteerBonus = player.isDrifting ? stats.driftSteerMult : 1.0;
+    const steerRate = stats.steerSpeed * driftSteerBonus;
+
+    // Centrifugal force pushes car toward the OUTSIDE of the bend!
+    // Road curves RIGHT (roadSlope > 0) -> pushes car LEFT (-roadX).
+    // Drifting slashes centrifugal slide by 65% so drifting around corners feels super rewarding!
+    const speedFactor = player.speed / 34;
+    const driftGripMult = player.isDrifting ? 0.35 : 1.0;
+    const centrifugalPush = -roadSlope * 0.145 * speedFactor * driftGripMult * (1 - stats.centrifugalResist);
+
+    const desiredVx = effectiveSteer * steerRate + centrifugalPush;
+    player.vx += (desiredVx - player.vx) * Math.min(1, dt * (player.isDrifting ? 7.5 : 11));
     player.roadX += player.vx * dt;
 
-    // Keep car inside curbs (slight scrape slowdown if rubbing edges)
-    if (player.roadX < -0.9) {
-      player.roadX = -0.9;
+    // Guardrail / outer curb collision if you wash wide on a corner!
+    if (player.roadX < -0.92) {
+      player.roadX = -0.92;
       player.vx = Math.max(0, player.vx);
-      player.speed = Math.max(14, player.speed - 6 * dt);
-    } else if (player.roadX > 0.9) {
-      player.roadX = 0.9;
+      player.speed = Math.max(13, player.speed - 11 * dt);
+      if (Math.random() < 0.45) {
+        spawnParticles(roadXToScreen(-0.96, player.worldY), worldYToScreen(player.worldY), '#fbbf24', 2, 110, 3);
+      }
+    } else if (player.roadX > 0.92) {
+      player.roadX = 0.92;
       player.vx = Math.min(0, player.vx);
-      player.speed = Math.max(14, player.speed - 6 * dt);
+      player.speed = Math.max(13, player.speed - 11 * dt);
+      if (Math.random() < 0.45) {
+        spawnParticles(roadXToScreen(0.96, player.worldY), worldYToScreen(player.worldY), '#fbbf24', 2, 110, 3);
+      }
     }
 
-    player.angle = player.vx * 0.14;
+    // Visual car angle combines the road's bend + steering lean + juicy sideways drift yaw!
+    const driftYaw = player.driftDir * player.driftAmount * 0.48;
+    player.angle = roadAngle + Math.max(-0.22, Math.min(0.22, player.vx * 0.09)) + driftYaw;
+
+    // Advance along the curved road
+    const prevY = player.worldY;
     player.worldY += player.speed * dt;
     cameraWorldY = player.worldY;
+
+    // Leave persistent twin black tire skid marks & drift smoke/sparks!
+    if (player.driftAmount > 0.25 && player.worldY - player.lastSkidY > 0.45) {
+      const tireSpread = 0.08;
+      skidMarks.push({
+        x1: player.lastSkidX - tireSpread,
+        y1: player.lastSkidY - 1.2,
+        x2: player.roadX - tireSpread,
+        y2: player.worldY - 1.2,
+        alpha: 0.55 * player.driftAmount,
+      });
+      skidMarks.push({
+        x1: player.lastSkidX + tireSpread,
+        y1: player.lastSkidY - 1.2,
+        x2: player.roadX + tireSpread,
+        y2: player.worldY - 1.2,
+        alpha: 0.55 * player.driftAmount,
+      });
+      if (skidMarks.length > 260) skidMarks.splice(0, 2);
+
+      // Drift tire smoke & spark tier visuals
+      const px = roadXToScreen(player.roadX, player.worldY);
+      const py = worldYToScreen(player.worldY) + 26;
+      spawnParticles(px + (Math.random() - 0.5) * 18, py, 'rgba(226, 232, 240, 0.65)', 2, 65, 6);
+      if (player.driftCharge >= 0.58) {
+        const sparkCol = player.driftCharge >= 2.2 ? '#e879f9' : player.driftCharge >= 1.3 ? '#fb923c' : '#38bdf8';
+        spawnParticles(px + (Math.random() - 0.5) * 16, py + 4, sparkCol, 2, 130, 3.5);
+      }
+
+      player.lastSkidX = player.roadX;
+      player.lastSkidY = player.worldY;
+    } else if (player.driftAmount <= 0.25) {
+      player.lastSkidX = player.roadX;
+      player.lastSkidY = prevY;
+    }
+
+    // Prune old skid marks behind camera
+    while (skidMarks.length && skidMarks[0].y2 < player.worldY - 40) {
+      skidMarks.shift();
+    }
 
     const currentMph = Math.round(player.speed * 2.55);
     if (currentMph > topSpeedMph) topSpeedMph = currentMph;
 
     // Exhaust flames when nitro/boost active
     if (player.usingNitro || boostTimer > 0) {
-      const px = roadXToScreen(player.roadX);
-      const py = worldYToScreen(player.worldY) + 34;
+      const px = roadXToScreen(player.roadX, player.worldY);
+      const py = worldYToScreen(player.worldY) + 32;
       spawnParticles(px + (Math.random() - 0.5) * 12, py, Math.random() < 0.5 ? '#38bdf8' : '#f97316', 2, 95, 5);
-    } else if (Math.abs(steerInput) > 0.5 && Math.random() < 0.35) {
-      const px = roadXToScreen(player.roadX);
-      const py = worldYToScreen(player.worldY) + 28;
-      spawnParticles(px, py, 'rgba(226, 232, 240, 0.55)', 1, 35, 4);
     }
 
-    // Spawn upcoming road entities
-    spawnAheadEntities(heist, 150);
+    spawnAheadEntities(heist, 155);
 
-    // Update civilian traffic & check player collisions
+    // Update civilian traffic
     for (let i = traffic.length - 1; i >= 0; i--) {
       const t = traffic[i];
       t.worldY += t.speed * dt;
-
-      if (t.worldY < player.worldY - 70) {
+      if (t.worldY < player.worldY - 65) {
         traffic.splice(i, 1);
         continue;
       }
 
-      if (!t.hit && player.hitCooldown <= 0 && checkCarOverlap(player.roadX, player.worldY, t.roadX, t.worldY, 0.24, 3.3)) {
+      if (!t.hit && player.hitCooldown <= 0 && checkCarOverlap(player.roadX, player.worldY, t.roadX, t.worldY, 0.23, 3.2)) {
         t.hit = true;
         player.hitCooldown = 0.55;
         player.speed = Math.max(11, player.speed * stats.bumpPenalty);
+        player.driftCharge = 0;
         screenShake = 11;
         window.HeistAudio.playHit();
-        const sx = roadXToScreen(player.roadX);
-        const sy = worldYToScreen(player.worldY);
-        spawnParticles(sx, sy, '#fb923c', 14, 180, 4);
+        spawnParticles(roadXToScreen(player.roadX, player.worldY), worldYToScreen(player.worldY), '#fb923c', 14, 180, 4);
         addFloatingText(player.roadX, player.worldY + 3, 'CRASH! SLOWED!', '#f87171');
-        // Knock traffic car aside slightly
         t.roadX += player.roadX < t.roadX ? 0.3 : -0.3;
       }
     }
 
-    // Update obstacles (barricades, cones, oil slicks)
+    // Update obstacles
     for (let i = obstacles.length - 1; i >= 0; i--) {
       const ob = obstacles[i];
       if (ob.worldY < player.worldY - 65) {
@@ -1319,7 +1573,7 @@
 
       if (!ob.hit && checkCarOverlap(player.roadX, player.worldY, ob.roadX, ob.worldY, 0.23, 2.2)) {
         ob.hit = true;
-        const sx = roadXToScreen(ob.roadX);
+        const sx = roadXToScreen(ob.roadX, ob.worldY);
         const sy = worldYToScreen(ob.worldY);
 
         if (ob.type === 'oil') {
@@ -1331,13 +1585,13 @@
           if (player.hitCooldown <= 0) {
             player.hitCooldown = 0.55;
             player.speed = Math.max(10, player.speed * (stats.bumpPenalty - 0.08));
+            player.driftCharge = 0;
             screenShake = 13;
             window.HeistAudio.playHit();
             spawnParticles(sx, sy, '#ef4444', 18, 220, 5);
             addFloatingText(player.roadX, player.worldY + 3, 'ROADBLOCK HIT!', '#ef4444');
           }
         } else {
-          // Cone
           player.speed = Math.max(16, player.speed * 0.91);
           screenShake = 5;
           window.HeistAudio.playHit();
@@ -1354,14 +1608,12 @@
         roadCoins.splice(i, 1);
         continue;
       }
-      if (!c.collected && checkCarOverlap(player.roadX, player.worldY, c.roadX, c.worldY, 0.24, 2.5)) {
+      if (!c.collected && checkCarOverlap(player.roadX, player.worldY, c.roadX, c.worldY, 0.25, 2.5)) {
         c.collected = true;
         runCoins += c.value;
         els.hudCoins.textContent = runCoins.toLocaleString();
         window.HeistAudio.playCoin();
-        const sx = roadXToScreen(c.roadX);
-        const sy = worldYToScreen(c.worldY);
-        spawnParticles(sx, sy, '#fde047', 7, 110, 3);
+        spawnParticles(roadXToScreen(c.roadX, c.worldY), worldYToScreen(c.worldY), '#fde047', 7, 110, 3);
         addFloatingText(c.roadX, c.worldY + 2, `+${c.value}`, '#fde047');
       }
     }
@@ -1375,33 +1627,28 @@
       }
       if (!b.used && checkCarOverlap(player.roadX, player.worldY, b.roadX, b.worldY, 0.28, 3.0)) {
         b.used = true;
-        boostTimer = 1.15;
+        boostTimer = Math.max(boostTimer, 1.15);
         player.nitro = Math.min(player.maxNitro, player.nitro + 22);
         window.HeistAudio.playBoostPad();
         addFloatingText(player.roadX, player.worldY + 4, 'TURBO PAD!', '#4ade80');
       }
     }
 
-    // Update pursuing police cruisers!
+    // Update pursuing police cruisers (they follow the curves and drift too!)
     let closestGap = 999;
-    policeCars.forEach((cop, idx) => {
+    policeCars.forEach((cop) => {
       cop.sirenPhase += dt * 11;
       if (cop.stunTimer > 0) cop.stunTimer -= dt;
 
-      const gap = player.worldY - cop.worldY; // positive = police behind player
-
-      // Catch-up pursuit AI: police accelerate hard if far behind, press relentlessly if close
+      const gap = player.worldY - cop.worldY;
       let desiredSpeed = cop.baseSpeed;
-      if (gap > 58) {
-        // Keep tension alive: distant cops floor it so the chase never disappears
+      if (gap > 56) {
         desiredSpeed = Math.max(desiredSpeed, player.speed * 1.07 + 4);
-      } else if (gap > 26) {
+      } else if (gap > 25) {
         desiredSpeed = cop.baseSpeed + heist.policeAggro * 2.2;
       } else if (gap > 0) {
-        // Closing in for the bust!
-        desiredSpeed = cop.baseSpeed + heist.policeAggro * 3.1;
+        desiredSpeed = cop.baseSpeed + heist.policeAggro * 3.0;
       } else {
-        // Slightly ahead — try to cut across & box player in
         desiredSpeed = player.speed * 0.96;
       }
 
@@ -1410,10 +1657,7 @@
       cop.speed += (desiredSpeed - cop.speed) * Math.min(1, dt * 4.5);
       cop.worldY += cop.speed * dt;
 
-      // Police steering: pursue player's lane while trying to weave around traffic
-      let targetX = player.roadX + Math.sin(globalTime * 1.4 + cop.weaveSeed) * (gap > 16 ? 0.36 : 0.08);
-
-      // Avoid hitting civilian cars directly in front of the police car
+      let targetX = player.roadX + Math.sin(globalTime * 1.4 + cop.weaveSeed) * (gap > 16 ? 0.34 : 0.08);
       for (let t = 0; t < traffic.length; t++) {
         const tc = traffic[t];
         const dy = tc.worldY - cop.worldY;
@@ -1428,9 +1672,20 @@
       const copSteerMax = (1.35 + heist.policeAggro * 0.48) * dt;
       const moveX = Math.max(-copSteerMax, Math.min(copSteerMax, steerDelta * 2.6 * dt));
       cop.roadX += moveX;
-      cop.angle = (moveX / Math.max(0.001, dt)) * 0.14;
 
-      // Count near-miss dodges
+      const copSlope = sampleRoadSlope(cop.worldY);
+      const copRoadAngle = sampleRoadAngle(cop.worldY);
+      const copDrift = Math.abs(copSlope) > 3.5 ? Math.sign(copSlope) * 0.28 : 0;
+      cop.angle = copRoadAngle + (moveX / Math.max(0.001, dt)) * 0.12 + copDrift;
+
+      // Police drift smoke on sharp turns
+      if (Math.abs(copSlope) > 4.5 && Math.random() < 0.25) {
+        const cy = worldYToScreen(cop.worldY);
+        if (cy > 0 && cy < H) {
+          spawnParticles(roadXToScreen(cop.roadX, cop.worldY), cy + 24, 'rgba(203, 213, 225, 0.5)', 1, 50, 4);
+        }
+      }
+
       if (Math.abs(gap) < 8 && !cop.countedDodge) {
         cop.countedDodge = true;
         copsDodged += 1;
@@ -1438,21 +1693,17 @@
         cop.countedDodge = false;
       }
 
-      const absGap = Math.abs(gap);
-      if (absGap < closestGap) closestGap = gap;
+      if (Math.abs(gap) < Math.abs(closestGap)) closestGap = gap;
 
-      // BUSTED CHECK: Did a police car reach your car?!
+      // BUSTED CHECK
       if (checkCarOverlap(player.roadX, player.worldY, cop.roadX, cop.worldY, 0.25, 3.2)) {
-        triggerBusted(cop);
+        triggerBusted();
       }
     });
 
-    // Overhead chopper spotlight on Heists 6-8
-    if (heist.hasChopper) {
-      chopperAngle += dt * 1.7;
-    }
+    if (heist.hasChopper) chopperAngle += dt * 1.7;
 
-    // Update continuous engine + siren audio
+    // Continuous engine + siren + drift tire screech!
     const speedRatio = player.speed / Math.max(1, stats.maxSpeed);
     const proximity = Math.max(0, Math.min(1, 1 - Math.max(0, closestGap) / 65));
     window.HeistAudio.updateChaseLoop(dt, {
@@ -1461,47 +1712,94 @@
       speedRatio,
       nitro: player.usingNitro || boostTimer > 0,
       policeProximity: proximity,
+      driftIntensity: player.driftAmount,
     });
 
-    // Approaching destination alert
+    // Update Upcoming Corner Warning & Live Drift Charge HUD
+    updateCornerAndDriftHud();
+
     const distLeft = heist.distance - player.worldY;
-    if (distLeft <= 170 && distLeft > 12) {
+    if (distLeft <= 155 && distLeft > 12) {
+      els.turnWarning.classList.add('hidden');
       showBanner('ALMOST THERE!', `${heist.destination} straight ahead — ${Math.ceil(distLeft)}m!`);
     }
 
-    // WIN CONDITION: Reached the specific safehouse location!
     if (player.worldY >= heist.distance) {
       triggerArrival();
     }
 
-    updateHud(closestGap);
+    updateHud();
+  }
+
+  function updateCornerAndDriftHud() {
+    // Check for upcoming corner 16m..62m ahead (only when actionBanner isn't shown)
+    const bannerVisible = !els.actionBanner.classList.contains('hidden');
+    let upcoming = null;
+    for (let i = 0; i < roadCorners.length; i++) {
+      const c = roadCorners[i];
+      if (c.startY - player.worldY <= 58 && c.endY - player.worldY >= 12) {
+        upcoming = c;
+        break;
+      }
+    }
+
+    if (upcoming && !bannerVisible) {
+      els.turnWarning.classList.remove('hidden');
+      els.turnWarning.classList.toggle('sharp', upcoming.sharp);
+      els.turnArrow.textContent = upcoming.dir > 0 ? '↱' : '↰';
+      els.turnLabel.textContent = upcoming.label;
+    } else {
+      els.turnWarning.classList.add('hidden');
+    }
+
+    // Live drift charge meter
+    if (player.isDrifting && player.driftAmount > 0.25) {
+      els.driftMeter.classList.remove('hidden');
+      const pct = Math.min(100, Math.round((player.driftCharge / 2.4) * 100));
+      els.driftBarFill.style.width = pct + '%';
+
+      els.driftMeter.classList.remove('tier-orange', 'tier-purple');
+      if (player.driftCharge >= 2.2) {
+        els.driftMeter.classList.add('tier-purple');
+        els.driftMeterLabel.textContent = '⚡ ULTRA DRIFT READY!';
+      } else if (player.driftCharge >= 1.3) {
+        els.driftMeter.classList.add('tier-orange');
+        els.driftMeterLabel.textContent = '🔥 SUPER DRIFT!';
+      } else if (player.driftCharge >= 0.58) {
+        els.driftMeterLabel.textContent = '💨 DRIFT BOOST READY';
+      } else {
+        els.driftMeterLabel.textContent = '💨 DRIFTING...';
+      }
+    } else {
+      els.driftMeter.classList.add('hidden');
+    }
   }
 
   function checkCarOverlap(ax, ay, bx, by, xThresh, yThresh) {
     return Math.abs(ax - bx) < xThresh && Math.abs(ay - by) < yThresh;
   }
 
-  function triggerBusted(catchingCop) {
+  function triggerBusted() {
     if (state !== 'chase') return;
     state = 'busted';
     bustedTimer = 0;
     screenShake = 18;
+    els.turnWarning.classList.add('hidden');
+    els.driftMeter.classList.add('hidden');
     window.HeistAudio.playBusted();
-    window.HeistAudio.updateChaseLoop(0.016, { active: false, idling: false, speedRatio: 0, nitro: false, policeProximity: 0 });
+    window.HeistAudio.updateChaseLoop(0.016, { active: false, idling: false, speedRatio: 0, nitro: false, policeProximity: 0, driftIntensity: 0 });
 
-    const sx = roadXToScreen(player.roadX);
+    const sx = roadXToScreen(player.roadX, player.worldY);
     const sy = worldYToScreen(player.worldY);
     spawnParticles(sx, sy, '#ef4444', 24, 240, 5);
     spawnParticles(sx, sy, '#3b82f6', 24, 240, 5);
     showBanner('BUSTED!', 'The police caught your getaway car!');
 
-    // Keep any road coins collected during the chase
     if (runCoins > 0) {
       save.coins += runCoins;
       persistSave();
     }
 
-    // Brief dramatic freeze before showing the Lose overlay
     setTimeout(() => {
       if (state !== 'busted') return;
       hideBanner();
@@ -1525,11 +1823,12 @@
     if (state !== 'chase') return;
     state = 'arriving';
     arrivalTimer = 0;
+    els.turnWarning.classList.add('hidden');
+    els.driftMeter.classList.add('hidden');
     window.HeistAudio.playWin();
-    window.HeistAudio.updateChaseLoop(0.016, { active: false, idling: false, speedRatio: 0, nitro: false, policeProximity: 0 });
+    window.HeistAudio.updateChaseLoop(0.016, { active: false, idling: false, speedRatio: 0, nitro: false, policeProximity: 0, driftIntensity: 0 });
     showBanner('SAFEHOUSE REACHED!', `Pulling into ${currentHeist.destination} — Crew safe!`);
 
-    // Spawn celebratory crew hopping out at destination
     crewMembers = CREW_PROFILES.map((profile, idx) => ({
       ...profile,
       idx,
@@ -1541,8 +1840,7 @@
       state: 'celebrating',
     }));
 
-    // Confetti burst!
-    const px = roadXToScreen(player.roadX);
+    const px = roadXToScreen(player.roadX, player.worldY);
     const py = worldYToScreen(player.worldY);
     ['#22c55e', '#fde047', '#38bdf8', '#f97316'].forEach((col) => {
       spawnParticles(px, py, col, 16, 260, 5);
@@ -1551,14 +1849,13 @@
 
   function updateArriving(dt) {
     arrivalTimer += dt;
-    // Decelerate car smoothly into safehouse bay
     player.speed = Math.max(0, player.speed - 28 * dt);
     player.worldY += player.speed * dt;
     player.roadX += (0 - player.roadX) * Math.min(1, dt * 3.5);
     player.angle *= 0.85;
+    player.driftAmount = 0;
     cameraWorldY += (currentHeist.distance + 4 - cameraWorldY) * Math.min(1, dt * 4);
 
-    // Police skid to a halt outside the safehouse perimeter
     policeCars.forEach((cop) => {
       cop.sirenPhase += dt * 10;
       const stopLine = currentHeist.distance - 14;
@@ -1568,7 +1865,6 @@
       }
     });
 
-    // Crew hops out celebrating
     if (arrivalTimer > 0.35) {
       crewMembers.forEach((m) => {
         m.bobPhase += dt * 14;
@@ -1577,7 +1873,6 @@
       });
     }
 
-    // Extra gold fireworks
     if (Math.random() < 0.25) {
       spawnParticles(W * (0.25 + Math.random() * 0.5), H * (0.2 + Math.random() * 0.35), '#fde047', 6, 150, 4);
     }
@@ -1602,7 +1897,6 @@
 
     const heist = currentHeist;
     const heistPayout = heist.reward;
-    // Speed bonus rewards fast clean escapes
     const parTime = heist.distance / 32;
     const speedBonus = Math.max(25, Math.round(Math.max(0, (parTime - chaseTime + 8) * 10) + heist.difficulty * 25));
     const totalEarned = heistPayout + runCoins + speedBonus;
@@ -1622,7 +1916,6 @@
     els.winTopSpeed.textContent = topSpeedMph + ' MPH';
     els.winCopsDodged.textContent = String(copsDodged);
 
-    // Next robbery button visibility
     const nextHeist = HEISTS.find((h) => h.id === heist.id + 1);
     if (nextHeist) {
       els.btnNextHeist.classList.remove('hidden');
@@ -1633,7 +1926,6 @@
 
     showOverlay('win');
 
-    // Animate coin counter rolling up on the Win Screen!
     const startBank = save.coins - totalEarned;
     const animStart = performance.now();
     const animDur = 900;
@@ -1651,13 +1943,12 @@
     requestAnimationFrame(tickCoins);
   }
 
-  function updateHud(closestGap = 40) {
+  function updateHud() {
     if (!player) return;
     const heist = currentHeist;
     const distLeft = Math.max(0, Math.ceil(heist.distance - player.worldY));
     const playerPct = Math.max(0, Math.min(100, (player.worldY / heist.distance) * 100));
 
-    // Closest police worldY
     let leadCopY = -30;
     policeCars.forEach((c) => {
       if (c.worldY > leadCopY) leadCopY = c.worldY;
@@ -1687,146 +1978,222 @@
 
   // ================= RENDERING =================
   function worldYToScreen(worldY) {
+    const activeCamY = state === 'menu' ? menuScrollY : cameraWorldY;
     const playerScreenY = H * 0.60;
-    return playerScreenY - (worldY - cameraWorldY) * PIXELS_PER_METER;
+    return playerScreenY - (worldY - activeCamY) * PIXELS_PER_METER;
+  }
+
+  function drawCurvedRoadRibbon(theme) {
+    const { roadWidth } = getRoadMetrics();
+    const halfW = roadWidth * 0.5;
+    const swWidth = 42;
+    const activeCamY = state === 'menu' ? menuScrollY : cameraWorldY;
+
+    // Slice the visible vertical range into smooth 2m curved quads!
+    const stepM = 2;
+    const minVisibleY = Math.floor((activeCamY - (H * 0.45) / PIXELS_PER_METER) / stepM) * stepM - 4;
+    const maxVisibleY = Math.ceil((activeCamY + (H * 0.68) / PIXELS_PER_METER) / stepM) * stepM + 6;
+
+    for (let y0 = minVisibleY; y0 < maxVisibleY; y0 += stepM) {
+      const y1 = y0 + stepM;
+      const sy0 = worldYToScreen(y0);
+      const sy1 = worldYToScreen(y1);
+      const cx0 = getRoadCenterScreenX(y0);
+      const cx1 = getRoadCenterScreenX(y1);
+
+      // Left & right sidewalks
+      ctx.fillStyle = theme.sidewalk;
+      fillQuad(cx0 - halfW - swWidth, sy0, cx0 - halfW, sy0, cx1 - halfW, sy1, cx1 - halfW - swWidth, sy1);
+      fillQuad(cx0 + halfW, sy0, cx0 + halfW + swWidth, sy0, cx1 + halfW + swWidth, sy1, cx1 + halfW, sy1);
+
+      // Road asphalt
+      ctx.fillStyle = theme.road;
+      fillQuad(cx0 - halfW, sy0, cx0 + halfW, sy0, cx1 + halfW, sy1, cx1 - halfW, sy1);
+
+      // Racing red/white apex rumble strips on corners, gray curb on straights!
+      const slope = sampleRoadSlope(y0);
+      const isCorner = Math.abs(slope) > 2.0;
+      const stripeToggle = Math.floor(y0 / 4) % 2 === 0;
+      const curbCol = isCorner ? (stripeToggle ? '#ef4444' : '#f8fafc') : '#94a3b8';
+      const curbW = isCorner ? 9 : 5;
+
+      ctx.fillStyle = curbCol;
+      fillQuad(cx0 - halfW - curbW, sy0, cx0 - halfW, sy0, cx1 - halfW, sy1, cx1 - halfW - curbW, sy1);
+      fillQuad(cx0 + halfW, sy0, cx0 + halfW + curbW, sy0, cx1 + halfW + curbW, sy1, cx1 + halfW, sy1);
+
+      // Double center yellow line
+      ctx.fillStyle = theme.stripe;
+      fillQuad(cx0 - 4, sy0, cx0 - 1.5, sy0, cx1 - 1.5, sy1, cx1 - 4, sy1);
+      fillQuad(cx0 + 1.5, sy0, cx0 + 4, sy0, cx1 + 4, sy1, cx1 + 1.5, sy1);
+
+      // Dashed lane dividers
+      if (Math.floor(y0 / 4) % 2 === 0) {
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.36)';
+        const qW = halfW * 0.5;
+        fillQuad(cx0 - qW - 2, sy0, cx0 - qW + 2, sy0, cx1 - qW + 2, sy1, cx1 - qW - 2, sy1);
+        fillQuad(cx0 + qW - 2, sy0, cx0 + qW + 2, sy0, cx1 + qW + 2, sy1, cx1 + qW - 2, sy1);
+      }
+
+      // Corner chevron warning signs on the outside of sharp bends!
+      if (isCorner && Math.abs(slope) > 3.2 && ((Math.floor(y0) % 14 + 14) % 14) === 0) {
+        const outsideSide = slope > 0 ? -1 : 1; // outside of right turn is LEFT
+        const signX = cx0 + outsideSide * (halfW + 22);
+        drawCornerChevronSign(signX, sy0, slope > 0 ? 1 : -1);
+      }
+
+      // Streetlamps along sidewalks
+      if (((Math.floor(y0) % 18 + 18) % 18) === 0) {
+        drawStreetLamp(cx0 - halfW - 14, sy0);
+        drawStreetLamp(cx0 + halfW + 14, sy0);
+      }
+    }
+  }
+
+  function fillQuad(x1, y1, x2, y2, x3, y3, x4, y4) {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1 + 0.6);
+    ctx.lineTo(x2, y2 + 0.6);
+    ctx.lineTo(x3, y3 - 0.6);
+    ctx.lineTo(x4, y4 - 0.6);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawCornerChevronSign(x, y, dir) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = '#facc15';
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = 2;
+    ctx.fillRect(-13, -10, 26, 20);
+    ctx.strokeRect(-13, -10, 26, 20);
+
+    // Chevron arrow pointing in curve direction
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-4 * dir, -5);
+    ctx.lineTo(5 * dir, 0);
+    ctx.lineTo(-4 * dir, 5);
+    ctx.stroke();
+    ctx.restore();
   }
 
   function draw() {
     const theme = currentHeist.theme;
-    const { roadWidth, roadLeft, roadRight, laneWidth, centerX } = getRoadMetrics();
+    const { roadWidth } = getRoadMetrics();
+    const halfW = roadWidth * 0.5;
+    const swWidth = 42;
 
     ctx.save();
     if (screenShake > 0.2) {
       ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
     }
 
-    // Background ground
+    // Ground fill
     ctx.fillStyle = theme.ground;
     ctx.fillRect(0, 0, W, H);
 
-    // Sidewalks
-    const swWidth = 44;
-    ctx.fillStyle = theme.sidewalk;
-    ctx.fillRect(roadLeft - swWidth, 0, swWidth, H);
-    ctx.fillRect(roadRight, 0, swWidth, H);
-
-    // Road asphalt
-    ctx.fillStyle = theme.road;
-    ctx.fillRect(roadLeft, 0, roadWidth, H);
-
-    // Curbs
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillRect(roadLeft - 5, 0, 5, H);
-    ctx.fillRect(roadRight, 0, 5, H);
-
-    const activeCamY = state === 'menu' ? menuScrollY : cameraWorldY;
-
-    // Scrolling road markings
-    const dashStep = 56;
-    const scrollOffset = ((activeCamY * PIXELS_PER_METER) % dashStep + dashStep) % dashStep;
-
-    // Double center stripe
-    ctx.fillStyle = theme.stripe;
-    ctx.fillRect(centerX - 4, 0, 2.5, H);
-    ctx.fillRect(centerX + 1.5, 0, 2.5, H);
-
-    // Dashed lane dividers
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.35)';
-    for (let lane = 1; lane <= 3; lane++) {
-      if (lane === 2) continue;
-      const lx = roadLeft + lane * laneWidth;
-      for (let y = -dashStep + scrollOffset; y < H + dashStep; y += dashStep) {
-        ctx.fillRect(lx - 2, y, 4, 28);
-      }
-    }
-
-    // Sidewalk tiles & streetlights
-    const lightStep = 140;
-    const lightOffset = ((activeCamY * PIXELS_PER_METER) % lightStep + lightStep) % lightStep;
-    for (let y = -lightStep + lightOffset; y < H + lightStep; y += lightStep) {
-      // Streetlamp glow on both curbs
-      drawStreetLamp(roadLeft - 14, y);
-      drawStreetLamp(roadRight + 14, y);
-    }
+    // Draw the smoothly curving multi-lane road with rumble strips & chevrons!
+    drawCurvedRoadRibbon(theme);
 
     if (state === 'menu') {
-      // Decorative ambient chase lines on menu background
       ctx.fillStyle = theme.ambient;
       ctx.fillRect(0, 0, W, H);
       ctx.restore();
       return;
     }
 
-    // Draw city buildings along sidewalks
+    // Draw persistent drift tire skid marks glued to the curved asphalt
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < skidMarks.length; i++) {
+      const s = skidMarks[i];
+      const sy1 = worldYToScreen(s.y1);
+      const sy2 = worldYToScreen(s.y2);
+      if (sy1 < -30 && sy2 < -30) continue;
+      if (sy1 > H + 30 && sy2 > H + 30) continue;
+      ctx.strokeStyle = `rgba(9, 13, 22, ${s.alpha})`;
+      ctx.beginPath();
+      ctx.moveTo(roadXToScreen(s.x1, s.y1), sy1);
+      ctx.lineTo(roadXToScreen(s.x2, s.y2), sy2);
+      ctx.stroke();
+    }
+
+    // Draw city buildings aligned alongside the curving sidewalks
     sceneryBuildings.forEach((b) => {
       const sy = worldYToScreen(b.worldY);
       const bh = b.heightM * PIXELS_PER_METER;
       if (sy + bh < -80 || sy - bh > H + 80) return;
 
-      const bx = b.side < 0 ? roadLeft - swWidth - b.depthPx : roadRight + swWidth;
+      const roadCenterX = getRoadCenterScreenX(b.worldY);
+      const bx = b.side < 0 ? roadCenterX - halfW - swWidth - b.depthPx : roadCenterX + halfW + swWidth;
       ctx.fillStyle = b.color;
       ctx.fillRect(bx, sy - bh / 2, b.depthPx, bh);
       ctx.strokeStyle = 'rgba(255,255,255,0.08)';
       ctx.lineWidth = 2;
       ctx.strokeRect(bx, sy - bh / 2, b.depthPx, bh);
 
-      // Rooftop AC/windows detail
       if (b.litWindows) {
         ctx.fillStyle = 'rgba(253, 224, 71, 0.25)';
-        ctx.fillRect(bx + 12, sy - bh / 2 + 16, b.depthPx - 24, 10);
-        ctx.fillRect(bx + 12, sy - bh / 2 + 40, b.depthPx - 24, 10);
+        ctx.fillRect(bx + 12, sy - bh / 2 + 14, b.depthPx - 24, 9);
+        ctx.fillRect(bx + 12, sy - bh / 2 + 36, b.depthPx - 24, 9);
       }
     });
 
-    // Draw the ROBBED LOCATION BUILDING at worldY = 0 (right side)
-    drawRobberyBuilding(roadRight + swWidth, worldYToScreen(2), currentHeist);
+    // Robbed location building at worldY = 2
+    const robCenterX = getRoadCenterScreenX(2);
+    drawRobberyBuilding(robCenterX + halfW + swWidth, worldYToScreen(2), currentHeist);
 
-    // Draw the SPECIFIC SAFEHOUSE DESTINATION at worldY = heist.distance
-    drawSafehouseZone(roadLeft, roadWidth, worldYToScreen(currentHeist.distance), currentHeist);
+    // Safehouse Destination at worldY = heist.distance
+    const safeCenterX = getRoadCenterScreenX(currentHeist.distance);
+    drawSafehouseZone(safeCenterX - halfW, roadWidth, worldYToScreen(currentHeist.distance), currentHeist);
 
-    // Draw boost pads
+    // Boost pads
     boostPads.forEach((b) => {
       const sy = worldYToScreen(b.worldY);
       if (sy < -80 || sy > H + 80) return;
-      drawBoostPad(roadXToScreen(b.roadX), sy, b.used);
+      drawBoostPad(roadXToScreen(b.roadX, b.worldY), sy, b.used, sampleRoadAngle(b.worldY));
     });
 
-    // Draw obstacles (oil, cones, barricades)
+    // Obstacles
     obstacles.forEach((ob) => {
       const sy = worldYToScreen(ob.worldY);
       if (sy < -80 || sy > H + 80) return;
-      drawObstacle(roadXToScreen(ob.roadX), sy, ob);
+      drawObstacle(roadXToScreen(ob.roadX, ob.worldY), sy, ob, sampleRoadAngle(ob.worldY));
     });
 
-    // Draw collectible road coins
+    // Collectible coins
     roadCoins.forEach((c) => {
       if (c.collected) return;
       const sy = worldYToScreen(c.worldY);
       if (sy < -50 || sy > H + 50) return;
-      drawCoin(roadXToScreen(c.roadX), sy, c.spin);
+      drawCoin(roadXToScreen(c.roadX, c.worldY), sy, c.spin);
     });
 
-    // Draw civilian traffic
+    // Civilian traffic (tilted smoothly along the curve!)
     traffic.forEach((t) => {
       const sy = worldYToScreen(t.worldY);
       if (sy < -100 || sy > H + 100) return;
-      drawCar(roadXToScreen(t.roadX), sy, {
+      const tAngle = sampleRoadAngle(t.worldY) + (t.speed < 0 ? Math.PI : 0);
+      drawCar(roadXToScreen(t.roadX, t.worldY), sy, {
         width: t.width,
         height: t.height,
         color: t.color,
         stripe: null,
-        angle: t.speed < 0 ? Math.PI : 0,
+        angle: tAngle,
         headlights: true,
       });
     });
 
-    // Draw Police Cruisers (with dynamic red/blue light blooms!)
+    // Police Cruisers
     policeCars.forEach((cop) => {
-      const sx = roadXToScreen(cop.roadX);
+      const sx = roadXToScreen(cop.roadX, cop.worldY);
       const sy = worldYToScreen(cop.worldY);
 
       if (sy > H + 30) {
-        // Offscreen behind indicator arrow along bottom of screen
         drawOffscreenPoliceArrow(sx, cop.sirenPhase, Math.round(player.worldY - cop.worldY));
         return;
       }
@@ -1834,9 +2201,9 @@
       drawPoliceCar(sx, sy, cop);
     });
 
-    // Draw Player Getaway Car
+    // Player Getaway Car
     if (player) {
-      const px = roadXToScreen(player.roadX);
+      const px = roadXToScreen(player.roadX, player.worldY);
       const py = worldYToScreen(player.worldY);
       const bounceScale = 1 + Math.sin(player.bounce * Math.PI) * 0.08;
       ctx.save();
@@ -1857,12 +2224,10 @@
       ctx.restore();
     }
 
-    // Draw animated 3 Crew Members (during pickup & arrival!)
+    // Animated 3 Crew Members
     crewMembers.forEach((m) => {
       if (m.state === 'boarded' || m.state === 'waiting') return;
-      const sx = roadXToScreen(m.roadX);
-      const sy = worldYToScreen(m.worldY);
-      drawCrewPerson(sx, sy, m);
+      drawCrewPerson(roadXToScreen(m.roadX, m.worldY), worldYToScreen(m.worldY), m);
     });
 
     // Overhead Police Helicopter Searchlight on Heists 6-8
@@ -1870,7 +2235,7 @@
       drawChopperSpotlight();
     }
 
-    // Draw particles
+    // Particles
     particles.forEach((p) => {
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
       ctx.fillStyle = p.color;
@@ -1880,9 +2245,9 @@
     });
     ctx.globalAlpha = 1;
 
-    // Draw floating texts
+    // Floating texts
     floatingTexts.forEach((ft) => {
-      const sx = roadXToScreen(ft.roadX);
+      const sx = roadXToScreen(ft.roadX, ft.worldY);
       const sy = worldYToScreen(ft.worldY);
       ctx.save();
       ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
@@ -1896,7 +2261,7 @@
       ctx.restore();
     });
 
-    // Ambient tint & danger vignette when police are right on your tail
+    // Ambient tint & close-police red/blue vignette
     ctx.fillStyle = theme.ambient;
     ctx.fillRect(0, 0, W, H);
 
@@ -1922,17 +2287,17 @@
 
   // ================= DRAWING HELPERS =================
   function drawStreetLamp(x, y) {
-    const grad = ctx.createRadialGradient(x, y, 2, x, y, 36);
-    grad.addColorStop(0, 'rgba(253, 224, 71, 0.26)');
+    const grad = ctx.createRadialGradient(x, y, 2, x, y, 32);
+    grad.addColorStop(0, 'rgba(253, 224, 71, 0.24)');
     grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(x, y, 36, 0, Math.PI * 2);
+    ctx.arc(x, y, 32, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#fef08a';
     ctx.beginPath();
-    ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+    ctx.arc(x, y, 3.2, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -1942,18 +2307,15 @@
     const bh = 160;
 
     ctx.save();
-    // Building footprint
     ctx.fillStyle = heist.theme.buildingColor;
     ctx.fillRect(x, y - bh / 2, bw, bh);
     ctx.strokeStyle = heist.theme.buildingAccent;
     ctx.lineWidth = 4;
     ctx.strokeRect(x, y - bh / 2, bw, bh);
 
-    // Doorway facing street
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(x - 4, y - 22, 16, 44);
 
-    // Flashing red heist alarm lights
     const alarmPulse = Math.sin(globalTime * 15) * 0.5 + 0.5;
     const alarmGrad = ctx.createRadialGradient(x + 8, y, 4, x + 8, y, 75);
     alarmGrad.addColorStop(0, `rgba(239, 68, 68, ${0.45 * alarmPulse})`);
@@ -1963,7 +2325,6 @@
     ctx.arc(x + 8, y, 75, 0, Math.PI * 2);
     ctx.fill();
 
-    // Label
     ctx.fillStyle = '#090d16';
     ctx.fillRect(x + 14, y - 34, bw - 24, 68);
     ctx.font = '24px sans-serif';
@@ -1981,7 +2342,6 @@
     if (y < -280 || y > H + 320) return;
 
     ctx.save();
-    // Glowing green checkered escape zone across the road
     const zoneH = 110;
     const glow = ctx.createLinearGradient(0, y - zoneH, 0, y + 40);
     glow.addColorStop(0, 'rgba(34, 197, 94, 0.42)');
@@ -1989,7 +2349,6 @@
     ctx.fillStyle = glow;
     ctx.fillRect(roadLeft, y - zoneH, roadWidth, zoneH + 40);
 
-    // Checkered finish strip
     const sq = 18;
     const cols = Math.ceil(roadWidth / sq);
     for (let r = 0; r < 2; r++) {
@@ -1999,7 +2358,6 @@
       }
     }
 
-    // Overhead glowing Safehouse Archway / Banner
     ctx.fillStyle = '#052e16';
     ctx.strokeStyle = '#4ade80';
     ctx.lineWidth = 4;
@@ -2019,9 +2377,10 @@
     ctx.restore();
   }
 
-  function drawBoostPad(x, y, used) {
+  function drawBoostPad(x, y, used, angle = 0) {
     ctx.save();
     ctx.translate(x, y);
+    ctx.rotate(angle);
     ctx.globalAlpha = used ? 0.35 : 0.95;
     for (let i = -1; i <= 1; i++) {
       const cy = i * 14;
@@ -2037,9 +2396,10 @@
     ctx.restore();
   }
 
-  function drawObstacle(x, y, ob) {
+  function drawObstacle(x, y, ob, angle = 0) {
     ctx.save();
     ctx.translate(x, y);
+    ctx.rotate(angle);
     if (ob.type === 'oil') {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
       ctx.beginPath();
@@ -2058,16 +2418,14 @@
       ctx.arc(0, 0, 5, 0, Math.PI * 2);
       ctx.fill();
     } else if (ob.type === 'barricade') {
-      // Striped police roadblock barrier
       ctx.fillStyle = '#1e293b';
-      ctx.fillRect(-36, -10, 72, 20);
-      for (let i = -30; i < 30; i += 16) {
+      ctx.fillRect(-34, -10, 68, 20);
+      for (let i = -28; i < 28; i += 16) {
         ctx.fillStyle = '#ef4444';
         ctx.fillRect(i, -8, 8, 16);
         ctx.fillStyle = '#f8fafc';
         ctx.fillRect(i + 8, -8, 8, 16);
       }
-      // Flashing warning light on top
       const blink = Math.sin(globalTime * 12) > 0;
       ctx.fillStyle = blink ? '#fbbf24' : '#78350f';
       ctx.beginPath();
@@ -2081,7 +2439,6 @@
     const scaleX = Math.max(0.25, Math.abs(Math.cos(spin)));
     ctx.save();
     ctx.translate(x, y);
-    // Glow
     ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
     ctx.beginPath();
     ctx.arc(0, 0, 15, 0, Math.PI * 2);
@@ -2110,7 +2467,6 @@
     ctx.translate(x, y);
     ctx.rotate(angle || 0);
 
-    // Headlight beams
     if (headlights) {
       const beam = ctx.createLinearGradient(0, -height / 2, 0, -height / 2 - 95);
       beam.addColorStop(0, 'rgba(254, 249, 195, 0.32)');
@@ -2125,12 +2481,10 @@
       ctx.fill();
     }
 
-    // Drop shadow
     ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
     roundRect(ctx, -width / 2 + 4, -height / 2 + 5, width, height, 9);
     ctx.fill();
 
-    // Open car door animation when crew jumps in
     if (doorOpen > 0.05) {
       ctx.save();
       ctx.translate(width / 2, -4);
@@ -2140,37 +2494,31 @@
       ctx.restore();
     }
 
-    // Wheels
     ctx.fillStyle = '#090d16';
     ctx.fillRect(-width / 2 - 3, -height * 0.34, 4, 14);
     ctx.fillRect(width / 2 - 1, -height * 0.34, 4, 14);
     ctx.fillRect(-width / 2 - 3, height * 0.16, 4, 14);
     ctx.fillRect(width / 2 - 1, height * 0.16, 4, 14);
 
-    // Car body
     ctx.fillStyle = color;
     roundRect(ctx, -width / 2, -height / 2, width, height, 9);
     ctx.fill();
 
-    // Racing stripe
     if (stripe) {
       ctx.fillStyle = stripe;
       ctx.fillRect(-4, -height / 2 + 2, 8, height - 4);
     }
 
-    // Windshield & rear glass
     ctx.fillStyle = '#0f172a';
     roundRect(ctx, -width * 0.38, -height * 0.24, width * 0.76, height * 0.22, 4);
     ctx.fill();
     roundRect(ctx, -width * 0.35, height * 0.12, width * 0.7, height * 0.16, 4);
     ctx.fill();
 
-    // Roof
     ctx.fillStyle = 'rgba(255,255,255,0.12)';
     roundRect(ctx, -width * 0.34, -height * 0.02, width * 0.68, height * 0.16, 3);
     ctx.fill();
 
-    // Show tiny colored dots for the crew inside the getaway car roof!
     if (isPlayer && crewCount > 0) {
       for (let i = 0; i < crewCount; i++) {
         ctx.fillStyle = CREW_PROFILES[i].color;
@@ -2180,12 +2528,10 @@
       }
     }
 
-    // Taillights
     ctx.fillStyle = '#ef4444';
     ctx.fillRect(-width * 0.4, height / 2 - 4, 9, 4);
     ctx.fillRect(width * 0.4 - 9, height / 2 - 4, 9, 4);
 
-    // Nitro flames
     if (nitro) {
       const flameLen = 16 + Math.random() * 14;
       ctx.fillStyle = '#38bdf8';
@@ -2211,7 +2557,6 @@
     ctx.translate(x, y);
     ctx.rotate(cop.angle || 0);
 
-    // Flashing red/blue siren ground bloom
     const glowColor = redOn ? 'rgba(239, 68, 68, 0.34)' : 'rgba(59, 130, 246, 0.34)';
     const grad = ctx.createRadialGradient(0, -4, 4, 0, -4, 64);
     grad.addColorStop(0, glowColor);
@@ -2221,38 +2566,31 @@
     ctx.arc(0, -4, 64, 0, Math.PI * 2);
     ctx.fill();
 
-    // Shadow
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     roundRect(ctx, -w / 2 + 4, -h / 2 + 5, w, h, 8);
     ctx.fill();
 
-    // Black & white cruiser (or dark navy SWAT van)
     ctx.fillStyle = cop.isSwat ? '#0f172a' : '#111827';
     roundRect(ctx, -w / 2, -h / 2, w, h, 8);
     ctx.fill();
 
-    // White doors/roof panel
     ctx.fillStyle = cop.isSwat ? '#334155' : '#f8fafc';
     ctx.fillRect(-w / 2 + 2, -h * 0.16, w - 4, h * 0.34);
 
-    // Windshield
     ctx.fillStyle = '#020617';
     roundRect(ctx, -w * 0.38, -h * 0.27, w * 0.76, h * 0.18, 3);
     ctx.fill();
 
-    // Roof label
     ctx.fillStyle = cop.isSwat ? '#f8fafc' : '#0f172a';
     ctx.font = '900 9px Inter, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(cop.isSwat ? 'SWAT' : 'POLICE', 0, 10);
 
-    // Lightbar
     ctx.fillStyle = redOn ? '#ff2a2a' : '#7f1d1d';
     ctx.fillRect(-w * 0.36, -6, w * 0.34, 7);
     ctx.fillStyle = !redOn ? '#3b82f6' : '#1e3a8a';
     ctx.fillRect(w * 0.02, -6, w * 0.34, 7);
 
-    // Push bumper
     ctx.fillStyle = '#94a3b8';
     ctx.fillRect(-w * 0.38, -h / 2 - 3, w * 0.76, 4);
 
@@ -2285,13 +2623,11 @@
     ctx.save();
     ctx.translate(x, y + bob);
 
-    // Shadow
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.beginPath();
     ctx.ellipse(0, 10, 9, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Loot bag slung over shoulder
     ctx.fillStyle = m.bagColor;
     ctx.beginPath();
     ctx.arc(8, 2, 7.5, 0, Math.PI * 2);
@@ -2301,22 +2637,18 @@
     ctx.textAlign = 'center';
     ctx.fillText('$', 8, 5);
 
-    // Torso / jacket
     ctx.fillStyle = m.color;
     ctx.beginPath();
     ctx.arc(0, 2, 8, 0, Math.PI * 2);
     ctx.fill();
 
-    // Masked head
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
     ctx.arc(0, -6, 6.5, 0, Math.PI * 2);
     ctx.fill();
-    // Eye mask slit
     ctx.fillStyle = '#fde68a';
     ctx.fillRect(-4, -8, 8, 2.5);
 
-    // Name tag
     ctx.font = '800 10px Inter, sans-serif';
     ctx.fillStyle = '#fff';
     ctx.fillText(m.name, 0, -16);
@@ -2324,7 +2656,7 @@
   }
 
   function drawChopperSpotlight() {
-    const px = roadXToScreen(player.roadX);
+    const px = roadXToScreen(player.roadX, player.worldY);
     const py = worldYToScreen(player.worldY);
     const sx = px + Math.cos(chopperAngle) * 75;
     const sy = py + Math.sin(chopperAngle * 1.3) * 55;
@@ -2397,7 +2729,6 @@
     requestAnimationFrame(loop);
   }
 
-  // Boot into Heist Select
   updateSoundButtons();
   openMenu();
   requestAnimationFrame(loop);
