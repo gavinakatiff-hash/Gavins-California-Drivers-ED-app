@@ -6,7 +6,7 @@
 
   const state = {
     aspectRatio: '9:16',
-    duration: 6,
+    duration: 4,
     provider: 'ltx-2.5',
     beatApiServerKeyConfigured: false,
     useProxy: false,
@@ -226,30 +226,19 @@
     $('taskIdLabel').textContent = `Model: ${isFree ? 'LTX-2.5 (Free)' : 'Muse Video 2'} · ${state.aspectRatio} · ${state.duration}s`;
 
     try {
-      const created = await QuickCreate.API.createVideoTask({
-        prompt,
-        aspectRatio: state.aspectRatio,
-        duration: state.duration,
-        provider: state.provider,
-        useProxy: state.useProxy
-      });
-
-      if (state.canceled) return;
-      if (!created.taskId) throw new Error('Video engine did not return a job ID.');
-
-      const activeProvider = created.provider || state.provider;
-      const modelLabel = created.model || (isFree ? 'LTX-2.5 (Free)' : 'Muse Video 2');
-      $('taskIdLabel').textContent = `${modelLabel} · ${state.aspectRatio} · ${state.duration}s`;
-
-      // Free LTX-2.5 / LTX-2.3 waits on a single clean SSE request; BeatAPI polls every few seconds
-      if (activeProvider === 'ltx-2.5' || activeProvider === 'ltx-2.3') {
+      // Free mode: smart multi-worker cascade (Browser LTX-2.5 -> Browser LTX-2.3 -> Server LTX-2.5 -> Server LTX-2.3)
+      if (isFree) {
         state.abortController = new AbortController();
-        $('progressHeadline').textContent = `Rendering people & synced audio on ${modelLabel}...`;
-        const res = await QuickCreate.API.waitOrPollTask({
-          taskId: created.taskId,
-          provider: activeProvider,
+        const res = await QuickCreate.API.generateFreeWithFallback({
+          prompt,
+          aspectRatio: state.aspectRatio,
+          duration: state.duration,
           useProxy: state.useProxy,
-          signal: state.abortController.signal
+          signal: state.abortController.signal,
+          onStatus: (headline, modelName) => {
+            $('progressHeadline').textContent = headline;
+            $('taskIdLabel').textContent = `${modelName} · ${state.aspectRatio} · ${state.duration}s`;
+          }
         });
         if (state.canceled) return;
         stopTimers();
@@ -257,12 +246,12 @@
 
         if (res.status === 'succeeded' && res.videoUrl) {
           const entry = {
-            taskId: created.taskId,
-            provider: activeProvider,
-            model: modelLabel,
+            taskId: res.taskId || ('qc_' + Date.now()),
+            provider: res.provider || 'ltx-2.5',
+            model: res.model || 'LTX-2.5 (Free)',
             prompt,
             aspectRatio: state.aspectRatio,
-            duration: state.duration,
+            duration: res.duration || state.duration,
             videoUrl: res.videoUrl,
             caption: buildSocialCaption(prompt),
             createdAt: new Date().toISOString()
@@ -271,22 +260,29 @@
           displayResult(entry);
           showToast('Your AI video ad is ready!');
         } else {
-          showError('Free GPU worker was busy', res.error || 'Try hitting Generate Video again in a few seconds.', false);
+          showError('Free GPU workers hit a limit', res.error || 'Try a 3s clip or try again in a moment.', true);
         }
         return;
       }
 
-      // BeatAPI polling loop
+      // BeatAPI Muse Video 2 polling loop
+      const created = await QuickCreate.API.createBeatApiTask({
+        prompt,
+        aspectRatio: state.aspectRatio,
+        duration: state.duration
+      });
+
+      if (state.canceled) return;
+      if (!created.taskId) throw new Error('BeatAPI did not return a job ID.');
+
+      $('taskIdLabel').textContent = `Muse Video 2 · ${state.aspectRatio} · ${created.duration || state.duration}s`;
+
       const pollLoop = (delaySec) => {
         if (state.canceled) return;
         state.pollTimer = setTimeout(async () => {
           if (state.canceled) return;
           try {
-            const res = await QuickCreate.API.waitOrPollTask({
-              taskId: created.taskId,
-              provider: 'beatapi',
-              useProxy: state.useProxy
-            });
+            const res = await QuickCreate.API.pollBeatApiTask({ taskId: created.taskId });
             if (state.canceled) return;
 
             if (res.status === 'succeeded' && res.videoUrl) {
@@ -298,7 +294,7 @@
                 model: 'Muse Video 2',
                 prompt,
                 aspectRatio: state.aspectRatio,
-                duration: state.duration,
+                duration: created.duration || state.duration,
                 videoUrl: res.videoUrl,
                 caption: buildSocialCaption(prompt),
                 createdAt: new Date().toISOString()

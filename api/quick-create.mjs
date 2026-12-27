@@ -31,7 +31,7 @@ const ALLOWED_MP4_HOSTS = new Set([
 
 const RATIO_DIMS = {
   "9:16": { width: 512, height: 896 },
-  "1:1": { width: 768, height: 768 },
+  "1:1": { width: 640, height: 640 },
   "16:9": { width: 896, height: 512 },
 };
 
@@ -76,7 +76,9 @@ function hfHeaders(includeJson) {
 
 async function startLtx25(prompt, aspectRatio, duration) {
   const dims = RATIO_DIMS[aspectRatio] || RATIO_DIMS["9:16"];
-  const dur = Math.max(2, Math.min(10, Number(duration) || 6));
+  // LTX-2.5 slider strictly allows 1.0 to 5.0 in 0.5 increments
+  const clamped = Math.max(2, Math.min(5, Number(duration) || 4));
+  const dur = Math.round(clamped * 2) / 2;
 
   const res = await fetch(`${LTX25_BASE}/gradio_api/call/run`, {
     method: "POST",
@@ -118,7 +120,7 @@ async function startLtx25(prompt, aspectRatio, duration) {
 
 async function startLtx23(prompt, aspectRatio, duration) {
   const dims = RATIO_DIMS[aspectRatio] || RATIO_DIMS["9:16"];
-  const dur = Math.max(2, Math.min(6, Number(duration) || 5));
+  const dur = Math.max(2, Math.min(5, Number(duration) || 3));
 
   const res = await fetch(`${LTX23_BASE}/gradio_api/call/generate_video`, {
     method: "POST",
@@ -207,11 +209,12 @@ async function readGradioSseResult(baseUrl, endpointPath, eventId) {
           };
         }
         if (currentEvent === "error") {
-          let errMsg = "Free GPU quota or model error — please try again in a moment.";
+          let errMsg = "Free GPU worker was busy — please try again in a moment.";
           try {
             const parsed = JSON.parse(rawData);
             if (typeof parsed === "string" && parsed) errMsg = parsed;
-            else if (parsed && parsed.message) errMsg = parsed.message;
+            else if (parsed && parsed.error) errMsg = String(parsed.error);
+            else if (parsed && parsed.message) errMsg = String(parsed.message);
           } catch {
             if (rawData && rawData !== "null") errMsg = rawData;
           }
@@ -367,8 +370,8 @@ export async function POST(request) {
     }
 
     const aspectRatio = body && RATIO_DIMS[body.aspectRatio] ? body.aspectRatio : "9:16";
-    const duration = Math.max(4, Math.min(15, Number(body && body.duration) || 6));
-    const provider = body && body.provider === "beatapi" ? "beatapi" : "ltx-2.5";
+    const requestedDur = Number(body && body.duration) || 4;
+    const provider = body && (body.provider === "beatapi" || body.provider === "ltx-2.3") ? body.provider : "ltx-2.5";
     const enhancedPrompt = buildPeopleAdPrompt(rawPrompt);
 
     // Optional BeatAPI Muse Video 2 route
@@ -380,6 +383,7 @@ export async function POST(request) {
           401
         );
       }
+      const beatDur = Math.max(5, Math.min(15, requestedDur));
       const createRes = await fetch(`${BEATAPI_BASE}/v1/videos/tasks`, {
         method: "POST",
         headers: {
@@ -391,7 +395,7 @@ export async function POST(request) {
         body: JSON.stringify({
           model: "muse-video-2",
           prompt: enhancedPrompt,
-          duration: Math.max(5, Math.min(15, duration)),
+          duration: beatDur,
           aspect_ratio: aspectRatio,
           resolution: "720p",
           generate_audio: true,
@@ -408,17 +412,23 @@ export async function POST(request) {
           createRes.status
         );
       }
-      return jsonResponse({ ...extractBeatApiTask(parsed), prompt: rawPrompt, aspectRatio, duration }, 200);
+      return jsonResponse({ ...extractBeatApiTask(parsed), prompt: rawPrompt, aspectRatio, duration: beatDur }, 200);
+    }
+
+    const freeDur = Math.max(2, Math.min(5, requestedDur));
+    if (provider === "ltx-2.3") {
+      const task = await startLtx23(enhancedPrompt, aspectRatio, Math.min(4, freeDur));
+      return jsonResponse({ ...task, prompt: rawPrompt, aspectRatio, duration: Math.min(4, freeDur) }, 200);
     }
 
     // Default: Free LTX-2.5 with automatic fallback to Free LTX-2.3
     try {
-      const task = await startLtx25(enhancedPrompt, aspectRatio, duration);
-      return jsonResponse({ ...task, prompt: rawPrompt, aspectRatio, duration }, 200);
+      const task = await startLtx25(enhancedPrompt, aspectRatio, freeDur);
+      return jsonResponse({ ...task, prompt: rawPrompt, aspectRatio, duration: freeDur }, 200);
     } catch (ltx25Err) {
       console.error("[LTX-2.5 start failed, trying LTX-2.3 fallback]", ltx25Err.message);
-      const fallbackTask = await startLtx23(enhancedPrompt, aspectRatio, duration);
-      return jsonResponse({ ...fallbackTask, prompt: rawPrompt, aspectRatio, duration }, 200);
+      const fallbackTask = await startLtx23(enhancedPrompt, aspectRatio, Math.min(4, freeDur));
+      return jsonResponse({ ...fallbackTask, prompt: rawPrompt, aspectRatio, duration: Math.min(4, freeDur) }, 200);
     }
   } catch (err) {
     console.error("[quick-create POST error]", err);
