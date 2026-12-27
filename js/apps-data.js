@@ -15,6 +15,20 @@ const APPS_DIRECTORY = [
         actionUrl: "#dmv"
     },
     {
+        id: "gotta-go-faster",
+        title: "Gotta Go Faster",
+        icon: "🚓",
+        tagline: "8-Heist Police Chase Getaway Arcade",
+        description: "Pick up your 3-person crew outside 8 scaling robbery locations, outrun the police swarm with nitro boosts, reach the safehouse, and spend your heist coins on car upgrades.",
+        category: "Arcade Game",
+        tags: ["Police Chase", "8 Heists", "Upgrades", "Web Audio"],
+        status: "Live",
+        statusType: "live",
+        featured: false,
+        actionType: "page",
+        actionUrl: "/gotta-go-faster/"
+    },
+    {
         id: "pow-day",
         title: "Pow Day",
         icon: "⛷️",

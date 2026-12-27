@@ -11,6 +11,14 @@
       "destination": "/pow-day/index.html"
     },
     {
+      "source": "/gotta-go-faster",
+      "destination": "/gotta-go-faster/index.html"
+    },
+    {
+      "source": "/gotta-go-faster/",
+      "destination": "/gotta-go-faster/index.html"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
