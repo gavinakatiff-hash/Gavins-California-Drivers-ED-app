@@ -1,39 +1,45 @@
 /**
  * Vercel Serverless Function for Quick Create
  *
- * Default Free Model (Zero API Key):
- *   - Lightricks LTX-2.5 (free public ZeroGPU Space with native audio + realistic people)
- *   - Automatic fallback to Lightricks LTX-2.3 if LTX-2.5 is busy
+ * Free Commercial Video Pipeline (Zero API Key):
+ *   - action=tts    -> Microsoft Neural English TTS (en-US-AvaNeural / en-US-AndrewNeural) via Edge-TTS Space
+ *   - action=image  -> Photorealistic real-people commercial photography via FLUX.1-schnell
+ *                      with automatic Z-Image-Turbo & Openverse commercial photo fallback
+ *   - action=media  -> Same-origin proxy for allowlisted HF Space / Openverse assets (prevents canvas tainting)
  *
- * Optional Pro Model (switchable anytime):
- *   - BeatAPI Meta Muse Video 2 (requires BEATAPI_API_KEY env var or x-beatapi-key header)
- *
- * Endpoints:
- *   GET  /api/quick-create?action=config
- *   POST /api/quick-create                       -> starts video generation job
- *   GET  /api/quick-create?provider=...&taskId=  -> waits/polls for completed MP4 URL
- *   GET  /api/quick-create?downloadUrl=...       -> streams allowlisted HF Space MP4 as attachment
- *   GET  /api/quick-create?download=<taskId>     -> streams BeatAPI MP4 as attachment
+ * Optional Pro Model:
+ *   - provider=beatapi -> BeatAPI Meta Muse Video 2 (when user supplies BeatAPI key or BEATAPI_API_KEY env var)
  */
 
 import crypto from "crypto";
 
-export const maxDuration = 300;
+export const maxDuration = 120;
 
-const LTX25_BASE = "https://lightricks-ltx-2-5.hf.space";
-const LTX23_BASE = "https://lightricks-ltx-2-3.hf.space";
+const EDGE_TTS_BASE = "https://innoai-edge-tts-text-to-speech.hf.space";
+const FLUX_BASE = "https://black-forest-labs-flux-1-schnell.hf.space";
+const ZIMAGE_BASE = "https://mrfakename-z-image-turbo.hf.space";
 const BEATAPI_BASE = "https://api.beatapi.io";
 
-const ALLOWED_MP4_HOSTS = new Set([
-  "lightricks-ltx-2-5.hf.space",
-  "lightricks-ltx-2-3.hf.space",
-]);
+const ALLOWED_VOICES = {
+  ava: "en-US-AvaNeural - en-US (Female)",
+  andrew: "en-US-AndrewNeural - en-US (Male)",
+  emma: "en-US-EmmaNeural - en-US (Female)",
+  brian: "en-US-BrianNeural - en-US (Male)",
+};
 
 const RATIO_DIMS = {
-  "9:16": { width: 512, height: 896 },
-  "1:1": { width: 640, height: 640 },
-  "16:9": { width: 896, height: 512 },
+  "9:16": { width: 576, height: 1024 },
+  "1:1": { width: 768, height: 768 },
+  "16:9": { width: 1024, height: 576 },
 };
+
+const ALLOWED_MEDIA_HOSTS = new Set([
+  "innoai-edge-tts-text-to-speech.hf.space",
+  "black-forest-labs-flux-1-schnell.hf.space",
+  "mrfakename-z-image-turbo.hf.space",
+  "tongyi-mai-z-image-turbo.hf.space",
+  "api.openverse.org",
+]);
 
 function jsonResponse(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -45,393 +51,342 @@ function jsonResponse(payload, status = 200) {
   });
 }
 
+function hfHeaders(includeJson) {
+  const headers = { Accept: "application/json" };
+  if (includeJson) headers["Content-Type"] = "application/json";
+  const token = (process.env.HF_TOKEN || process.env.HUGGINGFACE_TOKEN || "").trim();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
 function resolveBeatApiKey(request) {
   const headerKey = (request.headers.get("x-beatapi-key") || "").trim();
   const envKey = (process.env.BEATAPI_API_KEY || process.env.BEAT_API_KEY || "").trim();
   return headerKey || envKey;
 }
 
-function resolveHfToken() {
-  return (process.env.HF_TOKEN || process.env.HUGGINGFACE_TOKEN || "").trim();
-}
+async function callGradioEndpoint(baseUrl, ep, dataArray, timeoutMs = 45000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-function buildPeopleAdPrompt(rawPrompt) {
-  const clean = String(rawPrompt || "").replace(/\s+/g, " ").trim();
-  const mentionsPeople = /\b(person|people|woman|man|customer|barista|founder|owner|chef|trainer|friends|couple|family|actor|spokesperson|smiling|talking|holding|walking)\b/i.test(clean);
+  try {
+    const startRes = await fetch(`${baseUrl}/gradio_api/call/${ep}`, {
+      method: "POST",
+      headers: hfHeaders(true),
+      body: JSON.stringify({ data: dataArray }),
+      signal: controller.signal,
+    });
+    if (!startRes.ok) {
+      throw new Error(`Queue error ${startRes.status}`);
+    }
+    const startJson = await startRes.json();
+    const eventId = startJson && startJson.event_id;
+    if (!eventId) throw new Error("No event_id returned");
 
-  if (mentionsPeople) {
-    return `${clean}. Shot as an authentic, high-production social media commercial with realistic human expressions, natural lighting, smooth cinematic camera movement, and synchronized natural speech and ambient audio.`;
-  }
+    const sseRes = await fetch(`${baseUrl}/gradio_api/call/${ep}/${encodeURIComponent(eventId)}`, {
+      headers: hfHeaders(false),
+      signal: controller.signal,
+    });
+    if (!sseRes.ok || !sseRes.body) {
+      throw new Error(`Stream error ${sseRes.status}`);
+    }
 
-  return `A lively, authentic social media commercial video featuring real, expressive people genuinely experiencing and enthusiastically showcasing: ${clean}. Filmed with warm natural lighting, crisp cinematic camera movement, realistic human interactions, natural spoken dialogue, and realistic ambient sound.`;
-}
+    const reader = sseRes.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+    let evt = "";
 
-function hfHeaders(includeJson) {
-  const headers = { Accept: "application/json" };
-  if (includeJson) headers["Content-Type"] = "application/json";
-  const token = resolveHfToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
-  return headers;
-}
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split("\n");
+      buf = lines.pop() || "";
 
-async function startLtx25(prompt, aspectRatio, duration) {
-  const dims = RATIO_DIMS[aspectRatio] || RATIO_DIMS["9:16"];
-  // LTX-2.5 slider strictly allows 1.0 to 5.0 in 0.5 increments
-  const clamped = Math.max(2, Math.min(5, Number(duration) || 4));
-  const dur = Math.round(clamped * 2) / 2;
-
-  const res = await fetch(`${LTX25_BASE}/gradio_api/call/run`, {
-    method: "POST",
-    headers: hfHeaders(true),
-    body: JSON.stringify({
-      data: [
-        prompt,
-        null,
-        dims.height,
-        dims.width,
-        dur,
-        42,
-        "conv",
-        false,
-        true,
-        true,
-      ],
-    }),
-  });
-
-  if (!res.ok) {
-    const txt = await res.text().catch(() => "");
-    throw new Error(`LTX-2.5 queue error (${res.status}): ${txt.slice(0, 160)}`);
-  }
-
-  const data = await res.json();
-  if (!data || !data.event_id) {
-    throw new Error("LTX-2.5 did not return an event ID.");
-  }
-
-  return {
-    provider: "ltx-2.5",
-    model: "LTX-2.5 (Free)",
-    taskId: data.event_id,
-    status: "queued",
-    pollAfterSeconds: 2,
-  };
-}
-
-async function startLtx23(prompt, aspectRatio, duration) {
-  const dims = RATIO_DIMS[aspectRatio] || RATIO_DIMS["9:16"];
-  const dur = Math.max(2, Math.min(5, Number(duration) || 3));
-
-  const res = await fetch(`${LTX23_BASE}/gradio_api/call/generate_video`, {
-    method: "POST",
-    headers: hfHeaders(true),
-    body: JSON.stringify({
-      data: [
-        null,
-        prompt,
-        dur,
-        true,
-        10,
-        true,
-        dims.height,
-        dims.width,
-      ],
-    }),
-  });
-
-  if (!res.ok) {
-    const txt = await res.text().catch(() => "");
-    throw new Error(`LTX-2.3 queue error (${res.status}): ${txt.slice(0, 160)}`);
-  }
-
-  const data = await res.json();
-  if (!data || !data.event_id) {
-    throw new Error("LTX-2.3 did not return an event ID.");
-  }
-
-  return {
-    provider: "ltx-2.3",
-    model: "LTX-2.3 (Free)",
-    taskId: data.event_id,
-    status: "queued",
-    pollAfterSeconds: 2,
-  };
-}
-
-async function readGradioSseResult(baseUrl, endpointPath, eventId) {
-  const sseUrl = `${baseUrl}/gradio_api/call/${endpointPath}/${encodeURIComponent(eventId)}`;
-  const res = await fetch(sseUrl, {
-    headers: hfHeaders(false),
-  });
-
-  if (!res.ok || !res.body) {
-    const txt = await res.text().catch(() => "");
-    throw new Error(`Free GPU worker error (${res.status}): ${txt.slice(0, 180)}`);
-  }
-
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  let currentEvent = "";
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-
-    const lines = buffer.split("\n");
-    buffer = lines.pop() || "";
-
-    for (const rawLine of lines) {
-      const line = rawLine.trim();
-      if (line.startsWith("event:")) {
-        currentEvent = line.slice(6).trim();
-      } else if (line.startsWith("data:")) {
-        const rawData = line.slice(5).trim();
-        if (currentEvent === "complete") {
-          let parsed = null;
-          try {
-            parsed = JSON.parse(rawData);
-          } catch {
-            parsed = null;
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (line.startsWith("event:")) {
+          evt = line.slice(6).trim();
+        } else if (line.startsWith("data:")) {
+          const payload = line.slice(5).trim();
+          if (evt === "complete") {
+            return JSON.parse(payload);
           }
-          const first = Array.isArray(parsed) ? parsed[0] : parsed;
-          const videoObj = first && first.video ? first.video : first;
-          const videoUrl =
-            (videoObj && videoObj.url) ||
-            (videoObj && videoObj.path ? `${baseUrl}/gradio_api/file=${videoObj.path}` : null);
-          if (!videoUrl) {
-            throw new Error("Model finished but did not return a video URL.");
+          if (evt === "error") {
+            let msg = "Worker error";
+            try {
+              const p = JSON.parse(payload);
+              msg = (p && (p.error || p.message)) || (typeof p === "string" ? p : msg);
+            } catch {
+              if (payload && payload !== "null") msg = payload;
+            }
+            throw new Error(String(msg));
           }
-          return {
-            status: "succeeded",
-            videoUrl,
-          };
-        }
-        if (currentEvent === "error") {
-          let errMsg = "Free GPU worker was busy — please try again in a moment.";
-          try {
-            const parsed = JSON.parse(rawData);
-            if (typeof parsed === "string" && parsed) errMsg = parsed;
-            else if (parsed && parsed.error) errMsg = String(parsed.error);
-            else if (parsed && parsed.message) errMsg = String(parsed.message);
-          } catch {
-            if (rawData && rawData !== "null") errMsg = rawData;
-          }
-          return {
-            status: "failed",
-            error: errMsg,
-          };
         }
       }
     }
+    throw new Error("Stream closed without result");
+  } finally {
+    clearTimeout(timer);
   }
-
-  return {
-    status: "failed",
-    error: "Connection to free video worker closed before completion. Try again!",
-  };
 }
 
-function extractBeatApiTask(json) {
-  const d = json && json.data ? json.data : json || {};
-  const mediaList = d.output && Array.isArray(d.output.media) ? d.output.media : [];
-  const videoEntry = mediaList.find((m) => m && m.url && (!m.type || m.type === "video")) || mediaList[0];
-  const videoUrl = (videoEntry && videoEntry.url) || (d.output && d.output.url) || d.video_url || null;
+async function fetchOpenverseFallbackImage(keywords) {
+  const cleanQ = String(keywords || "happy business customer")
+    .replace(/[^a-zA-Z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length > 2)
+    .slice(0, 3)
+    .join(" ");
 
-  return {
-    provider: "beatapi",
-    model: d.model || "muse-video-2",
-    taskId: d.id || d.task_id || null,
-    status: String(d.status || "queued").toLowerCase(),
-    pollAfterSeconds: Math.max(3, Math.min(15, Number(d.poll_after_seconds) || 6)),
-    videoUrl,
-    error: d.error_message || d.error || null,
-  };
+  const queries = [cleanQ, cleanQ.split(" ").slice(0, 2).join(" "), "happy people business"].filter(Boolean);
+  for (const q of queries) {
+    try {
+      const url = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=6&license_type=commercial`;
+      const res = await fetch(url, { headers: { "User-Agent": "QuickCreate/2.0" } });
+      if (!res.ok) continue;
+      const json = await res.json();
+      const results = Array.isArray(json && json.results) ? json.results : [];
+      for (const item of results) {
+        const imgUrl = item.thumbnail || item.url;
+        if (!imgUrl || !imgUrl.startsWith("https://")) continue;
+        const imgRes = await fetch(imgUrl, { headers: { "User-Agent": "QuickCreate/2.0" } });
+        const ct = imgRes.headers.get("content-type") || "";
+        if (imgRes.ok && ct.startsWith("image/") && imgRes.body) {
+          return { response: imgRes, contentType: ct, source: "openverse" };
+        }
+      }
+    } catch {
+      // try next query
+    }
+  }
+  return null;
 }
 
 export async function GET(request) {
   try {
     const url = new URL(request.url);
-    const action = url.searchParams.get("action");
-    const provider = (url.searchParams.get("provider") || "ltx-2.5").trim();
-    const taskId = (url.searchParams.get("taskId") || "").trim();
-    const downloadUrl = (url.searchParams.get("downloadUrl") || "").trim();
-    const downloadTaskId = (url.searchParams.get("download") || "").trim();
+    const action = url.searchParams.get("action") || "";
 
     if (action === "config") {
       return jsonResponse({
-        defaultProvider: "ltx-2.5",
-        defaultModelLabel: "LTX-2.5 (Free)",
+        mode: "free-commercial",
+        voiceEngine: "Microsoft Neural English (Edge-TTS)",
+        visualEngine: "FLUX.1-schnell + Real Photo Fallback",
         beatApiServerKeyConfigured: Boolean((process.env.BEATAPI_API_KEY || process.env.BEAT_API_KEY || "").trim()),
       });
     }
 
-    // Safe MP4 attachment download proxy for allowlisted HF Space URLs
-    if (downloadUrl) {
+    // Same-origin media proxy for allowlisted HF Space assets (prevents tainted canvas)
+    if (action === "media") {
+      const target = (url.searchParams.get("url") || "").trim();
       let parsed;
       try {
-        parsed = new URL(downloadUrl);
+        parsed = new URL(target);
       } catch {
-        return jsonResponse({ error: "Invalid download URL" }, 400);
+        return jsonResponse({ error: "Invalid url" }, 400);
       }
-      if (
-        parsed.protocol !== "https:" ||
-        !ALLOWED_MP4_HOSTS.has(parsed.hostname) ||
-        !parsed.pathname.startsWith("/gradio_api/file=")
-      ) {
-        return jsonResponse({ error: "Download host not allowed" }, 403);
+      if (parsed.protocol !== "https:" || !ALLOWED_MEDIA_HOSTS.has(parsed.hostname)) {
+        return jsonResponse({ error: "Host not allowed" }, 403);
       }
-      const mediaRes = await fetch(downloadUrl);
-      if (!mediaRes.ok || !mediaRes.body) {
-        return jsonResponse({ error: "Could not fetch generated video file." }, 502);
+      const upstream = await fetch(target, { headers: { "User-Agent": "QuickCreate/2.0" } });
+      if (!upstream.ok || !upstream.body) {
+        return jsonResponse({ error: "Failed to fetch media" }, 502);
       }
-      return new Response(mediaRes.body, {
+      return new Response(upstream.body, {
         status: 200,
         headers: {
-          "Content-Type": "video/mp4",
-          "Content-Disposition": `attachment; filename="quick-create-video.mp4"`,
-          "Cache-Control": "no-store",
+          "Content-Type": upstream.headers.get("content-type") || "application/octet-stream",
+          "Cache-Control": "public, max-age=3600",
         },
       });
     }
 
-    // BeatAPI MP4 download proxy by taskId
-    if (downloadTaskId) {
+    // BeatAPI Muse 2 task poll (optional pro mode)
+    const taskId = (url.searchParams.get("taskId") || "").trim();
+    if (taskId) {
       const apiKey = resolveBeatApiKey(request);
-      if (!apiKey) return jsonResponse({ error: "BeatAPI key missing" }, 401);
-      if (!/^[a-zA-Z0-9_-]{3,128}$/.test(downloadTaskId)) {
-        return jsonResponse({ error: "Invalid task ID" }, 400);
+      if (!apiKey) return jsonResponse({ error: "BeatAPI key required." }, 401);
+      const pollRes = await fetch(`${BEATAPI_BASE}/v1/tasks/${encodeURIComponent(taskId)}`, {
+        headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
+      });
+      const parsed = await pollRes.json().catch(() => ({}));
+      if (!pollRes.ok) {
+        return jsonResponse({ error: parsed.error_message || `BeatAPI error (${pollRes.status})`, status: "failed" }, pollRes.status);
       }
-      const statusRes = await fetch(`${BEATAPI_BASE}/v1/tasks/${encodeURIComponent(downloadTaskId)}`, {
-        headers: { Authorization: `Bearer ${apiKey}` },
-      });
-      if (!statusRes.ok) return jsonResponse({ error: "Unable to locate BeatAPI task" }, statusRes.status);
-      const task = extractBeatApiTask(await statusRes.json());
-      if (!task.videoUrl) return jsonResponse({ error: "Video not ready yet" }, 404);
-      const mediaRes = await fetch(task.videoUrl);
-      if (!mediaRes.ok || !mediaRes.body) return jsonResponse({ error: "Failed to fetch MP4" }, 502);
-      return new Response(mediaRes.body, {
-        status: 200,
-        headers: {
-          "Content-Type": "video/mp4",
-          "Content-Disposition": `attachment; filename="quick-create-${downloadTaskId}.mp4"`,
-          "Cache-Control": "no-store",
-        },
+      const d = parsed.data || parsed;
+      const media = d.output && Array.isArray(d.output.media) ? d.output.media : [];
+      const videoUrl = (media[0] && media[0].url) || (d.output && d.output.url) || null;
+      return jsonResponse({
+        taskId: d.id || taskId,
+        status: String(d.status || "queued").toLowerCase(),
+        pollAfterSeconds: Number(d.poll_after_seconds) || 6,
+        videoUrl,
+        error: d.error_message || null,
       });
     }
 
-    if (!taskId || !/^[a-zA-Z0-9_-]{3,128}$/.test(taskId)) {
-      return jsonResponse({ error: "Missing or invalid taskId" }, 400);
-    }
-
-    // Wait for Free LTX-2.5 or LTX-2.3 SSE completion
-    if (provider === "ltx-2.5") {
-      const result = await readGradioSseResult(LTX25_BASE, "run", taskId);
-      return jsonResponse({ taskId, provider: "ltx-2.5", model: "LTX-2.5 (Free)", ...result }, 200);
-    }
-
-    if (provider === "ltx-2.3") {
-      const result = await readGradioSseResult(LTX23_BASE, "generate_video", taskId);
-      return jsonResponse({ taskId, provider: "ltx-2.3", model: "LTX-2.3 (Free)", ...result }, 200);
-    }
-
-    // Poll BeatAPI Muse Video 2
-    const apiKey = resolveBeatApiKey(request);
-    if (!apiKey) {
-      return jsonResponse({ error: "BeatAPI key required for Muse Video 2.", code: "MISSING_API_KEY" }, 401);
-    }
-    const pollRes = await fetch(`${BEATAPI_BASE}/v1/tasks/${encodeURIComponent(taskId)}`, {
-      headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
-    });
-    const parsed = await pollRes.json().catch(() => ({}));
-    if (!pollRes.ok) {
-      return jsonResponse(
-        { error: parsed.error_message || parsed.message || `BeatAPI error (${pollRes.status})`, status: "failed" },
-        pollRes.status
-      );
-    }
-    return jsonResponse(extractBeatApiTask(parsed), 200);
+    return jsonResponse({ error: "Unsupported GET action" }, 400);
   } catch (err) {
     console.error("[quick-create GET error]", err);
-    return jsonResponse({ error: err.message || "Unexpected server error", status: "failed" }, 500);
+    return jsonResponse({ error: err.message || "Server error" }, 500);
   }
 }
 
 export async function POST(request) {
   try {
     const body = await request.json().catch(() => null);
-    const rawPrompt = body && typeof body.prompt === "string" ? body.prompt.trim() : "";
-    if (!rawPrompt || rawPrompt.length < 4) {
-      return jsonResponse({ error: "Please enter a prompt describing the video ad you want to create." }, 400);
-    }
-    if (rawPrompt.length > 1500) {
-      return jsonResponse({ error: "Prompt is too long (max 1500 characters)." }, 400);
+    if (!body) return jsonResponse({ error: "Invalid JSON body" }, 400);
+
+    const action = body.action || "";
+
+    // 1. FREE NEURAL ENGLISH VOICEOVER (Microsoft Edge Neural TTS — crystal-clear English, zero gibberish!)
+    if (action === "tts") {
+      const text = String(body.text || "").replace(/\s+/g, " ").trim().slice(0, 600);
+      if (!text) return jsonResponse({ error: "Missing narration text" }, 400);
+      const voiceKey = String(body.voice || "ava").toLowerCase();
+      const voice = ALLOWED_VOICES[voiceKey] || ALLOWED_VOICES.ava;
+      const rate = Math.max(-15, Math.min(25, Number(body.rate) || 6));
+
+      const result = await callGradioEndpoint(EDGE_TTS_BASE, "tts_interface", [text, voice, rate, 0], 28000);
+      const first = Array.isArray(result) ? result[0] : result;
+      const audioUrl =
+        (first && first.url) ||
+        (first && first.path ? `${EDGE_TTS_BASE}/gradio_api/file=${first.path}` : null);
+      if (!audioUrl) return jsonResponse({ error: "No audio URL returned by Edge-TTS" }, 502);
+
+      const audioRes = await fetch(audioUrl);
+      if (!audioRes.ok || !audioRes.body) {
+        return jsonResponse({ error: "Failed to download TTS audio" }, 502);
+      }
+
+      return new Response(audioRes.body, {
+        status: 200,
+        headers: {
+          "Content-Type": audioRes.headers.get("content-type") || "audio/mpeg",
+          "Cache-Control": "no-store",
+        },
+      });
     }
 
-    const aspectRatio = body && RATIO_DIMS[body.aspectRatio] ? body.aspectRatio : "9:16";
-    const requestedDur = Number(body && body.duration) || 4;
-    const provider = body && (body.provider === "beatapi" || body.provider === "ltx-2.3") ? body.provider : "ltx-2.5";
-    const enhancedPrompt = buildPeopleAdPrompt(rawPrompt);
+    // 2. FREE PHOTOREALISTIC REAL-PEOPLE SCENE IMAGE (FLUX.1-schnell -> Z-Image-Turbo -> Openverse fallback)
+    if (action === "image") {
+      const prompt = String(body.prompt || "").trim().slice(0, 500);
+      if (!prompt) return jsonResponse({ error: "Missing image prompt" }, 400);
+      const dims = RATIO_DIMS[body.aspectRatio] || RATIO_DIMS["9:16"];
+      const seed = Number(body.seed) || Math.floor(Math.random() * 1000000);
+      const keywords = String(body.keywords || prompt);
 
-    // Optional BeatAPI Muse Video 2 route
-    if (provider === "beatapi") {
+      // Attempt 1: FLUX.1-schnell (4 steps, fast & prompt-faithful photorealistic people)
+      try {
+        const res = await callGradioEndpoint(
+          FLUX_BASE,
+          "infer",
+          [prompt, seed, false, dims.width, dims.height, 4],
+          32000
+        );
+        const first = Array.isArray(res) ? res[0] : res;
+        const imgUrl = (first && first.url) || (first && first.path ? `${FLUX_BASE}/gradio_api/file=${first.path}` : null);
+        if (imgUrl) {
+          const imgRes = await fetch(imgUrl);
+          if (imgRes.ok && imgRes.body) {
+            return new Response(imgRes.body, {
+              status: 200,
+              headers: {
+                "Content-Type": imgRes.headers.get("content-type") || "image/webp",
+                "X-Image-Source": "flux-schnell",
+                "Cache-Control": "no-store",
+              },
+            });
+          }
+        }
+      } catch (fluxErr) {
+        console.warn("[FLUX.1-schnell fallback triggered]", fluxErr.message);
+      }
+
+      // Attempt 2: Z-Image-Turbo
+      try {
+        const res = await callGradioEndpoint(
+          ZIMAGE_BASE,
+          "generate_image",
+          [prompt, dims.height, dims.width, 8, seed, false],
+          28000
+        );
+        const first = Array.isArray(res) ? res[0] : res;
+        const imgUrl = (first && first.url) || (first && first.path ? `${ZIMAGE_BASE}/gradio_api/file=${first.path}` : null);
+        if (imgUrl) {
+          const imgRes = await fetch(imgUrl);
+          if (imgRes.ok && imgRes.body) {
+            return new Response(imgRes.body, {
+              status: 200,
+              headers: {
+                "Content-Type": imgRes.headers.get("content-type") || "image/webp",
+                "X-Image-Source": "z-image-turbo",
+                "Cache-Control": "no-store",
+              },
+            });
+          }
+        }
+      } catch (zErr) {
+        console.warn("[Z-Image-Turbo fallback triggered]", zErr.message);
+      }
+
+      // Attempt 3: Real commercial stock photo via Openverse (zero quota limits!)
+      const stock = await fetchOpenverseFallbackImage(keywords);
+      if (stock) {
+        return new Response(stock.response.body, {
+          status: 200,
+          headers: {
+            "Content-Type": stock.contentType,
+            "X-Image-Source": "openverse",
+            "Cache-Control": "no-store",
+          },
+        });
+      }
+
+      return jsonResponse({ error: "Could not fetch scene visual" }, 503);
+    }
+
+    // 3. OPTIONAL BEATAPI MUSE VIDEO 2 (Pro mode)
+    if (body.provider === "beatapi") {
       const apiKey = resolveBeatApiKey(request);
       if (!apiKey) {
-        return jsonResponse(
-          { error: "Add your BeatAPI key in Model Settings (or switch back to Free LTX-2.5).", code: "MISSING_API_KEY" },
-          401
-        );
+        return jsonResponse({ error: "BeatAPI key required for Muse Video 2.", code: "MISSING_API_KEY" }, 401);
       }
-      const beatDur = Math.max(5, Math.min(15, requestedDur));
+      const prompt = String(body.prompt || "").trim();
+      const duration = Math.max(5, Math.min(30, Number(body.duration) || 10));
+      const aspectRatio = RATIO_DIMS[body.aspectRatio] ? body.aspectRatio : "9:16";
       const createRes = await fetch(`${BEATAPI_BASE}/v1/videos/tasks`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json",
-          Accept: "application/json",
           "Idempotency-Key": crypto.randomUUID(),
         },
         body: JSON.stringify({
           model: "muse-video-2",
-          prompt: enhancedPrompt,
-          duration: beatDur,
+          prompt: `${prompt}. Authentic English-speaking commercial featuring real expressive people, clear spoken American English dialogue, natural lighting.`,
+          duration,
           aspect_ratio: aspectRatio,
           resolution: "720p",
           generate_audio: true,
-          audio_prompt: "Natural spoken human dialogue, authentic real-world ambient sounds, and subtle upbeat modern commercial background music.",
         }),
       });
       const parsed = await createRes.json().catch(() => ({}));
       if (!createRes.ok) {
-        return jsonResponse(
-          {
-            error: parsed.error_message || parsed.message || `BeatAPI request failed (${createRes.status})`,
-            code: createRes.status === 401 ? "INVALID_API_KEY" : "BEATAPI_ERROR",
-          },
-          createRes.status
-        );
+        return jsonResponse({ error: parsed.error_message || `BeatAPI error (${createRes.status})` }, createRes.status);
       }
-      return jsonResponse({ ...extractBeatApiTask(parsed), prompt: rawPrompt, aspectRatio, duration: beatDur }, 200);
+      const d = parsed.data || parsed;
+      return jsonResponse({
+        taskId: d.id || d.task_id,
+        status: String(d.status || "queued").toLowerCase(),
+        pollAfterSeconds: Number(d.poll_after_seconds) || 6,
+      });
     }
 
-    const freeDur = Math.max(2, Math.min(5, requestedDur));
-    if (provider === "ltx-2.3") {
-      const task = await startLtx23(enhancedPrompt, aspectRatio, Math.min(4, freeDur));
-      return jsonResponse({ ...task, prompt: rawPrompt, aspectRatio, duration: Math.min(4, freeDur) }, 200);
-    }
-
-    // Default: Free LTX-2.5 with automatic fallback to Free LTX-2.3
-    try {
-      const task = await startLtx25(enhancedPrompt, aspectRatio, freeDur);
-      return jsonResponse({ ...task, prompt: rawPrompt, aspectRatio, duration: freeDur }, 200);
-    } catch (ltx25Err) {
-      console.error("[LTX-2.5 start failed, trying LTX-2.3 fallback]", ltx25Err.message);
-      const fallbackTask = await startLtx23(enhancedPrompt, aspectRatio, Math.min(4, freeDur));
-      return jsonResponse({ ...fallbackTask, prompt: rawPrompt, aspectRatio, duration: Math.min(4, freeDur) }, 200);
-    }
+    return jsonResponse({ error: "Unsupported POST action" }, 400);
   } catch (err) {
     console.error("[quick-create POST error]", err);
-    return jsonResponse({ error: err.message || "Failed to start video generation" }, 500);
+    return jsonResponse({ error: err.message || "Unexpected server error" }, 500);
   }
 }

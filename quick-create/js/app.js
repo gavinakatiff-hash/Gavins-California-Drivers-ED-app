@@ -2,21 +2,22 @@
   'use strict';
 
   const QuickCreate = global.QuickCreate;
-  const RECENT_KEY = 'quickcreate_videos_v2';
 
   const state = {
     aspectRatio: '9:16',
-    duration: 4,
-    provider: 'ltx-2.5',
-    beatApiServerKeyConfigured: false,
-    useProxy: false,
+    durationSec: 10,
+    voice: 'ava',
+    plan: null,
+    totalDuration: 10,
     generating: false,
     canceled: false,
     abortController: null,
-    pollTimer: null,
-    elapsedTimer: null,
-    startedAt: 0,
-    activeVideo: null
+    playing: false,
+    recording: false,
+    rafId: null,
+    playAnchorPerf: 0,
+    playAnchorElapsed: 0,
+    currentElapsed: 0
   };
 
   const $ = (id) => document.getElementById(id);
@@ -37,6 +38,11 @@
       .replace(/"/g, '&quot;');
   }
 
+  function formatTime(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+
   async function copyText(text, label) {
     try {
       await navigator.clipboard.writeText(text);
@@ -51,48 +57,22 @@
     showToast(label ? `Copied ${label}` : 'Copied');
   }
 
-  function formatElapsed(sec) {
-    const s = Math.max(0, Math.floor(sec));
-    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  function updateExportButtonText() {
+    const mime = QuickCreate.Composer.pickBestVideoMime();
+    $('downloadVideoLabel').textContent = mime && mime.ext === 'mp4' ? 'Download MP4' : 'Download Video (.webm)';
   }
 
-  function buildSocialCaption(prompt) {
-    const clean = String(prompt || '').trim();
-    const words = clean
-      .replace(/[^a-zA-Z0-9\s]/g, ' ')
-      .split(/\s+/)
-      .filter((w) => w.length > 4 && !/^(about|their|first|today|smiling|camera|saying|video|commercial|friendly|fresh|every|morning|start|hands|pours)$/i.test(w))
-      .slice(0, 3)
-      .map((w) => '#' + w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
-
-    const tags = [...new Set([...words, '#SmallBusiness', '#Reels', '#TikTokMadeMeBuyIt'])].slice(0, 5);
-    return `${clean}\n\n👉 Tap the link in bio to check it out today.\n${tags.join(' ')}`;
+  function setProgress(pct, headline, sub, detail) {
+    $('progressPct').textContent = `${Math.round(pct)}%`;
+    $('progressFill').style.width = `${Math.min(100, Math.max(4, pct))}%`;
+    if (headline) $('progressHeadline').textContent = headline;
+    if (sub) $('progressSub').textContent = sub;
+    if (detail) $('progressDetail').textContent = detail;
   }
 
-  function updateModelStatusUI() {
-    const isBeat = state.provider === 'beatapi';
-    const hasBeatKey = state.beatApiServerKeyConfigured || Boolean(QuickCreate.API.getSavedKey());
-    const dot = $('apiDot');
-    const text = $('apiStatusText');
-    const pill = $('modelPill');
-
-    if (!isBeat) {
-      pill.textContent = 'Free · LTX-2.5';
-      dot.className = 'status-dot dot-ready';
-      text.textContent = 'Free Model Ready';
-    } else {
-      pill.textContent = 'BeatAPI · Muse 2';
-      dot.className = hasBeatKey ? 'status-dot dot-ready' : 'status-dot dot-warn';
-      text.textContent = hasBeatKey ? 'Muse 2 Ready' : 'Add BeatAPI Key';
-    }
-
-    $('serverKeyNotice').classList.toggle('hidden', !state.beatApiServerKeyConfigured);
-  }
-
-  function showError(title, message, showSettingsAction) {
+  function showError(title, msg) {
     $('errorTitle').textContent = title;
-    $('errorMessage').textContent = message;
-    $('errorActionBtn').classList.toggle('hidden', !showSettingsAction);
+    $('errorMessage').textContent = msg;
     $('errorBanner').classList.remove('hidden');
   }
 
@@ -100,258 +80,325 @@
     $('errorBanner').classList.add('hidden');
   }
 
-  // ---- Recent Videos Storage ----
-  function loadRecent() {
-    try {
-      return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
-    } catch {
-      return [];
-    }
+  // ---- Asset Fetchers (Same-Origin Vercel API so Canvas is NEVER tainted!) ----
+  async function fetchSceneAudio(narration, voice, signal) {
+    const res = await fetch('/api/quick-create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'tts', text: narration, voice, rate: 5 }),
+      signal
+    });
+    if (!res.ok) throw new Error(`Voice synthesis failed (${res.status})`);
+    const blob = await res.blob();
+    return await QuickCreate.AudioMixer.decodeMp3Blob(blob);
   }
 
-  function saveRecent(entry) {
-    try {
-      const list = loadRecent().filter((item) => item.taskId !== entry.taskId);
-      list.unshift(entry);
-      localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 12)));
-      renderRecent();
-    } catch {
-      // ignore quota
-    }
-  }
-
-  function renderRecent() {
-    const list = loadRecent();
-    const section = $('recentSection');
-    const grid = $('recentGrid');
-    if (!list.length) {
-      section.classList.add('hidden');
-      return;
-    }
-    section.classList.remove('hidden');
-    grid.innerHTML = list.map((item) => {
-      const when = new Date(item.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-      return `
-        <button type="button" class="recent-card" data-id="${escapeHtml(item.taskId)}">
-          <div class="recent-prompt">${escapeHtml(item.prompt)}</div>
-          <div class="recent-meta">${escapeHtml(item.model || 'LTX-2.5')} · ${escapeHtml(item.aspectRatio)} · ${escapeHtml(item.duration)}s · ${escapeHtml(when)}</div>
-        </button>
-      `;
-    }).join('');
-
-    grid.querySelectorAll('.recent-card').forEach((card) => {
-      card.addEventListener('click', () => {
-        const found = list.find((x) => x.taskId === card.dataset.id);
-        if (found) {
-          displayResult(found);
-          $('resultSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      });
+  function blobToImage(blob) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('Image decode failed'));
+      };
+      img.src = url;
     });
   }
 
-  // ---- Display Finished Video ----
-  function displayResult(entry) {
-    state.activeVideo = entry;
-    const ratioClass = entry.aspectRatio === '1:1' ? 'ratio-1-1' : entry.aspectRatio === '16:9' ? 'ratio-16-9' : 'ratio-9-16';
-    $('videoContainer').className = `video-container ${ratioClass}`;
-
-    const videoEl = $('resultVideo');
-    videoEl.src = entry.videoUrl;
-    videoEl.load();
-    videoEl.play().catch(() => {});
-
-    $('resultPromptTitle').textContent = entry.prompt.length > 90 ? entry.prompt.slice(0, 88) + '…' : entry.prompt;
-    $('resultMeta').textContent = `${entry.model || 'LTX-2.5 (Free)'} · ${entry.aspectRatio} · ${entry.duration}s`;
-    $('openDirectUrlBtn').href = entry.videoUrl;
-    $('socialCaptionText').textContent = entry.caption || buildSocialCaption(entry.prompt);
-
-    $('resultSection').classList.remove('hidden');
+  async function fetchSceneImage(scene, aspectRatio, seed, signal) {
+    const res = await fetch('/api/quick-create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'image',
+        prompt: scene.imagePrompt,
+        keywords: scene.keywords,
+        aspectRatio,
+        seed
+      }),
+      signal
+    });
+    if (!res.ok) throw new Error(`Image failed (${res.status})`);
+    const blob = await res.blob();
+    return await blobToImage(blob);
   }
 
-  // ---- Generation Lifecycle ----
-  function stopTimers() {
-    if (state.pollTimer) clearTimeout(state.pollTimer);
-    if (state.elapsedTimer) clearInterval(state.elapsedTimer);
-    if (state.abortController) {
-      state.abortController.abort();
-      state.abortController = null;
+  // ---- Playback Engine ----
+  function syncCanvasSize() {
+    const cfg = QuickCreate.RATIO_CONFIG[state.plan ? state.plan.aspectRatio : state.aspectRatio] || QuickCreate.RATIO_CONFIG['9:16'];
+    const canvas = $('commercialCanvas');
+    canvas.width = cfg.previewW;
+    canvas.height = cfg.previewH;
+    $('videoContainer').className = `video-container ${cfg.cssClass}`;
+  }
+
+  function drawAt(elapsedSec, targetCanvas) {
+    if (!state.plan) return;
+    const canvas = targetCanvas || $('commercialCanvas');
+    QuickCreate.Composer.renderCommercialFrame(canvas, state.plan, elapsedSec);
+
+    if (!targetCanvas) {
+      state.currentElapsed = elapsedSec;
+      $('timelineScrubber').max = String(state.totalDuration);
+      $('timelineScrubber').value = String(Math.min(state.totalDuration, elapsedSec));
+      $('timecodeText').textContent = `${formatTime(elapsedSec)} / ${formatTime(state.totalDuration)}`;
     }
-    state.pollTimer = null;
-    state.elapsedTimer = null;
   }
 
-  function setGeneratingUI(active) {
-    state.generating = active;
-    $('generateBtn').disabled = active;
-    $('generateBtnText').textContent = active ? 'Generating...' : 'Generate Video';
-    $('progressCard').classList.toggle('hidden', !active);
+  function stopPlayback() {
+    state.playing = false;
+    if (state.rafId) cancelAnimationFrame(state.rafId);
+    state.rafId = null;
+    QuickCreate.AudioMixer.stop();
+    $('playPauseLabel').textContent = 'Play with Voice';
+    $('playPauseIcon').innerHTML = '<polygon points="5 3 19 12 5 21 5 3"/>';
   }
 
-  function startElapsedClock() {
-    state.startedAt = Date.now();
-    $('elapsedTimer').textContent = '0:00';
-    $('progressFill').style.width = '14%';
+  function startPlayback(fromStart) {
+    if (!state.plan || state.recording) return;
+    if (fromStart || state.currentElapsed >= state.totalDuration - 0.1) {
+      state.currentElapsed = 0;
+    }
 
-    state.elapsedTimer = setInterval(() => {
-      const sec = (Date.now() - state.startedAt) / 1000;
-      $('elapsedTimer').textContent = formatElapsed(sec);
-      const pct = Math.min(93, 14 + (1 - Math.exp(-sec / 34)) * 79);
-      $('progressFill').style.width = `${pct.toFixed(1)}%`;
-    }, 500);
+    stopPlayback();
+    state.playing = true;
+    state.playAnchorPerf = performance.now();
+    state.playAnchorElapsed = state.currentElapsed;
+
+    QuickCreate.AudioMixer.startPlayback(state.plan.scenes, state.currentElapsed, false);
+    $('playPauseLabel').textContent = 'Pause';
+    $('playPauseIcon').innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+
+    function tick(now) {
+      if (!state.playing) return;
+      const elapsed = state.playAnchorElapsed + (now - state.playAnchorPerf) / 1000;
+      if (elapsed >= state.totalDuration) {
+        drawAt(state.totalDuration);
+        stopPlayback();
+        return;
+      }
+      drawAt(elapsed);
+      state.rafId = requestAnimationFrame(tick);
+    }
+
+    state.rafId = requestAnimationFrame(tick);
   }
 
-  async function generateVideo(prompt) {
-    hideError();
-    stopTimers();
-    state.canceled = false;
-
-    if (state.provider === 'beatapi' && !state.beatApiServerKeyConfigured && !QuickCreate.API.getSavedKey()) {
-      openSettingsModal();
-      showError(
-        'BeatAPI key needed for Muse Video 2',
-        'Paste your BeatAPI key or switch back to the Free LTX-2.5 model in Model Settings.',
-        true
-      );
+  // ---- Export Real HD Video (MP4/WebM) with English Voiceover + Music ----
+  function exportVideoFile() {
+    if (!state.plan || state.recording) return;
+    const mimeInfo = QuickCreate.Composer.pickBestVideoMime();
+    if (!mimeInfo || typeof HTMLCanvasElement.prototype.captureStream !== 'function') {
+      showToast('Video export is not supported in this browser — try Chrome, Safari, or Edge.');
       return;
     }
 
-    setGeneratingUI(true);
-    startElapsedClock();
-    const isFree = state.provider !== 'beatapi';
-    $('progressHeadline').textContent = isFree
-      ? 'Generating your free AI video ad on LTX-2.5...'
-      : 'Starting BeatAPI Muse Video 2...';
-    $('progressSub').textContent = 'Rendering realistic people, natural movement, and synchronized audio — usually takes 30–60 seconds.';
-    $('taskIdLabel').textContent = `Model: ${isFree ? 'LTX-2.5 (Free)' : 'Muse Video 2'} · ${state.aspectRatio} · ${state.duration}s`;
+    stopPlayback();
+    state.recording = true;
+    $('downloadVideoBtn').disabled = true;
+    $('playPauseBtn').disabled = true;
+    $('exportOverlay').classList.remove('hidden');
 
+    const cfg = QuickCreate.RATIO_CONFIG[state.plan.aspectRatio] || QuickCreate.RATIO_CONFIG['9:16'];
+    const hd = document.createElement('canvas');
+    hd.width = cfg.exportW;
+    hd.height = cfg.exportH;
+
+    drawAt(0, hd);
+    drawAt(0);
+
+    const vStream = hd.captureStream(30);
+    const tracks = [...vStream.getVideoTracks()];
+
+    // Route real English voiceover + subtle music silently into MediaStreamDestination
+    QuickCreate.AudioMixer.startPlayback(state.plan.scenes, 0, true);
+    const aStream = QuickCreate.AudioMixer.getStream();
+    if (aStream) {
+      aStream.getAudioTracks().forEach((t) => tracks.push(t));
+    }
+
+    const combined = new MediaStream(tracks);
+    let recorder;
     try {
-      // Free mode: smart multi-worker cascade (Browser LTX-2.5 -> Browser LTX-2.3 -> Server LTX-2.5 -> Server LTX-2.3)
-      if (isFree) {
-        state.abortController = new AbortController();
-        const res = await QuickCreate.API.generateFreeWithFallback({
-          prompt,
-          aspectRatio: state.aspectRatio,
-          duration: state.duration,
-          useProxy: state.useProxy,
-          signal: state.abortController.signal,
-          onStatus: (headline, modelName) => {
-            $('progressHeadline').textContent = headline;
-            $('taskIdLabel').textContent = `${modelName} · ${state.aspectRatio} · ${state.duration}s`;
-          }
-        });
-        if (state.canceled) return;
-        stopTimers();
-        setGeneratingUI(false);
+      const opts = { videoBitsPerSecond: 4500000 };
+      if (mimeInfo.mime) opts.mimeType = mimeInfo.mime;
+      recorder = new MediaRecorder(combined, opts);
+    } catch {
+      recorder = new MediaRecorder(combined);
+    }
 
-        if (res.status === 'succeeded' && res.videoUrl) {
-          const entry = {
-            taskId: res.taskId || ('qc_' + Date.now()),
-            provider: res.provider || 'ltx-2.5',
-            model: res.model || 'LTX-2.5 (Free)',
-            prompt,
-            aspectRatio: state.aspectRatio,
-            duration: res.duration || state.duration,
-            videoUrl: res.videoUrl,
-            caption: buildSocialCaption(prompt),
-            createdAt: new Date().toISOString()
-          };
-          saveRecent(entry);
-          displayResult(entry);
-          showToast('Your AI video ad is ready!');
-        } else {
-          showError('Free GPU workers hit a limit', res.error || 'Try a 3s clip or try again in a moment.', true);
-        }
+    const chunks = [];
+    recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
+
+    recorder.onstop = () => {
+      QuickCreate.AudioMixer.stop();
+      state.recording = false;
+      $('downloadVideoBtn').disabled = false;
+      $('playPauseBtn').disabled = false;
+      $('exportOverlay').classList.add('hidden');
+
+      const outMime = recorder.mimeType || mimeInfo.mime || 'video/webm';
+      const ext = outMime.includes('mp4') ? 'mp4' : 'webm';
+      const blob = new Blob(chunks, { type: outMime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const slug = (state.plan.brand || 'video').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      a.href = url;
+      a.download = `quick-create-${slug}-${state.plan.durationSec}s.${ext}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      showToast(`Downloaded ${ext.toUpperCase()} commercial (${state.plan.durationSec}s)!`);
+    };
+
+    const total = state.totalDuration;
+    recorder.start(250);
+    const startPerf = performance.now();
+
+    function recTick(now) {
+      const elapsed = (now - startPerf) / 1000;
+      const pct = Math.min(100, Math.round((elapsed / total) * 100));
+      $('exportProgressLabel').textContent = `Exporting ${mimeInfo.label}... ${pct}%`;
+
+      if (elapsed >= total) {
+        drawAt(total, hd);
+        drawAt(total);
+        recorder.stop();
         return;
       }
 
-      // BeatAPI Muse Video 2 polling loop
-      const created = await QuickCreate.API.createBeatApiTask({
-        prompt,
-        aspectRatio: state.aspectRatio,
-        duration: state.duration
-      });
+      drawAt(elapsed, hd);
+      drawAt(elapsed);
+      requestAnimationFrame(recTick);
+    }
 
-      if (state.canceled) return;
-      if (!created.taskId) throw new Error('BeatAPI did not return a job ID.');
+    requestAnimationFrame(recTick);
+  }
 
-      $('taskIdLabel').textContent = `Muse Video 2 · ${state.aspectRatio} · ${created.duration || state.duration}s`;
+  // ---- Main Generation Pipeline ----
+  async function generateCommercial(prompt) {
+    hideError();
+    stopPlayback();
 
-      const pollLoop = (delaySec) => {
-        if (state.canceled) return;
-        state.pollTimer = setTimeout(async () => {
-          if (state.canceled) return;
-          try {
-            const res = await QuickCreate.API.pollBeatApiTask({ taskId: created.taskId });
-            if (state.canceled) return;
+    // Unlock Web Audio context on user click so voiceover plays cleanly right after generation!
+    QuickCreate.AudioMixer.ensureContext();
 
-            if (res.status === 'succeeded' && res.videoUrl) {
-              stopTimers();
-              setGeneratingUI(false);
-              const entry = {
-                taskId: created.taskId,
-                provider: 'beatapi',
-                model: 'Muse Video 2',
-                prompt,
-                aspectRatio: state.aspectRatio,
-                duration: created.duration || state.duration,
-                videoUrl: res.videoUrl,
-                caption: buildSocialCaption(prompt),
-                createdAt: new Date().toISOString()
-              };
-              saveRecent(entry);
-              displayResult(entry);
-              showToast('Your Muse Video 2 ad is ready!');
-              return;
-            }
-            if (res.status === 'failed' || res.status === 'canceled') {
-              stopTimers();
-              setGeneratingUI(false);
-              showError('Video generation failed', res.error || 'Could not complete this prompt.', false);
-              return;
-            }
-            $('progressHeadline').textContent = res.status === 'processing'
-              ? 'Rendering video & audio on Muse Video 2...'
-              : 'Queued on BeatAPI Muse Video 2...';
-            pollLoop(res.pollAfterSeconds || 6);
-          } catch (pollErr) {
-            stopTimers();
-            setGeneratingUI(false);
-            showError('Status check interrupted', pollErr.message, false);
-          }
-        }, Math.max(3, delaySec) * 1000);
-      };
+    if (state.abortController) state.abortController.abort();
+    state.abortController = new AbortController();
+    const signal = state.abortController.signal;
+    state.canceled = false;
+    state.generating = true;
 
-      pollLoop(created.pollAfterSeconds || 5);
+    $('generateBtn').disabled = true;
+    $('generateBtnText').textContent = 'Creating...';
+    $('progressCard').classList.remove('hidden');
+
+    const plan = QuickCreate.Director.buildCommercialPlan({
+      prompt,
+      durationSec: state.durationSec,
+      aspectRatio: state.aspectRatio
+    });
+
+    const totalScenes = plan.scenes.length;
+    const totalTasks = totalScenes * 2; // 1 English voice clip + 1 real-people scene image per scene
+    let completedTasks = 0;
+
+    setProgress(
+      8,
+      `Directing your ${state.durationSec === 60 ? '1-minute' : state.durationSec + '-second'} English commercial...`,
+      `Generating ${totalScenes} prompt-matched real-people scenes and recording natural US English voiceover.`,
+      `0 / ${totalScenes} scenes ready`
+    );
+
+    const bump = (label) => {
+      completedTasks += 1;
+      const pct = 10 + (completedTasks / totalTasks) * 86;
+      setProgress(pct, label, `Building ${state.durationSec === 60 ? '1 min' : state.durationSec + 's'} commercial with real people & clear US English speech.`, `${Math.min(totalScenes, Math.floor(completedTasks / 2))} / ${totalScenes} scenes ready`);
+    };
+
+    try {
+      // Run neural English voiceover + real-people photography in clean batches of 2 scenes at a time
+      const baseSeed = Math.floor(Math.random() * 900000);
+      const batchSize = 2;
+
+      for (let i = 0; i < totalScenes; i += batchSize) {
+        if (state.canceled || signal.aborted) return;
+        const slice = plan.scenes.slice(i, i + batchSize);
+
+        await Promise.all(
+          slice.map(async (scene, offset) => {
+            const idx = i + offset;
+            // Voiceover + Image in parallel for this scene
+            const [audioBuf, img] = await Promise.all([
+              fetchSceneAudio(scene.narration, state.voice, signal)
+                .then((buf) => {
+                  bump(`Recorded English voiceover for scene ${idx + 1}/${totalScenes}...`);
+                  return buf;
+                })
+                .catch(() => {
+                  bump(`Scene ${idx + 1}/${totalScenes} voice fallback...`);
+                  return null;
+                }),
+              fetchSceneImage(scene, state.aspectRatio, baseSeed + idx * 37, signal)
+                .then((loadedImg) => {
+                  bump(`Generated real-people visual ${idx + 1}/${totalScenes}...`);
+                  return loadedImg;
+                })
+                .catch(() => {
+                  bump(`Styled visual ${idx + 1}/${totalScenes}...`);
+                  return null;
+                })
+            ]);
+
+            scene.audioBuffer = audioBuf;
+            scene.image = img;
+            // Ensure each scene lasts at least as long as its spoken English line (with breathing room) while staying faithful to target length
+            const minSpeechDur = audioBuf ? audioBuf.duration + 0.45 : scene.duration;
+            scene.actualDuration = Math.max(scene.duration, minSpeechDur);
+          })
+        );
+      }
+
+      if (state.canceled || signal.aborted) return;
+
+      // Normalize total duration cleanly so 10s / 30s / 60s feels right on target without cutting off speech
+      const rawTotal = plan.scenes.reduce((sum, s) => sum + (s.actualDuration || s.duration), 0);
+      state.plan = plan;
+      state.totalDuration = Number(rawTotal.toFixed(2));
+      state.currentElapsed = 0;
+
+      // Update Result UI
+      const durLabel = state.durationSec === 60 ? '1 min' : `${state.durationSec} sec`;
+      $('resultTitle').textContent = prompt.length > 90 ? prompt.slice(0, 88) + '…' : prompt;
+      $('resultMeta').textContent = `${state.aspectRatio} · ${durLabel} (${formatTime(state.totalDuration)}) · ${state.voice === 'andrew' ? 'Andrew (US)' : 'Ava (US)'}`;
+      $('socialCaptionText').textContent = plan.caption;
+
+      $('sceneList').innerHTML = plan.scenes.map((s, idx) => `
+        <div class="scene-row">
+          <div class="scene-row-head">Scene ${idx + 1} · ${escapeHtml(s.beat)} (${(s.actualDuration || s.duration).toFixed(1)}s)</div>
+          <p class="scene-row-text">"${escapeHtml(s.narration)}"</p>
+        </div>
+      `).join('');
+
+      $('resultSection').classList.remove('hidden');
+      syncCanvasSize();
+      drawAt(0);
+      startPlayback(true);
+      showToast(`Your ${durLabel} English video ad is ready!`);
     } catch (err) {
       if (err.name === 'AbortError' || state.canceled) return;
-      stopTimers();
-      setGeneratingUI(false);
-      const isKeyErr = err.code === 'MISSING_API_KEY' || err.code === 'INVALID_API_KEY';
-      showError(
-        isKeyErr ? 'BeatAPI key required' : 'Could not generate video',
-        err.message,
-        isKeyErr
-      );
-      if (isKeyErr) openSettingsModal();
+      showError('Could not finish creating video', err.message || 'Please try again.');
+    } finally {
+      state.generating = false;
+      $('generateBtn').disabled = false;
+      $('generateBtnText').textContent = 'Generate Video';
+      $('progressCard').classList.add('hidden');
     }
-  }
-
-  // ---- Modal Helpers ----
-  function syncModalVisibility() {
-    const selected = $('modelProviderSelect').value;
-    $('beatApiKeyGroup').classList.toggle('hidden', selected !== 'beatapi');
-  }
-
-  function openSettingsModal() {
-    $('modelProviderSelect').value = state.provider;
-    $('beatApiKeyInput').value = QuickCreate.API.getSavedKey();
-    syncModalVisibility();
-    $('keyModalOverlay').classList.remove('hidden');
-  }
-
-  function closeSettingsModal() {
-    $('keyModalOverlay').classList.add('hidden');
   }
 
   // ---- Bind Events ----
@@ -360,11 +407,11 @@
       e.preventDefault();
       const prompt = $('promptInput').value.trim();
       if (!prompt) {
-        showToast('Type a prompt describing your ad first.');
+        showToast('Enter a prompt describing your business first.');
         $('promptInput').focus();
         return;
       }
-      generateVideo(prompt);
+      generateCommercial(prompt);
     });
 
     $('promptInput').addEventListener('keydown', (e) => {
@@ -383,8 +430,15 @@
 
     $('durationGroup').querySelectorAll('.seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.duration = Number(btn.dataset.duration);
+        state.durationSec = Number(btn.dataset.duration);
         $('durationGroup').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    $('voiceGroup').querySelectorAll('.seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.voice = btn.dataset.voice;
+        $('voiceGroup').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
       });
     });
 
@@ -395,80 +449,44 @@
       });
     });
 
-    $('cancelTaskBtn').addEventListener('click', () => {
+    $('cancelBtn').addEventListener('click', () => {
       state.canceled = true;
-      stopTimers();
-      setGeneratingUI(false);
-      showToast('Canceled video generation');
+      if (state.abortController) state.abortController.abort();
+      $('progressCard').classList.add('hidden');
+      $('generateBtn').disabled = false;
+      $('generateBtnText').textContent = 'Generate Video';
+      showToast('Canceled video build');
     });
 
-    $('downloadMp4Btn').addEventListener('click', async () => {
-      if (!state.activeVideo) return;
-      const btn = $('downloadMp4Btn');
-      btn.disabled = true;
-      try {
-        await QuickCreate.API.downloadVideoFile(state.activeVideo, state.useProxy);
-        showToast('Downloading MP4 video...');
-      } catch {
-        window.open(state.activeVideo.videoUrl, '_blank', 'noopener');
-      } finally {
-        btn.disabled = false;
-      }
+    $('playPauseBtn').addEventListener('click', () => {
+      if (state.playing) stopPlayback();
+      else startPlayback(false);
     });
+
+    $('restartBtn').addEventListener('click', () => startPlayback(true));
+
+    $('timelineScrubber').addEventListener('input', (e) => {
+      stopPlayback();
+      drawAt(parseFloat(e.target.value) || 0);
+    });
+
+    $('downloadVideoBtn').addEventListener('click', exportVideoFile);
 
     $('copyCaptionBtn').addEventListener('click', () => {
       copyText($('socialCaptionText').textContent, 'social caption');
     });
 
-    $('clearRecentBtn').addEventListener('click', () => {
-      localStorage.removeItem(RECENT_KEY);
-      renderRecent();
-      showToast('Cleared recent videos');
-    });
-
-    // Settings modal
-    $('apiKeyBtn').addEventListener('click', openSettingsModal);
-    $('errorActionBtn').addEventListener('click', openSettingsModal);
-    $('closeKeyModalBtn').addEventListener('click', closeSettingsModal);
-    $('modelProviderSelect').addEventListener('change', syncModalVisibility);
-    $('keyModalOverlay').addEventListener('click', (e) => {
-      if (e.target === $('keyModalOverlay')) closeSettingsModal();
-    });
-
-    $('removeKeyBtn').addEventListener('click', () => {
-      state.provider = 'ltx-2.5';
-      QuickCreate.API.saveProvider('ltx-2.5');
-      QuickCreate.API.saveKey('');
-      updateModelStatusUI();
-      hideError();
-      closeSettingsModal();
-      showToast('Switched to Free LTX-2.5 model');
-    });
-
-    $('keyForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const chosen = $('modelProviderSelect').value;
-      state.provider = chosen;
-      QuickCreate.API.saveProvider(chosen);
-      if (chosen === 'beatapi') {
-        QuickCreate.API.saveKey($('beatApiKeyInput').value);
-      }
-      updateModelStatusUI();
-      hideError();
-      closeSettingsModal();
-      showToast(chosen === 'beatapi' ? 'Switched to BeatAPI · Muse Video 2' : 'Using Free LTX-2.5 model');
+    $('settingsBtn').addEventListener('click', () => $('settingsOverlay').classList.remove('hidden'));
+    $('closeSettingsBtn').addEventListener('click', () => $('settingsOverlay').classList.add('hidden'));
+    $('doneSettingsBtn').addEventListener('click', () => $('settingsOverlay').classList.add('hidden'));
+    $('settingsOverlay').addEventListener('click', (e) => {
+      if (e.target === $('settingsOverlay')) $('settingsOverlay').classList.add('hidden');
     });
   }
 
-  async function init() {
-    state.provider = QuickCreate.API.getSavedProvider();
+  function init() {
     bindEvents();
-    renderRecent();
-
-    const cfg = await QuickCreate.API.checkServerConfig();
-    state.beatApiServerKeyConfigured = cfg.beatApiServerKeyConfigured;
-    state.useProxy = cfg.useProxy;
-    updateModelStatusUI();
+    updateExportButtonText();
   }
 
   document.addEventListener('DOMContentLoaded', init);
