@@ -2632,10 +2632,10 @@
   }
 
   function drawCityMinimap() {
-    const mapSize = W < 680 ? 118 : 156;
-    const margin = 16;
-    const mx = W - mapSize - margin;
-    const my = H - mapSize - (W < 680 ? 84 : 20);
+    const mapSize = W < 680 ? 124 : 164;
+    const margin = 18;
+    const mx = margin;
+    const my = H - mapSize - margin;
 
     const minX = city.minCol * STRIDE - ROAD_W / 2;
     const maxX = city.maxCol * STRIDE + ROAD_W / 2;
