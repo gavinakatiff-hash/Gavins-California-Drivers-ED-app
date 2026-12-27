@@ -1076,9 +1076,12 @@
         </button>
       `;
 
-      // Render crisp live top-down preview of this exact car model!
+      // Render crisp live top-down preview of this exact car model (click to rev engine!)
       const pCanvas = card.querySelector('.car-preview-canvas');
       if (pCanvas) {
+        pCanvas.title = `Click to hear ${c.name} engine!`;
+        pCanvas.style.cursor = 'pointer';
+        pCanvas.addEventListener('click', () => window.HeistAudio.playEngineRev(c.model));
         const pCtx = pCanvas.getContext('2d');
         pCtx.fillStyle = '#0f172a';
         pCtx.fillRect(0, 0, 96, 58);
@@ -1102,13 +1105,14 @@
         if (owned) {
           save.selectedCar = c.id;
           persistSave();
-          window.HeistAudio.playCoin();
+          window.HeistAudio.playEngineRev(c.model);
         } else if (save.coins >= c.cost) {
           save.coins -= c.cost;
           save.ownedCars.push(c.id);
           save.selectedCar = c.id;
           persistSave();
           window.HeistAudio.playBuy();
+          window.HeistAudio.playEngineRev(c.model);
         }
         renderGarage();
         renderMenu();
@@ -1531,6 +1535,8 @@
       nitro: false,
       policeProximity: pickupPhaseTimer > 1.3 ? 0.45 : 0.12,
       driftIntensity: 0,
+      carModel: player.model,
+      throttle: false,
     });
 
     if (allBoarded && pickupPhaseTimer > 3.15) {
@@ -1944,7 +1950,7 @@
       return;
     }
 
-    // Continuous engine + siren + drift tire screech audio
+    // Continuous custom engine (V4 Prius, V8 Mustang, Turbo WRX, V12 F1) + siren + drift screech!
     const speedRatio = player.speed / Math.max(1, stats.maxSpeed);
     const proximity = Math.max(0, Math.min(1, 1 - closestCopDist / 650));
     window.HeistAudio.updateChaseLoop(dt, {
@@ -1954,6 +1960,8 @@
       nitro: player.usingNitro || boostTimer > 0,
       policeProximity: proximity,
       driftIntensity: player.driftAmount,
+      carModel: player.model,
+      throttle: keys.up && !player.isDrifting,
     });
 
     updateCornerAndDriftHud();
