@@ -241,7 +241,7 @@ export async function POST(request) {
 
     const action = body.action || "";
 
-    // 0. FREE AI COMMERCIAL DIRECTOR (Reads the user's exact prompt & writes a literal, on-prompt script + shot list!)
+    // 0. FREE AI COMMERCIAL DIRECTOR (Reads the user's exact prompt & writes a fresh, literal, on-prompt script + shot list!)
     if (action === "script") {
       const prompt = String(body.prompt || "").trim().slice(0, 1500);
       if (!prompt) return jsonResponse({ error: "Missing prompt" }, 400);
@@ -252,69 +252,69 @@ export async function POST(request) {
       const sceneCount = durationSec === 10 ? 3 : durationSec === 30 ? 6 : 9;
       const wordTarget = durationSec === 10 ? "22-28" : durationSec === 30 ? "68-82" : "135-155";
       const perSceneSec = Number((durationSec / sceneCount).toFixed(1));
+      const seed = Number(body.seed) || Math.floor(Math.random() * 999999);
+
+      const creativeAngles = [
+        "Start mid-conversation with a genuinely curious question about how the product works.",
+        "Start with one person amazed at a real result they just saw on the spot.",
+        "Start with a relatable everyday frustration that the product solves right in front of them.",
+        "Start with playful skepticism that immediately flips into excitement once they hear what it does.",
+        "Start with a candid, unscripted-feeling friend-to-friend recommendation."
+      ];
+      const angleHint = creativeAngles[seed % creativeAngles.length];
 
       const systemPrompt = [
-        "You are an award-winning commercial film director and ad scriptwriter.",
-        "Turn the user's prompt into an authentic, specific, 100% prompt-faithful English video ad storyboard in STRICT JSON (no markdown fences, no commentary).",
+        "You are an elite commercial film director and dialogue writer.",
+        "Turn the user's prompt into a fresh, natural, 100% prompt-faithful English video ad storyboard in STRICT JSON (no markdown fences).",
         "",
-        "CRITICAL RULES:",
-        "1. OBEY THE USER PROMPT LITERALLY. Every single scene and spoken line MUST reflect the exact scenario, characters, setting, and product/app features the user asked for.",
-        "2. CLEARLY EXPLAIN WHAT THE PRODUCT/APP/BUSINESS ACTUALLY DOES in concrete, natural terms using the user's details. NEVER use generic filler clichés like 'No gimmicks, no compromises', 'Made with real care', or 'Stop settling for ordinary'.",
-        "3. MULTI-PERSON DIALOGUE: If the user asks for 2 people talking, friends chatting, a conversation, skit, interview, or two characters, set isDialogue=true, invent two natural first names (e.g. Maya and Alex), and write a REAL, natural back-and-forth spoken conversation alternating voice='ava' and voice='andrew' across scenes so two real voices actually talk to each other! Define consistent visual appearance (age, hair, outfit) for BOTH characters and repeat that exact appearance in every scene's imagePrompt so the same two people appear across all shots (two-shot, over-the-shoulder, reaction shot, looking at the product/phone together).",
-        "4. SOLO / NARRATED ADS: If the user does NOT ask for multiple people talking, set isDialogue=false and use voice='" + defaultVoice + "' for all scenes, while still showing real, authentic people matching the exact prompt.",
-        "5. IMAGE PROMPTS: Write vivid, literal 35mm photorealistic commercial film-still descriptions of the exact scene & people (natural lighting, authentic candid expressions, shallow depth of field). Explicitly end each imagePrompt with ', candid 35mm commercial photography, natural lighting, no text or words in image'.",
-        "6. PACING: Return EXACTLY " + sceneCount + " scenes totaling " + durationSec + " seconds (~" + perSceneSec + "s each), with " + wordTarget + " total spoken English words across all scenes. Set isCta=true ONLY on the final scene.",
+        "STRICT RULES:",
+        "1. NEVER read, echo, or quote the user's meta-prompt instructions aloud (NEVER say 'a scene with two people talking' or copy the prompt text verbatim into narration). Rewrite everything into natural spoken human speech!",
+        "2. CLEARLY EXPLAIN WHAT THE APP/PRODUCT/BUSINESS ACTUALLY DOES in plain, concrete, compelling everyday speech so a stranger immediately understands how it works and why it's useful.",
+        "3. CREATIVE VARIETY: " + angleHint + " NEVER use cliché hooks like 'Looking for something better?', 'Stop scrolling!', 'Have you tried X yet?', or 'No gimmicks, no compromises'.",
+        "4. MULTI-PERSON DIALOGUE: If the prompt mentions 2 people / 2 ppl / two friends / 2 guys / 2 girls / coworkers / talking / chatting / conversation / interview / skit, set isDialogue=true and write a REAL back-and-forth conversation alternating between two characters! Match voice gender accurately: use 'ava' and 'emma' for female speakers, 'andrew' and 'brian' for male speakers (e.g., two guys -> 'andrew' & 'brian'; two women -> 'ava' & 'emma'; mixed -> 'ava' & 'andrew'). Invent fresh natural names each time.",
+        "5. LITERAL VISUAL CONTINUITY: Define consistent visual appearance (age, clothing, hair) for the exact people and setting requested in the prompt, and repeat those exact details in every scene's imagePrompt across varied camera angles (two-shot, over-the-shoulder, reaction close-up, looking at phone/product together). End every imagePrompt with ', candid 35mm commercial film still, natural lighting, no text or words in image'.",
+        "6. PACING: Return EXACTLY " + sceneCount + " scenes totaling " + durationSec + " seconds (~" + perSceneSec + "s each), " + wordTarget + " total spoken words. Set isCta=true ONLY on the last scene.",
         "",
         "JSON SCHEMA:",
-        "{",
-        '  "brand": "Exact Brand or App Name from prompt",',
-        '  "cta": "2-4 word action button",',
-        '  "offerBadge": "Short uppercase offer/highlight pill or empty string",',
-        '  "accentColor": "#hex color matching the brand mood",',
-        '  "caption": "Ready-to-post social media caption describing what the app/business does + 4 relevant hashtags",',
-        '  "isDialogue": true or false,',
-        '  "scenes": [',
-        "    {",
-        '      "beat": "Short beat label",',
-        '      "speaker": "Character first name (or Narrator)",',
-        '      "voice": "ava" or "andrew",',
-        '      "duration": ' + perSceneSec + ",",
-        '      "headline": "Short 3-6 word CTA headline (mainly for final scene)",',
-        '      "narration": "Exact spoken US English line — crisp, natural, specific to the prompt",',
-        '      "imagePrompt": "Detailed photorealistic 35mm commercial film still literally matching this scene and characters, no text or words in image",',
-        '      "keywords": "2-3 concrete photo fallback keywords",',
-        '      "motion": "zoom-in|zoom-out|pan-right|pan-left",',
-        '      "isCta": false',
-        "    }",
-        "  ]",
-        "}",
+        '{"brand":"Exact Name","cta":"2-4 words","offerBadge":"short or empty","accentColor":"#hex","caption":"social post caption + 4 hashtags","isDialogue":true/false,"scenes":[{"beat":"short label","speaker":"Name","voice":"ava|andrew|emma|brian","duration":' + perSceneSec + ',"headline":"short CTA line","narration":"natural spoken English line","imagePrompt":"vivid 35mm film still prompt","keywords":"2-3 photo keywords","motion":"zoom-in|zoom-out|pan-right|pan-left","isCta":false}]}'
       ].join("\n");
 
-      const llmRes = await fetch(POLLINATIONS_TEXT_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": "QuickCreate/2.0",
-        },
-        body: JSON.stringify({
-          model: "openai",
-          messages: [
-            { role: "system", content: systemPrompt },
-            {
-              role: "user",
-              content: `Target length: ${durationSec} seconds (${sceneCount} scenes, ${aspectRatio}). Default voice if not dialogue: ${defaultVoice}.\n\nUser prompt: ${prompt}`,
+      let rawContent = null;
+      for (const modelName of ["openai-fast", "openai"]) {
+        try {
+          const llmRes = await fetch(POLLINATIONS_TEXT_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "User-Agent": "QuickCreate/2.1",
             },
-          ],
-        }),
-      });
-
-      if (!llmRes.ok) {
-        return jsonResponse({ error: `AI Director error (${llmRes.status})` }, 502);
+            body: JSON.stringify({
+              model: modelName,
+              seed,
+              temperature: 1.0,
+              messages: [
+                { role: "system", content: systemPrompt },
+                {
+                  role: "user",
+                  content: `Variation #${seed}. Target length: ${durationSec}s (${sceneCount} scenes, ${aspectRatio}). Default solo voice: ${defaultVoice}.\n\nUser request: ${prompt}`,
+                },
+              ],
+            }),
+          });
+          if (!llmRes.ok) continue;
+          const llmJson = await llmRes.json();
+          const txt = llmJson && llmJson.choices && llmJson.choices[0] && llmJson.choices[0].message && llmJson.choices[0].message.content;
+          if (txt) {
+            rawContent = txt;
+            break;
+          }
+        } catch {
+          // try next model
+        }
       }
-      const llmJson = await llmRes.json();
-      const rawContent = llmJson && llmJson.choices && llmJson.choices[0] && llmJson.choices[0].message && llmJson.choices[0].message.content;
+
       if (!rawContent) {
-        return jsonResponse({ error: "AI Director returned empty response" }, 502);
+        return jsonResponse({ error: "AI Director temporarily busy" }, 502);
       }
 
       let cleaned = String(rawContent).trim();
@@ -332,7 +332,7 @@ export async function POST(request) {
         return jsonResponse({ error: "AI Director returned invalid scene list" }, 502);
       }
 
-      // Normalize fields cleanly
+      const validVoices = new Set(["ava", "andrew", "emma", "brian"]);
       const accent = /^#[0-9a-fA-F]{6}$/.test(plan.accentColor || "") ? plan.accentColor : "#6366f1";
       const normalized = {
         prompt,
@@ -346,8 +346,8 @@ export async function POST(request) {
         caption: String(plan.caption || prompt),
         scenes: plan.scenes.slice(0, sceneCount).map((s, idx, arr) => ({
           beat: String(s.beat || `Scene ${idx + 1}`).slice(0, 32),
-          speaker: String(s.speaker || (plan.isDialogue ? (idx % 2 === 0 ? "Maya" : "Alex") : "Narrator")).slice(0, 20),
-          voice: s.voice === "andrew" ? "andrew" : s.voice === "ava" ? "ava" : defaultVoice,
+          speaker: String(s.speaker || (plan.isDialogue ? (idx % 2 === 0 ? "Chloe" : "Marcus") : "Narrator")).slice(0, 20),
+          voice: validVoices.has(String(s.voice || "").toLowerCase()) ? String(s.voice).toLowerCase() : defaultVoice,
           duration: Math.max(2.2, Math.min(12, Number(s.duration) || perSceneSec)),
           headline: String(s.headline || plan.brand || "").slice(0, 54),
           narration: String(s.narration || "").replace(/\s+/g, " ").trim(),

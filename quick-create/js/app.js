@@ -82,23 +82,49 @@
 
   // ---- Asset Fetchers (Same-Origin Vercel API so Canvas is NEVER tainted!) ----
   async function fetchAiScriptPlan(prompt, durationSec, aspectRatio, voice, signal) {
+    // 1. Try browser-direct free LLM first (uses visitor's own residential IP + random seed = fresh every click!)
     try {
-      const res = await fetch('/api/quick-create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'script', prompt, durationSec, aspectRatio, voice }),
+      const directPlan = await QuickCreate.Director.generateAiPlanDirect({
+        prompt,
+        durationSec,
+        aspectRatio,
+        voice,
         signal
       });
-      if (!res.ok) throw new Error('AI Director unavailable');
-      const data = await res.json();
-      if (data && data.plan && Array.isArray(data.plan.scenes) && data.plan.scenes.length) {
-        return data.plan;
+      if (directPlan && directPlan.scenes && directPlan.scenes.length) {
+        return directPlan;
       }
     } catch (err) {
       if (err.name === 'AbortError') throw err;
     }
-    // Fallback to local director if AI script call fails
-    return QuickCreate.Director.buildCommercialPlan({ prompt, durationSec, aspectRatio });
+
+    // 2. Fallback to Vercel /api/quick-create AI Director with a fresh seed
+    try {
+      const res = await fetch('/api/quick-create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'script',
+          prompt,
+          durationSec,
+          aspectRatio,
+          voice,
+          seed: Math.floor(Math.random() * 999999)
+        }),
+        signal
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.plan && Array.isArray(data.plan.scenes) && data.plan.scenes.length) {
+          return data.plan;
+        }
+      }
+    } catch (err) {
+      if (err.name === 'AbortError') throw err;
+    }
+
+    // 3. Smart dialogue-aware local fallback (never echoes raw prompt verbatim)
+    return QuickCreate.Director.buildSmartFallbackPlan({ prompt, durationSec, aspectRatio, voice });
   }
 
   async function fetchSceneAudio(narration, voice, signal) {

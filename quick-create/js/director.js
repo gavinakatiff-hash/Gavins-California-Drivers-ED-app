@@ -2,396 +2,319 @@
   'use strict';
 
   const QuickCreate = (global.QuickCreate = global.QuickCreate || {});
+  const POLLINATIONS_DIRECT = 'https://text.pollinations.ai/openai';
 
-  const INDUSTRIES = [
-    {
-      id: 'coffee',
-      keywords: ['coffee', 'cafe', 'espresso', 'latte', 'cold brew', 'roastery', 'barista', 'matcha', 'tea', 'boba'],
-      stockTag: 'coffee barista',
-      personRole: 'smiling friendly barista',
-      customerScene: 'happy young professionals sipping iced coffee at a sunny cafe table',
-      craftScene: 'barista pouring rich espresso and cold brew over crystal clear ice, close up',
-      painPoint: 'tired of watered-down chain coffee that slows down your morning',
-      proof: 'Loved by local coffee lovers every single morning',
-      palette: { bg: '#1b130e', accent: '#f59e0b', text: '#fffbeb' }
-    },
-    {
-      id: 'bakery',
-      keywords: ['bakery', 'croissant', 'sourdough', 'pastry', 'bread', 'cake', 'cookie', 'donut', 'restaurant', 'pizza', 'burger', 'taco', 'food', 'bistro'],
-      stockTag: 'bakery chef',
-      personRole: 'warm smiling neighborhood baker in an apron',
-      customerScene: 'happy friends smiling and enjoying fresh warm pastries together at a sunlit table',
-      craftScene: 'baker pulling golden flaky croissants fresh out of a warm oven',
-      painPoint: 'tired of stale, mass-produced food with zero flavor',
-      proof: 'Baked fresh every morning and rated five stars by the neighborhood',
-      palette: { bg: '#211510', accent: '#ea580c', text: '#fff7ed' }
-    },
-    {
-      id: 'beauty',
-      keywords: ['skincare', 'serum', 'beauty', 'glow', 'botanic', 'organic', 'hair', 'salon', 'spa', 'cosmetic', 'lotion', 'skin', 'makeup', 'wellness'],
-      stockTag: 'skincare woman',
-      personRole: 'radiant smiling woman in a bright sunlit bathroom',
-      customerScene: 'confident woman touching her glowing healthy skin in natural morning sunlight',
-      craftScene: 'close up of a smiling woman gently applying golden botanical glow serum',
-      painPoint: 'frustrated with harsh routines that irritate your skin and never deliver real glow',
-      proof: 'Clean, gentle, dermatologist-loved results you can see in days',
-      palette: { bg: '#1f1815', accent: '#d97706', text: '#faf5f0' }
-    },
-    {
-      id: 'fitness',
-      keywords: ['fitness', 'gym', 'pilates', 'yoga', 'hiit', 'workout', 'training', 'coach', 'studio', 'athletic', 'boxing', 'crossfit', 'run'],
-      stockTag: 'fitness gym',
-      personRole: 'energetic smiling fitness coach in a sleek modern studio',
-      customerScene: 'diverse smiling group of people high-fiving after an energizing boutique workout',
-      craftScene: 'athletic trainer motivating smiling class members during a dynamic workout',
-      painPoint: 'stuck in crowded gyms with zero coaching and workouts that feel like a chore',
-      proof: 'Small-group energy, real coaching, and results you feel in week one',
-      palette: { bg: '#0c0f14', accent: '#84cc16', text: '#ffffff' }
-    },
-    {
-      id: 'tech',
-      keywords: ['app', 'saas', 'software', 'ai', 'startup', 'platform', 'tool', 'crm', 'automation', 'teams', 'workflow', 'productivity', 'agency', 'marketing'],
-      stockTag: 'startup team',
-      personRole: 'confident smiling founder presenting in a modern glass office',
-      customerScene: 'happy startup team smiling and collaborating around a laptop in a bright studio',
-      craftScene: 'smiling entrepreneur checking clean dashboard results on a laptop with relief',
-      painPoint: 'wasting hours every single week on manual busywork and messy tools',
-      proof: 'Trusted by fast-moving teams to save hours every single week',
-      palette: { bg: '#0b1020', accent: '#6366f1', text: '#f8fafc' }
-    },
-    {
-      id: 'service',
-      keywords: ['plumbing', 'plumber', 'hvac', 'roof', 'electric', 'cleaning', 'landscaping', 'repair', 'contractor', 'handyman', 'dental', 'dentist', 'clinic', 'auto', 'detailing', 'real estate', 'law'],
-      stockTag: 'friendly technician',
-      personRole: 'trustworthy smiling uniformed local service professional',
-      customerScene: 'relieved happy homeowner smiling and shaking hands with a friendly technician',
-      craftScene: 'skilled local professional inspecting and fixing equipment with precision and care',
-      painPoint: 'waiting days for a callback and stressing over surprise bills when you need help fast',
-      proof: 'Licensed five-star local pros with fast same-day service and upfront pricing',
-      palette: { bg: '#0f172a', accent: '#f97316', text: '#f8fafc' }
-    },
-    {
-      id: 'retail',
-      keywords: ['shop', 'store', 'brand', 'fashion', 'clothing', 'sneaker', 'watch', 'bag', 'jewelry', 'furniture', 'candle', 'pet', 'dog', 'cat', 'gift', 'ecommerce'],
-      stockTag: 'happy shopper',
-      personRole: 'stylish smiling brand founder holding their signature product',
-      customerScene: 'excited smiling customer unboxing a beautifully packaged product at home',
-      craftScene: 'lifestyle portrait of a smiling person proudly wearing and using the product outdoors',
-      painPoint: 'scrolling past generic products that look the same and fall apart fast',
-      proof: 'Crafted to stand out with fast shipping and five-star customer reviews',
-      palette: { bg: '#131318', accent: '#ec4899', text: '#fafafa' }
-    }
+  const CREATIVE_ANGLES = [
+    'Start mid-conversation with a genuinely curious question about how the product works.',
+    'Start with one person amazed at a real result they just saw on the spot.',
+    'Start with a relatable everyday frustration that the product solves right in front of them.',
+    'Start with playful skepticism that immediately flips into excitement once they hear what it does.',
+    'Start with a candid, unscripted-feeling friend-to-friend recommendation.',
+    'Start right in the middle of using the product and explaining why it saves so much hassle.'
   ];
 
-  const DEFAULT_IND = {
-    id: 'general',
-    stockTag: 'smiling entrepreneur',
-    personRole: 'friendly confident business owner smiling directly at the camera',
-    customerScene: 'happy diverse customers smiling and enjoying a great local business experience',
-    craftScene: 'smiling team delivering exceptional service in a bright modern space',
-    painPoint: 'settling for slow, ordinary options that waste your time and money',
-    proof: 'Trusted by happy customers every single day for real quality and results',
-    palette: { bg: '#0f172a', accent: '#6366f1', text: '#f8fafc' }
-  };
+  const VALID_VOICES = new Set(['ava', 'andrew', 'emma', 'brian']);
 
-  function clampText(str, max) {
-    const clean = String(str || '').replace(/\s+/g, ' ').trim();
-    if (clean.length <= max) return clean;
-    const cut = clean.slice(0, max - 1);
-    const sp = cut.lastIndexOf(' ');
-    return (sp > max * 0.55 ? cut.slice(0, sp) : cut).replace(/[.,;:\-–]+$/, '') + '…';
+  function buildSystemPrompt(durationSec, defaultVoice, seed) {
+    const sceneCount = durationSec === 10 ? 3 : durationSec === 30 ? 6 : 9;
+    const wordTarget = durationSec === 10 ? '22-28' : durationSec === 30 ? '68-82' : '135-155';
+    const perSceneSec = Number((durationSec / sceneCount).toFixed(1));
+    const angleHint = CREATIVE_ANGLES[seed % CREATIVE_ANGLES.length];
+
+    return [
+      'You are an elite commercial film director and dialogue writer.',
+      'Turn the user request into a fresh, natural, 100% prompt-faithful English video ad storyboard in STRICT JSON (no markdown fences, no commentary).',
+      '',
+      'STRICT RULES:',
+      '1. NEVER read, echo, or quote meta-prompt directions aloud (NEVER say "a scene with two people talking" or copy the user prompt sentence verbatim into spoken narration). Rewrite everything into natural spoken human speech!',
+      '2. CLEARLY EXPLAIN WHAT THE APP/PRODUCT/BUSINESS ACTUALLY DOES in concrete, specific everyday English so a viewer immediately understands how it works and why they want it.',
+      '3. CREATIVE VARIETY: ' + angleHint + ' NEVER use tired hooks like "Looking for something better?", "Stop scrolling!", "Have you tried X yet?", or "No gimmicks, no compromises".',
+      '4. MULTI-PERSON DIALOGUE: If the prompt mentions 2 people, 2 ppl, two friends, 2 guys, 2 girls, coworkers, talking, chatting, conversation, interview, or skit, set isDialogue=true and write a REAL back-and-forth conversation alternating two speakers! Match voice gender: use "ava" and "emma" for women, "andrew" and "brian" for men ("2 guys" -> "andrew" & "brian"; "2 girls/women" -> "ava" & "emma"; mixed -> "ava" & "andrew"). Pick fresh natural first names.',
+      '5. LITERAL VISUALS: Describe consistent visual appearance (age, hair, outfit) for the exact people and setting in the prompt, and repeat that appearance across every scene imagePrompt from varied cinematic angles (two-shot, over-the-shoulder, close-up reaction, looking at phone/product together). End every imagePrompt with ", candid 35mm commercial film still, natural lighting, no text or words in image".',
+      '6. PACING: Return EXACTLY ' + sceneCount + ' scenes totaling ' + durationSec + 's (~' + perSceneSec + 's each), ' + wordTarget + ' total spoken words. Set isCta=true ONLY on the final scene.',
+      '',
+      'JSON SCHEMA:',
+      '{"brand":"Exact Name","cta":"2-4 words","offerBadge":"short or empty","accentColor":"#hex","caption":"social caption + 4 hashtags","isDialogue":true/false,"scenes":[{"beat":"short label","speaker":"Name","voice":"ava|andrew|emma|brian","duration":' + perSceneSec + ',"headline":"short CTA line","narration":"natural spoken English line","imagePrompt":"vivid 35mm film still prompt","keywords":"2-3 photo keywords","motion":"zoom-in|zoom-out|pan-right|pan-left","isCta":false}]}'
+    ].join('\n');
   }
 
-  function detectIndustry(prompt) {
-    const lower = prompt.toLowerCase();
-    let best = DEFAULT_IND;
-    let bestScore = 0;
-    for (const ind of INDUSTRIES) {
-      let score = 0;
-      for (const kw of ind.keywords) {
-        if (lower.includes(kw)) score += kw.length > 4 ? 2 : 1;
-      }
-      if (score > bestScore) {
-        bestScore = score;
-        best = ind;
-      }
-    }
-    return best;
-  }
-
-  function extractBrand(prompt) {
-    const stopWords = new Set(['Make', 'Create', 'Build', 'Write', 'Generate', 'Launch', 'Promote', 'Video', 'Ad', 'A', 'An', 'The', 'My', 'Our', 'For', 'Friendly', 'Smiling', 'Warm', 'Energetic', 'Cozy', 'Sunny']);
-    const patterns = [
-      /\b(?:[Pp]romote|[Pp]romoting|[Ii]ntroducing|[Cc]alled|[Nn]amed|[Aa]t|[Ff]or)\s+([A-Z][A-Za-z0-9'&.-]+(?:\s+(?:&|and)?\s*[A-Z][A-Za-z0-9'&.-]+){0,2})/,
-      /["“]([A-Za-z0-9'&.\s-]{2,28})["”]/
-    ];
-    for (const rx of patterns) {
-      const m = prompt.match(rx);
-      if (m && m[1]) {
-        const cand = m[1].replace(/[,.!?;:]+$/, '').trim();
-        if (!stopWords.has(cand.split(/\s+/)[0])) return cand.slice(0, 30);
-      }
-    }
-    return 'Your Business';
-  }
-
-  function extractOffer(prompt) {
-    const patterns = [
-      /(\d+%\s*off(?:\s+(?:your|their|first))?(?:\s+[a-zA-Z0-9-]+){0,3})/i,
-      /(\$\d+(?:\.\d{2})?\s*off(?:\s+(?:your|their|first))?(?:\s+[a-zA-Z0-9-]+){0,3})/i,
-      /(buy\s+\d+\s*,?\s*get\s+\d+\s+free)/i,
-      /(free\s+(?:\d+-day\s+)?(?:trial|shipping|consultation|estimate|delivery|sample|pass))/i,
-      /(two\s+unlimited\s+weeks\s+for\s+(?:just\s+)?\$\d+|unlimited\s+[a-zA-Z0-9-\s]{2,22}\s+for\s+(?:just\s+)?\$\d+)/i,
-      /(just\s+\$\d+|only\s+\$\d+|starting\s+at\s+\$\d+)/i
-    ];
-    for (const p of patterns) {
-      const m = prompt.match(p);
-      if (m && m[1]) {
-        return m[1].replace(/\b(for|with|and|to|at|in|on|of|the)\s*$/i, '').replace(/[.,;]+$/, '').trim();
-      }
-    }
-    return '';
-  }
-
-  function extractLocation(prompt) {
-    const m = prompt.match(/\bin\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)/);
-    if (m && m[1] && !/^(The|Your|Our|A|An|Just|Minutes|Days|Weeks|Every|Sunlit|Sleek|Modern)$/i.test(m[1])) {
-      return m[1];
-    }
-    return '';
-  }
-
-  function extractCoreSubject(prompt) {
-    // Strip meta instructions like "Make a 30 second ad for..." while keeping ALL business/product/people specifics!
-    let clean = String(prompt || '')
-      .replace(/^(make|create|generate|write|build)\s+(a|an|me\s+a)?\s*(\d+\s*(?:sec|second|min|minute)s?\s+)?(video\s+)?(ad|commercial)\s+(for|about)?\s*/i, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-    return clean || prompt.trim();
-  }
-
-  function extractKeywords(prompt, industry) {
-    const stop = new Set(['about', 'their', 'first', 'today', 'video', 'commercial', 'create', 'make', 'promote', 'saying', 'camera', 'every', 'start', 'before', 'weeks', 'people', 'business', 'offer', 'offering']);
-    const words = prompt
-      .toLowerCase()
-      .replace(/[^a-z0-9\s]/g, ' ')
-      .split(/\s+/)
-      .filter((w) => w.length > 3 && !stop.has(w));
-    return [...new Set([...words.slice(0, 3), industry.stockTag])].join(' ');
-  }
-
-  function buildCommercialPlan({ prompt, durationSec, aspectRatio }) {
-    const cleanPrompt = String(prompt || '').trim();
-    const subject = extractCoreSubject(cleanPrompt);
-    const industry = detectIndustry(cleanPrompt);
-    const brand = extractBrand(cleanPrompt);
-    const offer = extractOffer(cleanPrompt);
-    const location = extractLocation(cleanPrompt);
-    const keywords = extractKeywords(cleanPrompt, industry);
-    const hasBrand = brand !== 'Your Business';
-    const brandRef = hasBrand ? brand : 'us';
-    const brandTitle = hasBrand ? brand : 'Featured Offer';
-    const locBit = location ? ` in ${location}` : '';
-    const offerLine = offer ? `Right now, claim ${offer}.` : `Come experience the difference today.`;
-    const offerBadge = offer ? offer.toUpperCase() : (location ? `NOW IN ${location.toUpperCase()}` : 'SPECIAL OFFER');
-
-    // Photo style suffix that guarantees photorealistic real people strictly following the user's prompt
-    const photoStyle = 'photorealistic commercial photography, real authentic people, warm natural cinematic lighting, shallow depth of field, 35mm DSLR lens, crisp high detail, no text or watermarks';
-
-    // Build exact scene list calibrated to 10s (3 scenes), 30s (5 scenes), or 60s (8 scenes)
-    let scenes = [];
-
-    if (durationSec <= 12) {
-      // 10 SECOND COMMERCIAL — 3 punchy scenes (~3.3s each)
-      scenes = [
-        {
-          beat: 'Hook',
-          duration: 3.3,
-          headline: hasBrand ? `Meet ${brand}` : clampText(subject, 38),
-          narration: hasBrand
-            ? `Looking for something better? Meet ${brand}${locBit}!`
-            : `Ready for an upgrade? Check this out!`,
-          imagePrompt: `Close-up portrait of a ${industry.personRole} directly related to: ${subject}, warm welcoming expression looking toward camera, ${photoStyle}`,
-          keywords,
-          motion: 'zoom-in'
-        },
-        {
-          beat: 'In Action',
-          duration: 3.4,
-          headline: clampText(subject, 44),
-          narration: clampText(subject, 105) + '.',
-          imagePrompt: `Real smiling people enjoying and showcasing ${subject}, authentic candid lifestyle action shot, ${photoStyle}`,
-          keywords,
-          motion: 'pan-right'
-        },
-        {
-          beat: 'Offer & CTA',
-          duration: 3.3,
-          headline: offer || `Try ${brandTitle} Today`,
-          narration: `${offerLine} Tap the link now!`,
-          imagePrompt: `${industry.customerScene}, celebrating and smiling with ${subject}, bright golden hour commercial look, ${photoStyle}`,
-          keywords,
-          motion: 'zoom-out',
-          isCta: true
-        }
-      ];
-    } else if (durationSec <= 35) {
-      // 30 SECOND COMMERCIAL — 5 full scenes (~6s each)
-      scenes = [
-        {
-          beat: 'Hook',
-          duration: 5.5,
-          headline: hasBrand ? `Why Everyone Loves ${brand}` : 'Stop Settling For Ordinary',
-          narration: `Stop scrolling for a second! If you are ${industry.painPoint}, you need to see ${brandRef}${locBit}.`,
-          imagePrompt: `Eye-catching candid commercial shot of a ${industry.personRole} enthusiastically introducing ${subject}, natural lighting, ${photoStyle}`,
-          keywords,
-          motion: 'zoom-in'
-        },
-        {
-          beat: 'The Story',
-          duration: 6.0,
-          headline: clampText(subject, 46),
-          narration: `Here is what makes it special: ${clampText(subject, 125)}.`,
-          imagePrompt: `Authentic medium shot of real people in the middle of ${subject}, natural movement, genuine smiles, ${photoStyle}`,
-          keywords,
-          motion: 'pan-right'
-        },
-        {
-          beat: 'Craft & Quality',
-          duration: 6.0,
-          headline: 'Made With Real Care',
-          narration: `Every detail is built around real people and real quality, so you feel the difference from the very first moment.`,
-          imagePrompt: `${industry.craftScene}, tailored specifically to ${subject}, crisp cinematic lighting, ${photoStyle}`,
-          keywords,
-          motion: 'pan-left'
-        },
-        {
-          beat: 'Real Results',
-          duration: 6.0,
-          headline: '★★★★★ Customer Favorite',
-          narration: `${industry.proof}. Once people try ${brandRef}, they keep coming back and telling their friends.`,
-          imagePrompt: `${industry.customerScene}, genuinely smiling and delighted with ${subject}, warm lifestyle portrait, ${photoStyle}`,
-          keywords,
-          motion: 'zoom-in',
-          showStars: true
-        },
-        {
-          beat: 'Offer & CTA',
-          duration: 6.5,
-          headline: offer || `Get Started With ${brandTitle}`,
-          narration: `${offerLine} Don't wait — tap the link below and try ${brandRef} today!`,
-          imagePrompt: `Joyful confident ${industry.personRole} smiling warmly at the camera holding or presenting ${subject}, bright inviting commercial finale, ${photoStyle}`,
-          keywords,
-          motion: 'zoom-out',
-          isCta: true
-        }
-      ];
-    } else {
-      // 1 MINUTE (60 SECOND) COMMERCIAL — 8 storytelling scenes (~7.5s each)
-      scenes = [
-        {
-          beat: 'Opening Hook',
-          duration: 7.0,
-          headline: hasBrand ? `Meet ${brand}${locBit}` : 'Time For A Real Upgrade',
-          narration: `Have you ever felt ${industry.painPoint}? Most people put up with average every single day without realizing there is a much better way.`,
-          imagePrompt: `Cinematic wide lifestyle shot of a relatable person looking thoughtfully ahead before discovering ${subject}, natural daylight, ${photoStyle}`,
-          keywords,
-          motion: 'zoom-in'
-        },
-        {
-          beat: 'Introducing The Brand',
-          duration: 7.5,
-          headline: brandTitle,
-          narration: `That is exactly why ${brandRef} exists. ${clampText(subject, 130)}.`,
-          imagePrompt: `Warm welcoming portrait of a ${industry.personRole} smiling proudly while introducing ${subject}, natural sunlight, ${photoStyle}`,
-          keywords,
-          motion: 'pan-right'
-        },
-        {
-          beat: 'Behind The Craft',
-          duration: 7.5,
-          headline: 'Crafted For Real People',
-          narration: `From start to finish, our focus is simple: deliver unforgettable quality, thoughtful attention to detail, and an experience you actually look forward to.`,
-          imagePrompt: `${industry.craftScene}, focused specifically on ${subject}, crisp detailed commercial shot, ${photoStyle}`,
-          keywords,
-          motion: 'zoom-in'
-        },
-        {
-          beat: 'In Everyday Life',
-          duration: 7.5,
-          headline: 'Effortless Every Day',
-          narration: `Whether it is a busy weekday or a relaxed weekend, ${brandRef} fits seamlessly into your routine and makes every moment noticeably better.`,
-          imagePrompt: `Candid everyday lifestyle shot of real people happily using and enjoying ${subject}, authentic smiles, golden hour lighting, ${photoStyle}`,
-          keywords,
-          motion: 'pan-left'
-        },
-        {
-          beat: 'The Difference',
-          duration: 7.5,
-          headline: 'No Shortcuts. Just Quality.',
-          narration: `No gimmicks, no compromises, and no cutting corners. Just honest craftsmanship and friendly people who genuinely care about getting it right for you.`,
-          imagePrompt: `Close-up of smiling team members working together with care on ${subject}, warm authentic documentary commercial lighting, ${photoStyle}`,
-          keywords,
-          motion: 'zoom-out'
-        },
-        {
-          beat: 'Community Love',
-          duration: 7.5,
-          headline: '★★★★★ Loved By Customers',
-          narration: `${industry.proof}. People who try ${brandRef}${locBit} say they wish they had found it sooner.`,
-          imagePrompt: `${industry.customerScene}, laughing and sharing a great moment around ${subject}, vibrant lifestyle photography, ${photoStyle}`,
-          keywords,
-          motion: 'pan-right',
-          showStars: true
-        },
-        {
-          beat: 'Your Invitation',
-          duration: 7.5,
-          headline: offer || 'Try It For Yourself',
-          narration: `Now it is your turn to see what everyone is talking about. ${offerLine}`,
-          imagePrompt: `Smiling person handing over or welcoming the viewer to experience ${subject}, inviting point-of-view commercial shot, ${photoStyle}`,
-          keywords,
-          motion: 'zoom-in'
-        },
-        {
-          beat: 'Final Call to Action',
-          duration: 8.0,
-          headline: offer || `Visit ${brandTitle} Today`,
-          narration: `Tap the link below right now, claim your spot with ${brandRef}${locBit}, and see the difference for yourself today!`,
-          imagePrompt: `Joyful ${industry.personRole} smiling warmly at the camera in a bright inviting setting for ${subject}, memorable closing commercial frame, ${photoStyle}`,
-          keywords,
-          motion: 'zoom-out',
-          isCta: true
-        }
-      ];
-    }
-
-    const totalSec = scenes.reduce((acc, s) => acc + s.duration, 0);
-    const hashtags = [
-      hasBrand ? '#' + brand.replace(/[^a-zA-Z0-9]/g, '') : null,
-      location ? '#' + location.replace(/[^a-zA-Z0-9]/g, '') : null,
-      '#SmallBusiness',
-      '#Reels',
-      '#TikTok'
-    ].filter(Boolean).slice(0, 5);
-
-    const caption = `${cleanPrompt}\n\n👉 ${offer ? offer + ' — tap the link in bio!' : 'Tap the link in bio to check it out today!'}\n${hashtags.join(' ')}`;
+  function normalizePlan(plan, { prompt, durationSec, aspectRatio, defaultVoice }) {
+    const sceneCount = durationSec === 10 ? 3 : durationSec === 30 ? 6 : 9;
+    const perSceneSec = Number((durationSec / sceneCount).toFixed(1));
+    const accent = /^#[0-9a-fA-F]{6}$/.test(plan.accentColor || '') ? plan.accentColor : '#6366f1';
 
     return {
-      prompt: cleanPrompt,
-      brand: brandTitle,
-      offer,
-      offerBadge,
-      cta: offer ? 'Claim Offer Now' : 'Learn More',
+      prompt,
+      brand: String(plan.brand || 'Featured').slice(0, 36),
+      cta: String(plan.cta || 'Try It Now').slice(0, 28),
+      offerBadge: String(plan.offerBadge || '').slice(0, 40),
       aspectRatio,
-      durationSec: Math.round(totalSec),
-      palette: industry.palette,
-      caption,
-      scenes
+      durationSec,
+      isDialogue: Boolean(plan.isDialogue),
+      palette: { bg: '#0f172a', accent, text: '#ffffff' },
+      caption: String(plan.caption || `${plan.brand || 'Check this out'} — try it today! #SmallBusiness #Reels`),
+      scenes: plan.scenes.slice(0, sceneCount).map((s, idx, arr) => ({
+        beat: String(s.beat || `Scene ${idx + 1}`).slice(0, 32),
+        speaker: String(s.speaker || (plan.isDialogue ? (idx % 2 === 0 ? 'Chloe' : 'Marcus') : 'Narrator')).slice(0, 20),
+        voice: VALID_VOICES.has(String(s.voice || '').toLowerCase()) ? String(s.voice).toLowerCase() : defaultVoice,
+        duration: Math.max(2.2, Math.min(12, Number(s.duration) || perSceneSec)),
+        headline: String(s.headline || plan.brand || '').slice(0, 54),
+        narration: String(s.narration || '').replace(/\s+/g, ' ').trim(),
+        imagePrompt: String(s.imagePrompt || prompt).trim(),
+        keywords: String(s.keywords || 'two people talking').trim(),
+        motion: ['zoom-in', 'zoom-out', 'pan-right', 'pan-left'].includes(s.motion)
+          ? s.motion
+          : ['zoom-in', 'pan-right', 'pan-left', 'zoom-out'][idx % 4],
+        isCta: idx === arr.length - 1 ? true : Boolean(s.isCta)
+      }))
     };
   }
 
+  function parseJsonFromLlm(raw) {
+    let cleaned = String(raw || '').trim();
+    if (cleaned.startsWith('```')) {
+      cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+    }
+    const s = cleaned.indexOf('{');
+    const e = cleaned.lastIndexOf('}');
+    if (s !== -1 && e > s) cleaned = cleaned.slice(s, e + 1);
+    return JSON.parse(cleaned);
+  }
+
+  // Primary: Browser-direct free LLM (uses visitor's own residential IP so it never hits shared Vercel 402s!)
+  async function generateAiPlanDirect({ prompt, durationSec, aspectRatio, voice, signal }) {
+    const seed = Math.floor(Math.random() * 999999);
+    const sceneCount = durationSec === 10 ? 3 : durationSec === 30 ? 6 : 9;
+    const systemPrompt = buildSystemPrompt(durationSec, voice, seed);
+
+    for (const modelName of ['openai-fast', 'openai']) {
+      try {
+        const res = await fetch(POLLINATIONS_DIRECT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: modelName,
+            seed,
+            temperature: 1.0,
+            messages: [
+              { role: 'system', content: systemPrompt },
+              {
+                role: 'user',
+                content: `Variation #${seed}. Target length: ${durationSec}s (${sceneCount} scenes, ${aspectRatio}). Default solo voice: ${voice}.\n\nUser request: ${prompt}`
+              }
+            ]
+          }),
+          signal
+        });
+        if (!res.ok) continue;
+        const json = await res.json();
+        const content = json && json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content;
+        if (!content) continue;
+        const parsed = parseJsonFromLlm(content);
+        if (parsed && Array.isArray(parsed.scenes) && parsed.scenes.length) {
+          return normalizePlan(parsed, { prompt, durationSec, aspectRatio, defaultVoice: voice });
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') throw err;
+      }
+    }
+    return null;
+  }
+
+  // Smart Local Fallback (NEVER echoes the raw prompt verbatim, honors 2-person dialogues & randomizes hooks!)
+  function buildSmartFallbackPlan({ prompt, durationSec, aspectRatio, voice }) {
+    const raw = String(prompt || '').trim();
+    const lower = raw.toLowerCase();
+    const isDialogue = /\b(2\s*(?:ppl|people|friends|guys|girls|men|women|coworkers|buddies)|two\s*(?:people|friends|guys|girls|men|women|coworkers)|talking|chatting|conversation|dialogue|interview|skit|podcast)\b/i.test(raw);
+    const twoGuys = /\b(2|two)\s*(guys|men|bros|dudes|boys)\b/i.test(raw);
+    const twoWomen = /\b(2|two)\s*(girls|women|ladies|sisters)\b/i.test(raw);
+
+    // Strip meta stage-direction phrases so they are NEVER spoken aloud!
+    const strippedWhat = raw
+      .replace(/^.*?\b(?:talking|chatting|conversation|discussing|speaking|scene)\s+(?:at\s+[^,]+?\s+)?(?:about|regarding|on)\s+/i, '')
+      .replace(/^(?:make|create|generate|write)\s+(?:a|an|me\s+a)?\s*(?:\d+\s*(?:sec|second|min|minute)s?\s+)?(?:video\s+)?(?:ad|commercial|scene)\s+(?:for|about|with)?\s*/i, '')
+      .replace(/\b(?:my|our)\s+(app|business|company|brand|product|service|tool|website)\s*/i, '$1 ')
+      .trim();
+
+    // Extract brand/app name if capitalized
+    const brandMatch = strippedWhat.match(/\b([A-Z][A-Za-z0-9'&-]+(?:\s+(?:&|and)?\s*[A-Z][A-Za-z0-9'&-]+){0,2})\b/);
+    const skip = new Set(['Make', 'Create', 'Two', 'My', 'Our', 'The', 'This', 'That', 'Scene', 'Video', 'App']);
+    const brand = (brandMatch && !skip.has(brandMatch[1].split(' ')[0])) ? brandMatch[1] : 'this app';
+
+    // Extract what it actually DOES (after "that", "which", "where", "to help", "lets")
+    const doesMatch = strippedWhat.match(/\b(?:that|which|where|it)\s+([^.!?]{8,120})/i);
+    const whatItDoes = doesMatch ? doesMatch[1].replace(/\byou\b/gi, 'you').trim() : strippedWhat.slice(0, 95);
+
+    // Extract setting if mentioned (coffee shop, gym, office, park, kitchen, car, etc.)
+    const settingMatch = lower.match(/\b(?:at|in)\s+(?:a|an|the)?\s*(coffee shop|cafe|gym|office|kitchen|park|car|living room|studio|bakery|restaurant|bar|store)\b/);
+    const setting = settingMatch ? `in a sunlit ${settingMatch[1]}` : 'in a bright modern space';
+
+    const photoSuffix = 'candid 35mm commercial film still, natural lighting, shallow depth of field, authentic expressions, no text or words in image';
+
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+    if (isDialogue) {
+      const pair = twoGuys
+        ? { n1: 'Marcus', v1: 'andrew', n2: 'Devon', v2: 'brian', desc: 'two friendly men in their late 20s in casual streetwear' }
+        : twoWomen
+        ? { n1: 'Chloe', v1: 'ava', n2: 'Hannah', v2: 'emma', desc: 'two friendly women in their late 20s in modern casual outfits' }
+        : { n1: 'Chloe', v1: 'ava', n2: 'Marcus', v2: 'andrew', desc: 'a friendly woman in a warm knit sweater and a man in a casual denim jacket' };
+
+      const openers = [
+        `Wait, how did you pull that off so fast?`,
+        `Hold on — what are you using on your phone right now?`,
+        `Okay, I have to ask. What's the secret?`
+      ];
+      const reactions = [
+        `Wait, seriously? It actually ${whatItDoes}?`,
+        `No way — so it really handles all of that automatically?`,
+        `That's huge. I've been wasting way too much time doing that manually.`
+      ];
+      const closers = [
+        `Try ${brand} yourself today — tap the link below!`,
+        `Check out ${brand} right now and see how fast it works!`,
+        `Go try ${brand} today — link is right below!`
+      ];
+
+      const fullPool = [
+        {
+          beat: 'Curiosity Hook',
+          speaker: pair.n1,
+          voice: pair.v1,
+          narration: pick(openers),
+          imagePrompt: `Two-shot of ${pair.desc} talking animatedly ${setting}, ${pair.n1} leaning in curiously, ${photoSuffix}`
+        },
+        {
+          beat: 'What It Does',
+          speaker: pair.n2,
+          voice: pair.v2,
+          narration: `It's ${brand}. Basically, it ${whatItDoes}.`,
+          imagePrompt: `Over-the-shoulder shot of ${pair.desc} ${setting}, ${pair.n2} smiling and showing a smartphone screen while explaining, ${photoSuffix}`
+        },
+        {
+          beat: 'Reaction',
+          speaker: pair.n1,
+          voice: pair.v1,
+          narration: pick(reactions),
+          imagePrompt: `Close-up reaction shot of ${pair.desc} ${setting}, genuine surprised smile as they look closely together, ${photoSuffix}`
+        },
+        {
+          beat: 'How Easy It Is',
+          speaker: pair.n2,
+          voice: pair.v2,
+          narration: `Yeah! Zero complicated setup — you open ${brand}, put in what you need, and it does the heavy lifting in seconds.`,
+          imagePrompt: `Medium side-by-side shot of ${pair.desc} ${setting}, both laughing and nodding enthusiastically while talking, ${photoSuffix}`
+        },
+        {
+          beat: 'Why It Matters',
+          speaker: pair.n1,
+          voice: pair.v1,
+          narration: `Honestly, that saves hours every single week. Send me the link right now.`,
+          imagePrompt: `Candid two-shot of ${pair.desc} ${setting}, ${pair.n1} pulling out a phone with an excited smile, ${photoSuffix}`
+        },
+        {
+          beat: 'Call to Action',
+          speaker: pair.n2,
+          voice: pair.v2,
+          narration: pick(closers),
+          imagePrompt: `Warm closing two-shot of ${pair.desc} smiling directly toward camera ${setting}, energetic upbeat commercial ending, ${photoSuffix}`,
+          isCta: true
+        }
+      ];
+
+      const chosen = durationSec === 10
+        ? [fullPool[0], fullPool[1], fullPool[5]]
+        : durationSec === 30
+        ? fullPool
+        : [...fullPool.slice(0, 5), {
+            beat: 'Real Benefit',
+            speaker: pair.n2,
+            voice: pair.v2,
+            narration: `The best part is anyone can use it right away without hiring a team or learning complicated tools.`,
+            imagePrompt: `Warm candid shot of ${pair.desc} chatting comfortably ${setting}, natural gestures, ${photoSuffix}`
+          }, {
+            beat: 'Proof',
+            speaker: pair.n1,
+            voice: pair.v1,
+            narration: `I'm already hooked. Every small business owner needs to know about ${brand}.`,
+            imagePrompt: `Close-up of ${pair.desc} smiling warmly together ${setting}, golden natural light, ${photoSuffix}`
+          }, fullPool[5]];
+
+      const perSec = Number((durationSec / chosen.length).toFixed(1));
+      return normalizePlan(
+        {
+          brand: brand === 'this app' ? 'Quick Create' : brand,
+          cta: 'Try It Now',
+          offerBadge: '',
+          accentColor: '#6366f1',
+          caption: `${brand === 'this app' ? 'Check this out' : brand} — ${whatItDoes}.\n\n#SmallBusiness #Reels #TikTok`,
+          isDialogue: true,
+          scenes: chosen.map((s, idx) => ({
+            ...s,
+            duration: perSec,
+            headline: idx === chosen.length - 1 ? `Try ${brand === 'this app' ? 'It' : brand} Today` : '',
+            keywords: 'two friends talking cafe',
+            motion: ['zoom-in', 'pan-right', 'pan-left', 'zoom-out'][idx % 4]
+          }))
+        },
+        { prompt: raw, durationSec, aspectRatio, defaultVoice: voice }
+      );
+    }
+
+    // Solo narrator fallback (randomized hooks, never verbatim echo)
+    const soloHooks = [
+      `Here is the fastest way to upgrade your workflow with ${brand}.`,
+      `Ever wish there was an easier way? Meet ${brand}.`,
+      `Let me show you why everyone is switching to ${brand}.`
+    ];
+    const soloScenes = [
+      {
+        beat: 'Hook',
+        speaker: 'Narrator',
+        voice,
+        narration: pick(soloHooks),
+        imagePrompt: `Smiling authentic person ${setting} introducing ${brand}, ${photoSuffix}`
+      },
+      {
+        beat: 'How It Works',
+        speaker: 'Narrator',
+        voice,
+        narration: `${brand} makes it effortless because it ${whatItDoes}.`,
+        imagePrompt: `Real smiling person actively using ${brand} ${setting}, candid action shot, ${photoSuffix}`
+      },
+      {
+        beat: 'Call to Action',
+        speaker: 'Narrator',
+        voice,
+        narration: `Try ${brand} today — tap the link below to get started!`,
+        imagePrompt: `Confident happy person smiling at camera ${setting}, bright commercial closing shot, ${photoSuffix}`,
+        isCta: true
+      }
+    ];
+
+    const perSec = Number((durationSec / soloScenes.length).toFixed(1));
+    return normalizePlan(
+      {
+        brand: brand === 'this app' ? 'Featured' : brand,
+        cta: 'Try It Now',
+        offerBadge: '',
+        accentColor: '#6366f1',
+        caption: `${brand} — ${whatItDoes}.\n\n#SmallBusiness #Reels #TikTok`,
+        isDialogue: false,
+        scenes: soloScenes.map((s, idx) => ({
+          ...s,
+          duration: perSec,
+          headline: idx === soloScenes.length - 1 ? `Try ${brand} Today` : '',
+          keywords: 'happy business owner smiling',
+          motion: ['zoom-in', 'pan-right', 'zoom-out'][idx % 3]
+        }))
+      },
+      { prompt: raw, durationSec, aspectRatio, defaultVoice: voice }
+    );
+  }
+
   QuickCreate.Director = {
-    buildCommercialPlan
+    generateAiPlanDirect,
+    buildSmartFallbackPlan
   };
 })(window);

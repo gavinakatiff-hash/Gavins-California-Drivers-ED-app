@@ -132,8 +132,9 @@
     if (!words.length) return;
 
     // Distinct highlight color per speaker when 2 people are talking!
+    const voiceColors = { ava: '#f472b6', emma: '#c084fc', andrew: '#38bdf8', brian: '#fbbf24' };
     const highlightColor = isDialogue
-      ? (speakerVoice === 'andrew' ? '#38bdf8' : '#f472b6')
+      ? (voiceColors[speakerVoice] || accent)
       : accent;
 
     // Show clean 6-word chunks synced across the scene's speaking progress
