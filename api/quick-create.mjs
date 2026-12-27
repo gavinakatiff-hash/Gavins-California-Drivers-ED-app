@@ -25,11 +25,13 @@ const VOICE_CHAINS = {
     "en-US-JennyNeural - en-US (Female)",
     "en-US-AriaNeural - en-US (Female)",
   ],
+  // AndrewNeural fails ~5 of 6 calls on the free Edge-TTS host, which made a character's
+  // voice flip mid-video. GuyNeural is the stable, natural US male voice for this slot.
   andrew: [
-    "en-US-AndrewNeural - en-US (Male)",
-    "en-US-AndrewNeural - en-US (Male)",
+    "en-US-GuyNeural - en-US (Male)",
     "en-US-GuyNeural - en-US (Male)",
     "en-US-ChristopherNeural - en-US (Male)",
+    "en-US-AndrewNeural - en-US (Male)",
   ],
   emma: [
     "en-US-EmmaNeural - en-US (Female)",
