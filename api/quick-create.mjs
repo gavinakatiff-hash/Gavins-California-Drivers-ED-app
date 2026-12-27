@@ -2,9 +2,10 @@
  * Vercel Serverless Function for Quick Create — Custom Animated Commercial Studio
  *
  * Endpoints:
- *   GET  /api/quick-create?action=config -> returns engine capabilities
- *   POST /api/quick-create action="tts"  -> Microsoft Neural US English TTS (Ava, Andrew, Emma, Brian)
- *   POST /api/quick-create action="script" -> Free AI scriptwriter backup for custom animated commercial scenes
+ *   GET  /api/quick-create?action=config  -> returns engine capabilities
+ *   POST /api/quick-create action="tts"   -> Microsoft Neural US English TTS (Ava, Andrew, Emma, Brian)
+ *                                            with automatic retry + always-on Google US English MP3 fallback
+ *   POST /api/quick-create action="script"-> Free AI scriptwriter backup for custom animated commercial scenes
  */
 
 export const maxDuration = 60;
@@ -29,9 +30,9 @@ function jsonResponse(payload, status = 200) {
   });
 }
 
-async function callEdgeTts(text, voice, rate) {
+async function callEdgeTtsOnce(text, voice, rate) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 28000);
+  const timer = setTimeout(() => controller.abort(), 16000);
   try {
     const startRes = await fetch(`${EDGE_TTS_BASE}/gradio_api/call/tts_interface`, {
       method: "POST",
@@ -65,23 +66,64 @@ async function callEdgeTts(text, voice, rate) {
         else if (line.startsWith("data:") && evt === "complete") {
           const parsed = JSON.parse(line.slice(5).trim());
           const first = Array.isArray(parsed) ? parsed[0] : parsed;
-          return (first && first.url) || (first && first.path ? `${EDGE_TTS_BASE}/gradio_api/file=${first.path}` : null);
+          const url = (first && first.url) || (first && first.path ? `${EDGE_TTS_BASE}/gradio_api/file=${first.path}` : null);
+          if (!url) throw new Error("Empty Edge-TTS audio URL");
+          const audioRes = await fetch(url, { signal: controller.signal });
+          if (!audioRes.ok) throw new Error(`Edge-TTS audio fetch ${audioRes.status}`);
+          const bytes = new Uint8Array(await audioRes.arrayBuffer());
+          if (bytes.byteLength < 1000) throw new Error("Edge-TTS audio too small");
+          return bytes;
         } else if (line.startsWith("data:") && evt === "error") {
-          throw new Error("TTS synthesis error");
+          throw new Error("Edge-TTS synthesis error");
         }
       }
     }
-    throw new Error("TTS stream closed early");
+    throw new Error("Edge-TTS stream closed early");
   } finally {
     clearTimeout(timer);
   }
+}
+
+function splitChunksForGoogleTts(text, maxLen = 175) {
+  const words = text.split(/\s+/).filter(Boolean);
+  const chunks = [];
+  let cur = "";
+  for (const w of words) {
+    if (cur && cur.length + 1 + w.length > maxLen) {
+      chunks.push(cur);
+      cur = w;
+    } else {
+      cur = cur ? `${cur} ${w}` : w;
+    }
+  }
+  if (cur) chunks.push(cur);
+  return chunks;
+}
+
+async function fetchGoogleFallbackMp3(text) {
+  const chunks = splitChunksForGoogleTts(text, 175);
+  const parts = [];
+  for (const chunk of chunks) {
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=en-US&client=tw-ob&q=${encodeURIComponent(chunk)}`;
+    const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
+    if (!res.ok) throw new Error(`Google TTS fallback ${res.status}`);
+    parts.push(new Uint8Array(await res.arrayBuffer()));
+  }
+  const totalLen = parts.reduce((sum, p) => sum + p.byteLength, 0);
+  const merged = new Uint8Array(totalLen);
+  let offset = 0;
+  for (const p of parts) {
+    merged.set(p, offset);
+    offset += p.byteLength;
+  }
+  return merged;
 }
 
 export async function GET(request) {
   const url = new URL(request.url);
   if (url.searchParams.get("action") === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v3",
+      engine: "quick-create-custom-animation-v3.1",
       free: true,
       voices: Object.keys(ALLOWED_VOICES),
     });
@@ -94,23 +136,35 @@ export async function POST(request) {
     const body = await request.json().catch(() => null);
     if (!body) return jsonResponse({ error: "Invalid JSON body" }, 400);
 
-    // 1. Natural US English Neural TTS
+    // 1. Bulletproof US English TTS (2x Edge-TTS neural retries -> instant Google US English MP3 fallback!)
     if (body.action === "tts") {
       const text = String(body.text || "").replace(/\s+/g, " ").trim().slice(0, 600);
       if (!text) return jsonResponse({ error: "Missing narration text" }, 400);
       const voice = ALLOWED_VOICES[String(body.voice || "ava").toLowerCase()] || ALLOWED_VOICES.ava;
       const rate = Math.max(-15, Math.min(25, Number(body.rate) || 5));
 
-      const audioUrl = await callEdgeTts(text, voice, rate);
-      if (!audioUrl) return jsonResponse({ error: "No audio URL returned" }, 502);
+      let mp3Bytes = null;
+      let providerUsed = "edge-tts";
 
-      const audioRes = await fetch(audioUrl);
-      if (!audioRes.ok || !audioRes.body) return jsonResponse({ error: "Failed to fetch audio" }, 502);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          mp3Bytes = await callEdgeTtsOnce(text, voice, rate);
+          break;
+        } catch (err) {
+          console.warn(`[Edge-TTS attempt ${attempt + 1} failed]`, err.message);
+        }
+      }
 
-      return new Response(audioRes.body, {
+      if (!mp3Bytes) {
+        providerUsed = "google-tts-fallback";
+        mp3Bytes = await fetchGoogleFallbackMp3(text);
+      }
+
+      return new Response(mp3Bytes, {
         status: 200,
         headers: {
-          "Content-Type": audioRes.headers.get("content-type") || "audio/mpeg",
+          "Content-Type": "audio/mpeg",
+          "X-TTS-Provider": providerUsed,
           "Cache-Control": "no-store",
         },
       });
@@ -137,7 +191,7 @@ export async function POST(request) {
         try {
           const r = await fetch(POLLINATIONS_TEXT_URL, {
             method: "POST",
-            headers: { "Content-Type": "application/json", "User-Agent": "QuickCreate/3.0" },
+            headers: { "Content-Type": "application/json", "User-Agent": "QuickCreate/3.1" },
             body: JSON.stringify({
               model: modelName,
               seed,

@@ -63,9 +63,8 @@
       }
       return 0;
     }
-    // Fallback rhythmic syllable curve if audio didn't decode
-    if (voiceLocal > (scene.actualDuration || scene.duration) - 0.4) return 0;
-    return Math.max(0, 0.5 + 0.5 * Math.sin(voiceLocal * 18) * Math.cos(voiceLocal * 7));
+    // Never silently flap the mouth when no audio buffer is playing
+    return 0;
   }
 
   // ---- 6 Rich Custom Illustrated Environments ----
@@ -298,13 +297,18 @@
     ctx.arc(0, 18 * scale, 24 * scale, 0, Math.PI);
     ctx.fill();
 
-    // Gesturing hand when speaking!
+    // Resting back arm + expressive gesturing front arm when speaking
+    ctx.strokeStyle = character.shirt;
+    ctx.lineWidth = 22 * scale;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-46 * scale, 56 * scale);
+    ctx.quadraticCurveTo(-60 * scale, 96 * scale, -52 * scale, 134 * scale);
+    ctx.stroke();
+
     if (isSpeaking) {
-      const gestY = 58 * scale + Math.sin(elapsed * 8.5 + charSeed) * 14 * scale;
-      const gestX = 56 * scale + Math.cos(elapsed * 6.5) * 6 * scale;
-      ctx.strokeStyle = character.shirt;
-      ctx.lineWidth = 22 * scale;
-      ctx.lineCap = 'round';
+      const gestY = 56 * scale + Math.sin(elapsed * 8.2 + charSeed) * 13 * scale;
+      const gestX = 56 * scale + Math.cos(elapsed * 6.2) * 5 * scale;
       ctx.beginPath();
       ctx.moveTo(42 * scale, 58 * scale);
       ctx.quadraticCurveTo(64 * scale, 74 * scale, gestX, gestY);
@@ -314,6 +318,11 @@
       ctx.beginPath();
       ctx.arc(gestX, gestY - 4 * scale, 13 * scale, 0, Math.PI * 2);
       ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(46 * scale, 56 * scale);
+      ctx.quadraticCurveTo(58 * scale, 96 * scale, 50 * scale, 134 * scale);
+      ctx.stroke();
     }
 
     // Neck
@@ -549,12 +558,36 @@
       ctx.textAlign = 'center';
       ctx.fillText(isHighlighted ? '✓' : String(idx + 1), -sw / 2 + 32 * scale, sy + 22.5 * scale);
 
-      // Step text (auto-fit clean 2 lines if needed)
+      // Step text cleanly wrapped up to 2 lines (never awkwardly truncated at 20 chars!)
       ctx.fillStyle = '#f8fafc';
-      ctx.font = `600 ${Math.round(11.5 * scale)}px "Inter", sans-serif`;
+      ctx.font = `600 ${Math.round(10.8 * scale)}px "Inter", sans-serif`;
       ctx.textAlign = 'left';
-      const label = stepText.length > 21 ? stepText.slice(0, 20) + '…' : stepText;
-      ctx.fillText(label, -sw / 2 + 48 * scale, sy + 22.5 * scale);
+      ctx.textBaseline = 'middle';
+      const maxTextW = sw - 74 * scale;
+      const words = String(stepText || '').split(/\s+/).filter(Boolean);
+      const stepLines = [];
+      let lineBuf = '';
+      for (const word of words) {
+        const test = lineBuf ? `${lineBuf} ${word}` : word;
+        if (ctx.measureText(test).width <= maxTextW) {
+          lineBuf = test;
+        } else {
+          if (lineBuf) stepLines.push(lineBuf);
+          lineBuf = word;
+          if (stepLines.length === 1) break;
+        }
+      }
+      if (lineBuf && stepLines.length < 2) {
+        let finalL = lineBuf;
+        while (finalL.length > 3 && ctx.measureText(finalL).width > maxTextW) finalL = finalL.slice(0, -1);
+        stepLines.push(finalL);
+      }
+      if (stepLines.length === 1) {
+        ctx.fillText(stepLines[0], -sw / 2 + 48 * scale, sy + 22 * scale);
+      } else {
+        ctx.fillText(stepLines[0] || '', -sw / 2 + 48 * scale, sy + 15.5 * scale);
+        ctx.fillText(stepLines[1] || '', -sw / 2 + 48 * scale, sy + 29.5 * scale);
+      }
       ctx.restore();
     });
 
@@ -581,7 +614,7 @@
 
     const chunkSize = 6;
     const totalChunks = Math.ceil(words.length / chunkSize);
-    const activeWordIdx = Math.min(words.length - 1, Math.floor(clamp01(sceneProgress / 0.9) * words.length));
+    const activeWordIdx = Math.min(words.length - 1, Math.floor(clamp01(sceneProgress) * words.length));
     const chunkIdx = Math.min(totalChunks - 1, Math.floor(activeWordIdx / chunkSize));
     const chunkWords = words.slice(chunkIdx * chunkSize, (chunkIdx + 1) * chunkSize);
     const localHighlight = activeWordIdx - chunkIdx * chunkSize;
@@ -681,6 +714,11 @@
     const scene = scenes[activeIdx];
     const sceneDur = scene.actualDuration || scene.duration || 4;
     const sceneProgress = clamp01(localTime / Math.max(0.4, sceneDur));
+    // Lock caption word highlight to actual spoken audio length (not trailing silence!)
+    const voiceDur = scene.audioBuffer && scene.audioBuffer.duration > 0.3
+      ? scene.audioBuffer.duration
+      : Math.max(0.4, sceneDur - 0.35);
+    const speechProgress = clamp01((localTime - 0.14) / voiceDur);
     const mouthOpen = sampleMouthOpen(scene, localTime);
 
     // 1. Custom Illustrated Environment
@@ -709,10 +747,10 @@
         }
       } else {
         drawCharacter(ctx, {
-          x: w * 0.28, y: charBaseY, scale: scale * 1.05, facing: 1,
+          x: w * 0.28, y: charBaseY, scale: scale * 1.02, facing: 1,
           character: activeChar, isSpeaking: true, mouthOpen, emotion: scene.emotion, elapsed: elapsedSec, charSeed: scene.speakerIdx + 1
         });
-        drawLiveProductMockup(ctx, w * 0.68, h * 0.44, scale * 0.92, plan, scene.demoStepIdx, localTime);
+        drawLiveProductMockup(ctx, w * 0.68, h * 0.40, scale * 0.78, plan, scene.demoStepIdx, localTime);
       }
     } else if (shot === 'speaker-closeup') {
       // Intimate medium close-up of the active speaker talking directly!
@@ -747,23 +785,37 @@
       ctx.scale(enter, enter);
 
       const cardW = Math.min(w * 0.84, 420 * scale);
-      const cardH = Math.round(150 * scale);
+      const hasBadge = Boolean(plan.offerBadge && plan.offerBadge.trim());
+      const cardH = Math.round((hasBadge ? 174 : 150) * scale);
       roundRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 20 * scale);
-      ctx.fillStyle = 'rgba(11, 14, 22, 0.88)';
+      ctx.fillStyle = 'rgba(11, 14, 22, 0.9)';
       ctx.fill();
       ctx.strokeStyle = plan.accent;
       ctx.lineWidth = 2.2 * scale;
       ctx.stroke();
 
+      if (hasBadge) {
+        const badgeText = plan.offerBadge.toUpperCase();
+        ctx.font = `800 ${Math.round(12 * scale)}px "Inter", sans-serif`;
+        const bdw = Math.min(cardW - 36 * scale, ctx.measureText(badgeText).width + 24 * scale);
+        roundRect(ctx, -bdw / 2, -cardH / 2 + 16 * scale, bdw, 24 * scale, 12 * scale);
+        ctx.fillStyle = rgba(plan.accent, 0.25);
+        ctx.fill();
+        ctx.fillStyle = '#e0e7ff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badgeText, 0, -cardH / 2 + 28 * scale);
+      }
+
       ctx.fillStyle = '#ffffff';
-      ctx.font = `800 ${Math.round(30 * scale)}px "Space Grotesk", sans-serif`;
+      ctx.font = `800 ${Math.round(28 * scale)}px "Space Grotesk", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(plan.brand, 0, -24 * scale);
+      ctx.fillText(plan.brand, 0, (hasBadge ? -12 : -24) * scale);
 
       const pulse = 1 + 0.035 * Math.sin(elapsedSec * 8);
       ctx.save();
-      ctx.translate(0, 30 * scale);
+      ctx.translate(0, (hasBadge ? 42 : 30) * scale);
       ctx.scale(pulse, pulse);
       const ctaText = (plan.cta || 'Try It Now') + '  →';
       ctx.font = `800 ${Math.round(19 * scale)}px "Space Grotesk", sans-serif`;
@@ -834,8 +886,8 @@
     ctx.fillText(bLabel, pad + bw / 2, Math.round(28 * scale) + bh / 2 + 0.5);
     ctx.restore();
 
-    // 4. Word-Highlighted Captions with Speaker Badge
-    drawCaptions(ctx, w, h, scene, sceneProgress, plan, scale);
+    // 4. Word-Highlighted Captions with Speaker Badge (synced to actual audio duration!)
+    drawCaptions(ctx, w, h, scene, speechProgress, plan, scale);
 
     // Subtle cut flash on scene change
     if (activeIdx > 0 && localTime < 0.16) {
@@ -897,10 +949,15 @@
       }
     }
 
-    startPlayback(scenes, startOffsetSec, muteSpeakers) {
+    async startPlayback(scenes, startOffsetSec, muteSpeakers) {
       this.stop();
       const ctx = this.ensureContext();
       if (!ctx) return;
+
+      // Always await resume() so Safari/Chrome never drop the opening voice lines!
+      if (ctx.state === 'suspended') {
+        try { await ctx.resume(); } catch {}
+      }
 
       try {
         this.masterGain.disconnect();
@@ -908,7 +965,7 @@
         if (this.mediaDest) this.masterGain.connect(this.mediaDest);
       } catch {}
 
-      const now = ctx.currentTime + 0.04;
+      const now = ctx.currentTime + 0.05;
       let acc = 0;
 
       scenes.forEach((scene) => {
@@ -923,6 +980,9 @@
         const src = ctx.createBufferSource();
         src.buffer = scene.audioBuffer;
         src.connect(this.masterGain);
+        src.onended = () => {
+          this.activeNodes = this.activeNodes.filter((n) => n !== src);
+        };
 
         if (vStart >= startOffsetSec) {
           src.start(now + (vStart - startOffsetSec), 0);
@@ -961,6 +1021,9 @@
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(f, t);
           osc.connect(filter);
+          osc.onended = () => {
+            this.activeNodes = this.activeNodes.filter((n) => n !== osc);
+          };
           osc.start(t);
           osc.stop(t + 2.0);
           this.activeNodes.push(osc);

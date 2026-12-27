@@ -108,7 +108,9 @@
         : ['Type what you need', 'Instant smart results', 'Ready to share today']
     };
 
-    const rawScenes = Array.isArray(rawPlan.scenes) ? rawPlan.scenes.slice(0, sceneCount) : [];
+    const rawScenes = Array.isArray(rawPlan.scenes)
+      ? rawPlan.scenes.filter((s) => s && String(s.narration || '').trim().length > 1).slice(0, sceneCount)
+      : [];
     const scenes = rawScenes.map((s, idx, arr) => {
       const spIdx = isDialogue ? (Number(s.speakerIdx) === 1 ? 1 : 0) : 0;
       const member = cast[spIdx] || cast[0];
@@ -258,9 +260,18 @@
       const pool = [
         { beat: 'Hook', speakerIdx: 0, emotion: 'excited', shot: 'speaker-closeup', demoStepIdx: 0, narration: pick([`Here is a much faster way to get this done with ${brand}.`, `Let me show you how ${brand} saves you hours every week.`]) },
         { beat: 'Demo', speakerIdx: 0, emotion: 'happy', shot: 'phone-demo', demoStepIdx: 1, narration: `${brand} makes everything simple because it ${doesText}.` },
+        { beat: 'Ease', speakerIdx: 0, emotion: 'curious', shot: 'speaker-closeup', demoStepIdx: 1, narration: `Instead of spending hours figuring out complicated tools, you get clean results right away.` },
+        { beat: 'Features', speakerIdx: 0, emotion: 'excited', shot: 'phone-demo', demoStepIdx: 2, narration: `Just open ${brand}, enter what you need, and watch everything come together in seconds.` },
+        { beat: 'Results', speakerIdx: 0, emotion: 'happy', shot: 'speaker-closeup', demoStepIdx: 2, narration: `People love how effortless ${brand} feels from their very first try.` },
+        { beat: 'Why Switch', speakerIdx: 0, emotion: 'excited', shot: 'phone-demo', demoStepIdx: 0, narration: `Whether you are just getting started or scaling up, ${brand} keeps everything fast and simple.` },
+        { beat: 'Trust', speakerIdx: 0, emotion: 'happy', shot: 'speaker-closeup', demoStepIdx: 2, narration: `See why so many people are switching to ${brand} every single day.` },
         { beat: 'CTA', speakerIdx: 0, emotion: 'excited', shot: 'cta-finale', demoStepIdx: 2, narration: `Try ${brand} today — tap the link below to get started!` }
       ];
-      scenes = pool;
+      scenes = durationSec === 10
+        ? [pool[0], pool[1], pool[7]]
+        : durationSec === 30
+        ? [pool[0], pool[1], pool[2], pool[3], pool[4], pool[7]]
+        : pool;
     }
 
     const perSec = Number((durationSec / scenes.length).toFixed(1));

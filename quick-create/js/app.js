@@ -80,17 +80,31 @@
     $('errorBanner').classList.add('hidden');
   }
 
-  // ---- Neural US English TTS Voiceover Fetcher ----
+  // ---- Bulletproof US English TTS Voiceover Fetcher (with automatic client retry!) ----
   async function fetchSceneVoice(narration, voice, signal) {
-    const res = await fetch('/api/quick-create', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'tts', text: narration, voice, rate: 5 }),
-      signal
-    });
-    if (!res.ok) throw new Error(`TTS failed (${res.status})`);
-    const blob = await res.blob();
-    return await QuickCreate.AudioMixer.decodeMp3Blob(blob);
+    let lastErr = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
+      try {
+        const res = await fetch('/api/quick-create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'tts', text: narration, voice, rate: 5 }),
+          signal
+        });
+        if (!res.ok) throw new Error(`TTS failed (${res.status})`);
+        const blob = await res.blob();
+        if (!blob || blob.size < 800) throw new Error('Empty audio payload');
+        const decoded = await QuickCreate.AudioMixer.decodeMp3Blob(blob);
+        if (decoded && decoded.duration > 0.2) return decoded;
+        throw new Error('Decoded audio empty');
+      } catch (err) {
+        if (err.name === 'AbortError') throw err;
+        lastErr = err;
+        await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
+      }
+    }
+    throw lastErr || new Error('Voice synthesis unavailable');
   }
 
   // ---- Canvas & Playback ----
@@ -124,7 +138,7 @@
     $('playPauseIcon').innerHTML = '<polygon points="5 3 19 12 5 21 5 3"/>';
   }
 
-  function startPlayback(fromStart) {
+  async function startPlayback(fromStart) {
     if (!state.plan || state.recording) return;
     if (fromStart || state.currentElapsed >= state.totalDuration - 0.1) {
       state.currentElapsed = 0;
@@ -132,12 +146,14 @@
 
     stopPlayback();
     state.playing = true;
-    state.playAnchorPerf = performance.now();
-    state.playAnchorElapsed = state.currentElapsed;
-
-    QuickCreate.AudioMixer.startPlayback(state.plan.scenes, state.currentElapsed, false);
     $('playPauseLabel').textContent = 'Pause';
     $('playPauseIcon').innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+
+    await QuickCreate.AudioMixer.startPlayback(state.plan.scenes, state.currentElapsed, false);
+    if (!state.playing) return;
+
+    state.playAnchorPerf = performance.now();
+    state.playAnchorElapsed = state.currentElapsed;
 
     function tick(now) {
       if (!state.playing) return;
@@ -155,7 +171,7 @@
   }
 
   // ---- Export Real HD Video (MP4/WebM) with Lip-Synced Characters + Voices + Music ----
-  function exportVideoFile() {
+  async function exportVideoFile() {
     if (!state.plan || state.recording) return;
     const mimeInfo = QuickCreate.CharacterEngine.pickBestVideoMime();
     if (!mimeInfo || typeof HTMLCanvasElement.prototype.captureStream !== 'function') {
@@ -180,7 +196,7 @@
     const vStream = hd.captureStream(30);
     const tracks = [...vStream.getVideoTracks()];
 
-    QuickCreate.AudioMixer.startPlayback(state.plan.scenes, 0, true);
+    await QuickCreate.AudioMixer.startPlayback(state.plan.scenes, 0, true);
     const aStream = QuickCreate.AudioMixer.getStream();
     if (aStream) aStream.getAudioTracks().forEach((t) => tracks.push(t));
 
@@ -286,18 +302,23 @@
         `0 / ${totalScenes} voices ready`
       );
 
-      // Synthesize neural English voiceover for each scene in parallel batches of 3 (fast, ~3s per batch!)
-      for (let i = 0; i < totalScenes; i += 3) {
+      // Synthesize US English voiceover in safe batches of 2 (prevents Edge-TTS drops & guarantees audio!)
+      let missingAudioCount = 0;
+      for (let i = 0; i < totalScenes; i += 2) {
         if (state.canceled || signal.aborted) return;
-        const batch = plan.scenes.slice(i, i + 3);
+        const batch = plan.scenes.slice(i, i + 2);
         await Promise.all(
           batch.map(async (scene) => {
             try {
               const audioBuf = await fetchSceneVoice(scene.narration, scene.voice || state.voice, signal);
               scene.audioBuffer = audioBuf;
               scene.lipEnvelope = QuickCreate.CharacterEngine.buildLipSyncEnvelope(audioBuf);
-              scene.actualDuration = Math.max(scene.duration, audioBuf ? audioBuf.duration + 0.42 : scene.duration);
-            } catch {
+              // Keep natural pacing without long dead silence after a character finishes speaking
+              const voiceEnd = audioBuf.duration + 0.45;
+              scene.actualDuration = Math.min(Math.max(scene.duration, voiceEnd), voiceEnd + 0.65);
+            } catch (err) {
+              if (err.name === 'AbortError') throw err;
+              missingAudioCount += 1;
               scene.audioBuffer = null;
               scene.lipEnvelope = null;
               scene.actualDuration = scene.duration;
