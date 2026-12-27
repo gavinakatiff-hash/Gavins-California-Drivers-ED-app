@@ -94,7 +94,85 @@
     return 'studio';
   }
 
-  function buildSystemPrompt(durationSec, defaultVoice, seed) {
+  // Extract exact brand/company name when the user puts it in quotes (e.g. "Acme Co", 'Quick Create')
+  const META_QUOTED_RE = /\b(two|2|people|ppl|friends|guys|girls|talking|chatting|scene|video|commercial|ad|funny|casual|professional|natural|robotic|seconds?|minutes?|prompt|dialogue|script)\b/i;
+
+  function extractQuotedBrand(prompt) {
+    const raw = String(prompt || '');
+    // Double quotes or smart quotes first (most reliable)
+    const doubleRe = /["\u201C]([^"\u201D]{2,42})["\u201D]/g;
+    let m;
+    while ((m = doubleRe.exec(raw)) !== null) {
+      const candidate = m[1].trim().replace(/^[,.;:!?]+|[,.;:!?]+$/g, '');
+      const wordCount = candidate.split(/\s+/).filter(Boolean).length;
+      if (candidate.length >= 2 && wordCount <= 5 && !META_QUOTED_RE.test(candidate)) {
+        return candidate;
+      }
+    }
+    // Single quotes only when surrounded by non-word boundaries (ignores contractions like don't / Gavin's)
+    const singleRe = /(?:^|[\s(])['\u2018]([^'\u2019]{2,36})['\u2019](?=[\s,.;:!?)"]|$)/g;
+    while ((m = singleRe.exec(raw)) !== null) {
+      const candidate = m[1].trim().replace(/^[,.;:!?]+|[,.;:!?]+$/g, '');
+      const wordCount = candidate.split(/\s+/).filter(Boolean).length;
+      if (candidate.length >= 2 && wordCount <= 4 && !META_QUOTED_RE.test(candidate)) {
+        return candidate;
+      }
+    }
+    return '';
+  }
+
+  function extractBrandFromPrompt(prompt) {
+    const quoted = extractQuotedBrand(prompt);
+    if (quoted) return quoted;
+
+    const raw = String(prompt || '').trim();
+    // Explicit "called X" / "named X" / "company X" / "brand X" / "app X"
+    const namedRe = /\b(?:called|named|company(?:\s+called|\s+named)?|brand(?:\s+called|\s+named)?|business(?:\s+called|\s+named)?|app(?:\s+called|\s+named)?)\s+([A-Z][A-Za-z0-9'&.-]+(?:\s+(?:&|and)?\s*[A-Z][A-Za-z0-9'&.-]+){0,3})/;
+    const namedMatch = raw.match(namedRe);
+    const skip = new Set([
+      'Make', 'Create', 'Generate', 'Write', 'Have', 'Keep', 'Show', 'Promote', 'Tell',
+      'Two', 'One', 'Three', 'People', 'Friends', 'Guys', 'Girls', 'Coworkers', 'Men', 'Women',
+      'My', 'Our', 'Your', 'Their', 'The', 'This', 'That', 'These', 'Those', 'It', 'They', 'We', 'You', 'I',
+      'Scene', 'Video', 'Ad', 'Commercial', 'App', 'Company', 'Business', 'Brand', 'Product', 'Service', 'Website', 'Tool',
+      'A', 'An', 'In', 'On', 'At', 'For', 'With', 'About', 'And', 'But', 'Or', 'So', 'Just', 'Really', 'Please', 'Could', 'Would', 'Should', 'Also', 'When', 'Where', 'What', 'Why', 'How'
+    ]);
+    if (namedMatch) {
+      const cand = namedMatch[1].trim();
+      if (!skip.has(cand.split(/\s+/)[0])) return cand;
+    }
+
+    const stripped = raw
+      .replace(/^.*?\b(?:talking|chatting|conversation|discussing|speaking|scene)\s+(?:at\s+[^,]+?\s+)?(?:about|regarding|on)\s+/i, '')
+      .replace(/^(?:make|create|generate|write|promote)\s+(?:a|an|me\s+a)?\s*(?:\d+\s*(?:sec|second|min|minute)s?\s+)?(?:video\s+)?(?:ad|commercial|scene)\s+(?:for|about|with)?\s*/i, '')
+      .trim();
+
+    const capRe = /\b([A-Z][A-Za-z0-9'&-]+(?:\s+(?:&|and)?\s*[A-Z][A-Za-z0-9'&-]+){0,2})\b/g;
+    let cm;
+    while ((cm = capRe.exec(stripped)) !== null) {
+      const cand = cm[1].trim();
+      if (!skip.has(cand.split(/\s+/)[0])) return cand;
+    }
+    return '';
+  }
+
+  // Strictly extract ONLY a real product-action clause (never meta-prompt instructions!)
+  const META_CLAUSE_RE = /\b(video|commercial|ad|ads|scene|scenes|prompt|prompts|character|characters|voice|voices|robotic|foreign|accent|talking|chatting|conversation|dialogue|script|people|ppl|friends|guys|girls|coworkers|seconds?|minutes?|longer|shorter|faster|slower|pause|pauses|hair|outfit|outfits|sound|sounds|look like|looks like|make sure|should be|have it|keep it|don't make|sitting|standing)\b/i;
+
+  function extractProductPitch(prompt) {
+    const raw = String(prompt || '').trim();
+    const actionRe = /\b(?:that|which)\s+((?:helps?|lets?|allows?|makes?|turns?|tracks?|builds?|finds?|delivers?|bakes?|sells?|connects?|saves?|teaches?|generates?|creates?|fixes?|cleans?|books?|plans?|organizes?|automates?|gives?|offers?|provides?|serves?|roasts?|designs?|prints?|ships?|manages?|counts?|guides?|preps?|prepares?|matches?|monitors?|protects?|trains?|coaches?|handles?|simplifies?|speeds?)\b[^.!?;]{6,85})/i;
+    const m = raw.match(actionRe);
+    if (!m) return '';
+    // Cut off before any trailing meta-instruction joined by "and make sure..." / "and have..." / "so it..."
+    let clause = m[1]
+      .replace(/\s*,?\s*\b(?:and\s+)?(?:make sure|have it|keep it|make it|so it|don't|do not|with \d|with two)\b.*$/i, '')
+      .trim()
+      .replace(/[,;:\s]+$/, '');
+    if (clause.length < 10 || META_CLAUSE_RE.test(clause)) return '';
+    return clause;
+  }
+
+  function buildSystemPrompt(durationSec, defaultVoice, seed, quotedBrand) {
     const sceneCount = durationSec === 10 ? 3 : durationSec === 30 ? 6 : 9;
     const wordTarget = durationSec === 10 ? '22-30' : durationSec === 30 ? '70-85' : '140-165';
     const perSceneSec = Number((durationSec / sceneCount).toFixed(1));
@@ -105,20 +183,23 @@
       'Turn the user request into a vivid, natural, 100% prompt-faithful English animated commercial script in STRICT JSON (no markdown fences).',
       '',
       'STRICT RULES:',
-      '1. NEVER echo or quote the user prompt directions aloud (NEVER say "a scene with 2 people talking" or read the prompt verbatim). Write 100% natural spoken American English.',
-      '2. ACTUALLY EXPLAIN WHAT THE PRODUCT/APP/BUSINESS DOES in clear, concrete, everyday speech using every specific feature or detail from the prompt. ZERO generic clichés ("Looking for something better?", "Stop scrolling!", "No gimmicks", "Made with real care").',
-      '3. CREATIVE VARIETY: ' + angle,
-      '4. CAST & DIALOGUE: If the prompt mentions 2 people / 2 ppl / two friends / 2 guys / 2 girls / coworkers / talking / chatting / conversation / interview / skit, set isDialogue=true and create 2 characters in "cast" with distinct voices (female: ava/emma/jenny/aria/michelle; male: guy/brian/christopher/eric/steffan — e.g. "2 guys" -> guy & brian; "2 women" -> ava & emma; default 2 people -> ava & guy). Alternate speakerIdx (0 and 1) naturally across scenes!',
-      '5. If solo (no 2 people requested), set isDialogue=false, put 1 character in "cast" using voice "' + normalizeVoiceId(defaultVoice) + '", and use speakerIdx=0 for all scenes.',
-      '6. LIVE PRODUCT DEMO MOCKUP: Fill "appDemo" with 3 short, specific, concrete steps/features of what the user\'s app/business actually does (max 34 chars each) and a punchy "demoTitle" (max 24 chars) so the animated phone/card mockup on screen visually demonstrates their actual product!',
-      '7. CAMERA SHOTS: Mix shots naturally: "two-shot" (both talking), "speaker-closeup" (active speaker close-up), "phone-demo" (character beside live animated mockup of the app/product), and "cta-finale" (final scene ONLY).',
-      '8. PACING: Return EXACTLY ' + sceneCount + ' scenes totaling ' + durationSec + 's (~' + perSceneSec + 's each), ' + wordTarget + ' total spoken words.',
-      '9. SOUND LIKE REAL PEOPLE: Write the way two American friends actually talk out loud. Use contractions (it\'s, you\'re, I\'ve, don\'t), casual everyday words, and short natural reactions ("Wait, seriously?", "Okay, that\'s actually smart.", "Huh, I didn\'t know that."). Each line must directly respond to the line before it, like a real back-and-forth. Vary line length (3-18 words). No sales-pitch voice, no buzzwords, no exclamation mark on every line.',
-      '10. NEVER SAY CHARACTER NAMES OUT LOUD. Real friends almost never address each other by name mid-conversation. Do NOT write "Hey Marcus", "You know, Chloe", "Right, Sam?" or any name in narration. Names belong ONLY in the cast array.',
-      '11. Say the brand name at most twice in the whole script. Write narration as plain spoken text: no emojis, no hashtags, no ALL CAPS words (except real acronyms like DMV), no em dashes, no stage directions or parentheses.',
+      '1. NEVER echo, quote, or repeat the user\'s video/style/casting instructions aloud (NEVER repeat phrases like "2 people talking", "make sure it...", "in a cafe", "sound natural", etc.). Only talk about the actual product/business in natural spoken American English.',
+      '2. EXACT BRAND NAME: ' + (quotedBrand
+        ? 'The user explicitly specified the exact company/product name "' + quotedBrand + '". You MUST set "brand" to "' + quotedBrand + '" verbatim and use that EXACT name whenever mentioned — NEVER rename, spell differently, or invent another company name.'
+        : 'Use the EXACT company/app/product name from the prompt as "brand" — NEVER rename, alter, or invent a different brand name.'),
+      '3. ACTUALLY EXPLAIN WHAT THE PRODUCT/APP/BUSINESS DOES in clear, concrete, everyday speech using the specific product details from the prompt. ZERO generic clichés ("Looking for something better?", "Stop scrolling!", "No gimmicks", "Made with real care").',
+      '4. CREATIVE VARIETY: ' + angle,
+      '5. CAST & DIALOGUE: If the prompt mentions 2 people / 2 ppl / two friends / 2 guys / 2 girls / coworkers / talking / chatting / conversation / interview / skit, set isDialogue=true and create 2 characters in "cast" with distinct voices (female: ava/emma/jenny/aria/michelle; male: guy/brian/christopher/eric/steffan — e.g. "2 guys" -> guy & brian; "2 women" -> ava & emma; default 2 people -> ava & guy). Alternate speakerIdx (0 and 1) naturally across scenes!',
+      '6. If solo (no 2 people requested), set isDialogue=false, put 1 character in "cast" using voice "' + normalizeVoiceId(defaultVoice) + '", and use speakerIdx=0 for all scenes.',
+      '7. LIVE PRODUCT DEMO MOCKUP: Fill "appDemo" with 3 short, specific, concrete steps/features of what the user\'s app/business actually does (max 34 chars each) and a punchy "demoTitle" (max 24 chars) so the animated phone/card mockup on screen visually demonstrates their actual product!',
+      '8. CAMERA SHOTS: Mix shots naturally: "two-shot" (both talking), "speaker-closeup" (active speaker close-up), "phone-demo" (character beside live animated mockup of the app/product), and "cta-finale" (final scene ONLY).',
+      '9. PACING: Return EXACTLY ' + sceneCount + ' scenes totaling ' + durationSec + 's (~' + perSceneSec + 's each), ' + wordTarget + ' total spoken words.',
+      '10. SOUND LIKE REAL PEOPLE: Write the way two American friends actually talk out loud. Use contractions (it\'s, you\'re, I\'ve, don\'t), casual everyday words, and short natural reactions ("Wait, seriously?", "Okay, that\'s actually smart.", "Huh, I didn\'t know that."). Each line must directly respond to the line before it, like a real back-and-forth. Vary line length (3-18 words). No sales-pitch voice, no buzzwords, no exclamation mark on every line.',
+      '11. NEVER SAY CHARACTER NAMES OUT LOUD. Real friends almost never address each other by name mid-conversation. Do NOT write "Hey Marcus", "You know, Chloe", "Right, Sam?" or any name in narration. Names belong ONLY in the cast array.',
+      '12. Say the brand name at most twice in the whole script. Write narration as plain spoken text: no emojis, no hashtags, no ALL CAPS words (except real acronyms like DMV), no em dashes, no stage directions or parentheses.',
       '',
       'JSON SCHEMA:',
-      '{"brand":"Exact Brand/App Name","setting":"cafe|gym|office|bakery|outdoor|studio","accentColor":"#hex","cta":"2-4 word CTA","offerBadge":"short offer or empty","caption":"social post caption + 4 hashtags","isDialogue":true/false,"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"What app does","steps":["Concrete step 1","Concrete step 2","Concrete step 3"]},"scenes":[{"beat":"short beat","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"two-shot|speaker-closeup|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"Exact natural spoken English line"}]}'
+      '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Brand/App Name') + '","setting":"cafe|gym|office|bakery|outdoor|studio","accentColor":"#hex","cta":"2-4 word CTA","offerBadge":"short offer or empty","caption":"social post caption + 4 hashtags","isDialogue":true/false,"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"What app does","steps":["Concrete step 1","Concrete step 2","Concrete step 3"]},"scenes":[{"beat":"short beat","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"two-shot|speaker-closeup|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"Exact natural spoken English line"}]}'
     ].join('\n');
   }
 
@@ -231,17 +312,27 @@
     });
 
     const setting = VALID_SETTINGS.has(rawPlan.setting) ? rawPlan.setting : detectSetting(prompt);
+
+    // Enforce exact quoted brand name if the user explicitly put their company name in quotes!
+    const quotedBrand = extractQuotedBrand(prompt);
+    const rawBrand = String(rawPlan.brand || '').trim();
+    const finalBrand = (quotedBrand || rawBrand || 'Featured').slice(0, 32);
+    const wrongBrandRe = (quotedBrand && rawBrand && rawBrand.toLowerCase() !== quotedBrand.toLowerCase() && rawBrand.length >= 2)
+      ? new RegExp('\\b' + escapeRegex(rawBrand) + '\\b', 'gi')
+      : null;
+    const fixBrand = (str) => (wrongBrandRe ? String(str || '').replace(wrongBrandRe, quotedBrand) : String(str || ''));
+
     const appDemo = {
-      demoTitle: String((rawPlan.appDemo && rawPlan.appDemo.demoTitle) || rawPlan.brand || 'Live Demo').slice(0, 26),
+      demoTitle: fixBrand((rawPlan.appDemo && rawPlan.appDemo.demoTitle) || finalBrand || 'Live Demo').slice(0, 26),
       steps: Array.isArray(rawPlan.appDemo && rawPlan.appDemo.steps) && rawPlan.appDemo.steps.length
-        ? rawPlan.appDemo.steps.slice(0, 3).map((x) => String(x).slice(0, 40))
-        : ['Type what you need', 'Instant smart results', 'Ready to share today']
+        ? rawPlan.appDemo.steps.slice(0, 3).map((x) => fixBrand(x).slice(0, 40))
+        : ['Get started in seconds', 'Smart automated workflow', 'Ready whenever you are']
     };
 
     const castNames = cast.map((c) => c.name);
     const rawScenes = Array.isArray(rawPlan.scenes)
       ? rawPlan.scenes
-          .map((s) => (s ? { ...s, narration: sanitizeSpokenLine(s.narration, castNames) } : s))
+          .map((s) => (s ? { ...s, narration: sanitizeSpokenLine(fixBrand(s.narration), castNames) } : s))
           .filter((s) => s && String(s.narration || '').trim().length > 1)
           .slice(0, sceneCount)
       : [];
@@ -269,12 +360,12 @@
 
     return {
       prompt,
-      brand: String(rawPlan.brand || 'Featured').slice(0, 32),
+      brand: finalBrand,
       setting,
       accent,
       cta: String(rawPlan.cta || 'Try It Now').slice(0, 26),
       offerBadge: String(rawPlan.offerBadge || '').slice(0, 36),
-      caption: String(rawPlan.caption || `${rawPlan.brand || 'Check this out'} — try it today! #SmallBusiness #Reels`),
+      caption: fixBrand(rawPlan.caption || `${finalBrand} — try it today! #SmallBusiness #Reels`),
       aspectRatio,
       durationSec,
       isDialogue,
@@ -287,19 +378,21 @@
   async function generateWithFreeLlm({ prompt, durationSec, aspectRatio, voice, signal }) {
     const seed = Math.floor(Math.random() * 999999);
     const sceneCount = durationSec === 10 ? 3 : durationSec === 30 ? 6 : 9;
-    const sysPrompt = buildSystemPrompt(durationSec, voice, seed);
-    const userMsg = `Variation #${seed}. Length: ${durationSec}s (${sceneCount} scenes, ${aspectRatio}). Default solo voice: ${voice}.\n\nUser prompt: ${prompt}`;
+    const quotedBrand = extractQuotedBrand(prompt);
+    const sysPrompt = buildSystemPrompt(durationSec, voice, seed, quotedBrand);
+    const brandNote = quotedBrand ? `\nExact company/product name (use verbatim): "${quotedBrand}"` : '';
+    const userMsg = `Variation #${seed}. Length: ${durationSec}s (${sceneCount} scenes, ${aspectRatio}). Default solo voice: ${voice}.${brandNote}\n\nUser prompt: ${prompt}`;
 
-    // 1. Browser-direct free LLM (visitor's own IP!)
-    for (const modelName of ['openai-fast', 'openai']) {
+    // 1. Browser-direct free LLM (openai-fast is the reliable free tier; retry once on transient 503!)
+    for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const res = await fetch(POLLINATIONS_DIRECT, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            model: modelName,
-            seed,
-            temperature: 1.0,
+            model: 'openai-fast',
+            seed: seed + attempt,
+            temperature: 0.9,
             messages: [
               { role: 'system', content: sysPrompt },
               { role: 'user', content: userMsg }
@@ -307,7 +400,10 @@
           }),
           signal
         });
-        if (!res.ok) continue;
+        if (!res.ok) {
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 650));
+          continue;
+        }
         const data = await res.json();
         const txt = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
         if (!txt) continue;
@@ -317,6 +413,7 @@
         }
       } catch (err) {
         if (err.name === 'AbortError') throw err;
+        if (attempt === 0) await new Promise((r) => setTimeout(r, 650));
       }
     }
 
@@ -325,7 +422,7 @@
       const res = await fetch('/api/quick-create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'script', prompt, durationSec, aspectRatio, voice, seed }),
+        body: JSON.stringify({ action: 'script', prompt, durationSec, aspectRatio, voice, seed, quotedBrand }),
         signal
       });
       if (res.ok) {
@@ -347,19 +444,13 @@
     const twoGuys = /\b(2|two)\s*(guys|men|bros|dudes|boys)\b/i.test(raw);
     const twoWomen = /\b(2|two)\s*(girls|women|ladies|sisters)\b/i.test(raw);
 
-    const stripped = raw
-      .replace(/^.*?\b(?:talking|chatting|conversation|discussing|speaking|scene)\s+(?:at\s+[^,]+?\s+)?(?:about|regarding|on)\s+/i, '')
-      .replace(/^(?:make|create|generate|write)\s+(?:a|an|me\s+a)?\s*(?:\d+\s*(?:sec|second|min|minute)s?\s+)?(?:video\s+)?(?:ad|commercial|scene)\s+(?:for|about|with)?\s*/i, '')
-      .trim();
+    const extractedBrand = extractBrandFromPrompt(raw);
+    const brand = extractedBrand || 'Our App';
+    const hasBrand = Boolean(extractedBrand);
 
-    const skip = new Set(['Make', 'Create', 'Two', 'My', 'Our', 'The', 'This', 'That', 'Scene', 'Video', 'App', 'A', 'An']);
-    const brandMatch = stripped.match(/\b([A-Z][A-Za-z0-9'&-]+(?:\s+(?:&|and)?\s*[A-Z][A-Za-z0-9'&-]+){0,2})\b/);
-    const brand = brandMatch && !skip.has(brandMatch[1].split(' ')[0]) ? brandMatch[1] : 'Our App';
-
-    const doesMatch = stripped.match(/\b(?:that|which|it)\s+([^.!?]{8,110})/i);
-    const hasDoes = Boolean(doesMatch);
-    const doesText = hasDoes ? doesMatch[1].trim().replace(/[,;]+$/, '') : stripped.slice(0, 90);
-    const hasBrand = brand !== 'Our App';
+    // Strictly extract ONLY genuine product-action description — NEVER echo meta-prompt instructions!
+    const doesText = extractProductPitch(raw);
+    const hasDoes = Boolean(doesText);
     const setting = detectSetting(raw);
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -374,9 +465,9 @@
       : [{ name: soloMeta ? soloMeta.defaultName : 'Chloe', voice: normVoice }];
 
     const demoSteps = [
-      `Open ${brand} in seconds`,
-      doesText.slice(0, 36),
-      'Instant ready-to-use results'
+      hasBrand ? `Open ${brand} in seconds` : 'Get started in seconds',
+      hasDoes ? doesText.slice(0, 36) : 'Fast, effortless experience',
+      'Ready whenever you need it'
     ];
 
     let scenes;
@@ -384,11 +475,11 @@
       // Natural friend-to-friend back-and-forth: reactive, casual, no names spoken aloud
       const explain = hasDoes
         ? (hasBrand
-            ? pick([`Oh, it's this app called ${brand}. It basically ${doesText}.`, `It's ${brand}. It ${doesText}, and it's honestly so easy.`])
-            : pick([`Oh, it's this app I found. It basically ${doesText}.`, `It's this new app. It ${doesText}, and it's honestly so easy.`]))
+            ? pick([`It's called ${brand}. It basically ${doesText}.`, `It's ${brand}. It ${doesText}, and it's honestly so easy.`])
+            : pick([`Oh, it's this new thing I found. It basically ${doesText}.`, `It ${doesText}, and it's honestly so easy.`]))
         : (hasBrand
             ? pick([`Oh, it's ${brand}. I use it pretty much every day now.`, `It's called ${brand}. Honestly, I can't believe I didn't find it sooner.`])
-            : `Oh, it's this app I found. I use it pretty much every day now.`);
+            : `Oh, it's this new thing I found. I use it pretty much every day now.`);
       const pool = [
         { beat: 'Hook', speakerIdx: 0, emotion: 'curious', shot: 'two-shot', demoStepIdx: 0, narration: pick([`Okay, what are you looking at? You've been smiling at your phone for like five minutes.`, `Wait, what is that? That looks way easier than what I've been doing.`, `Hold on, how'd you get that done so fast?`]) },
         { beat: 'Explain', speakerIdx: 1, emotion: 'happy', shot: 'phone-demo', demoStepIdx: 1, narration: explain },
@@ -435,7 +526,7 @@
         accentColor: '#6366f1',
         cta: 'Try It Now',
         offerBadge: '',
-        caption: `${brand} — ${doesText}.\n\n#SmallBusiness #Reels #TikTok`,
+        caption: hasDoes ? `${brand} — ${doesText}.\n\n#SmallBusiness #Reels #TikTok` : `${brand} — try it today!\n\n#SmallBusiness #Reels #TikTok`,
         isDialogue,
         cast,
         appDemo: { demoTitle: brand, steps: demoSteps },
@@ -454,6 +545,9 @@
   QuickCreate.StoryEngine = {
     createCommercialPlan,
     sanitizeSpokenLine,
+    extractQuotedBrand,
+    extractBrandFromPrompt,
+    extractProductPitch,
     buildLocalFallback,
     normalizePlan,
     normalizeVoiceId,

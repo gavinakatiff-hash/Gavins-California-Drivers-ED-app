@@ -192,7 +192,7 @@ export async function GET(request) {
   const url = new URL(request.url);
   if (url.searchParams.get("action") === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v3.4",
+      engine: "quick-create-custom-animation-v3.5",
       free: true,
       voices: Object.keys(VOICE_CHAINS).filter((v) => v !== "andrew"),
     });
@@ -252,30 +252,37 @@ export async function POST(request) {
       const sceneCount = durationSec === 10 ? 3 : durationSec === 30 ? 6 : 9;
       const perSceneSec = Number((durationSec / sceneCount).toFixed(1));
       const seed = Number(body.seed) || Math.floor(Math.random() * 999999);
+      const quotedBrand = String(body.quotedBrand || "").trim().slice(0, 42);
 
       const sys = [
         "You are a creative director for a 2D animated commercial studio.",
         "Return ONLY valid JSON (no markdown fences) matching:",
-        '{"brand":"Exact Name","setting":"cafe|gym|office|bakery|outdoor|studio","accentColor":"#hex","cta":"2-4 words","offerBadge":"","caption":"social caption + 4 hashtags","isDialogue":true/false,"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"What app does","steps":["Concrete step 1","Concrete step 2","Concrete step 3"]},"scenes":[{"beat":"label","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"two-shot|speaker-closeup|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"natural spoken US English"}]}',
-        "Rules: NEVER echo meta-prompt instructions aloud. Clearly explain what the product/app ACTUALLY does. Use natural conversational contractions (it's, don't, you'll) and casual rhythm so speech sounds human. If 2 people/friends/guys/girls talking, set isDialogue=true, provide 2 characters in cast with gender-matched voices, and alternate speakerIdx 0 and 1. Write it like two real American friends talking: each line reacts directly to the previous one, short natural reactions, varied line length, no sales-pitch voice. NEVER say character names in narration (no 'Hey Marcus', no 'right, Chloe?') — names only go in the cast array. Mention the brand at most twice. No emojis, hashtags, em dashes, or stage directions in narration. Return exactly " + sceneCount + " scenes with cta-finale on the last scene."
+        '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Name') + '","setting":"cafe|gym|office|bakery|outdoor|studio","accentColor":"#hex","cta":"2-4 words","offerBadge":"","caption":"social caption + 4 hashtags","isDialogue":true/false,"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"What app does","steps":["Concrete step 1","Concrete step 2","Concrete step 3"]},"scenes":[{"beat":"label","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"two-shot|speaker-closeup|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"natural spoken US English"}]}',
+        "Rules: NEVER echo or repeat meta-prompt instructions aloud. " +
+          (quotedBrand ? `EXACT BRAND NAME: "${quotedBrand}" — use this exact spelling verbatim as brand and whenever spoken, never rename it. ` : "Use the exact brand/company name from the prompt verbatim — never rename it. ") +
+          "Clearly explain what the product/app ACTUALLY does. Use natural conversational contractions (it's, don't, you'll) and casual rhythm so speech sounds human. If 2 people/friends/guys/girls talking, set isDialogue=true, provide 2 characters in cast with gender-matched voices, and alternate speakerIdx 0 and 1. Write it like two real American friends talking: each line reacts directly to the previous one, short natural reactions, varied line length, no sales-pitch voice. NEVER say character names in narration (no 'Hey Marcus', no 'right, Chloe?') — names only go in the cast array. Mention the brand at most twice. No emojis, hashtags, em dashes, or stage directions in narration. Return exactly " + sceneCount + " scenes with cta-finale on the last scene."
       ].join("\n");
 
-      for (const modelName of ["openai-fast", "openai"]) {
+      const brandNote = quotedBrand ? `\nExact company/product name (use verbatim): "${quotedBrand}"` : "";
+      for (let attempt = 0; attempt < 2; attempt++) {
         try {
           const r = await fetch(POLLINATIONS_TEXT_URL, {
             method: "POST",
-            headers: { "Content-Type": "application/json", "User-Agent": "QuickCreate/3.2" },
+            headers: { "Content-Type": "application/json", "User-Agent": "QuickCreate/3.5" },
             body: JSON.stringify({
-              model: modelName,
-              seed,
-              temperature: 1.0,
+              model: "openai-fast",
+              seed: seed + attempt,
+              temperature: 0.9,
               messages: [
                 { role: "system", content: sys },
-                { role: "user", content: `Variation #${seed}. Length: ${durationSec}s (${sceneCount} scenes). Solo voice: ${voice}.\n\nPrompt: ${prompt}` },
+                { role: "user", content: `Variation #${seed}. Length: ${durationSec}s (${sceneCount} scenes). Solo voice: ${voice}.${brandNote}\n\nPrompt: ${prompt}` },
               ],
             }),
           });
-          if (!r.ok) continue;
+          if (!r.ok) {
+            if (attempt === 0) await new Promise((res) => setTimeout(res, 550));
+            continue;
+          }
           const d = await r.json();
           let txt = d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
           if (!txt) continue;
