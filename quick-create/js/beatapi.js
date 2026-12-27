@@ -3,7 +3,14 @@
 
   const QuickCreate = (global.QuickCreate = global.QuickCreate || {});
   const KEY_STORAGE = 'quickcreate_beatapi_key_v1';
-  const BEATAPI_DIRECT_BASE = 'https://api.beatapi.io';
+  const PROVIDER_STORAGE = 'quickcreate_provider_v1';
+  const LTX25_DIRECT = 'https://lightricks-ltx-2-5.hf.space';
+
+  const RATIO_DIMS = {
+    '9:16': { width: 512, height: 896 },
+    '1:1': { width: 768, height: 768 },
+    '16:9': { width: 896, height: 512 }
+  };
 
   function getSavedKey() {
     try {
@@ -23,11 +30,28 @@
     }
   }
 
+  function getSavedProvider() {
+    try {
+      const p = localStorage.getItem(PROVIDER_STORAGE);
+      return p === 'beatapi' ? 'beatapi' : 'ltx-2.5';
+    } catch {
+      return 'ltx-2.5';
+    }
+  }
+
+  function saveProvider(provider) {
+    try {
+      localStorage.setItem(PROVIDER_STORAGE, provider === 'beatapi' ? 'beatapi' : 'ltx-2.5');
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   function isHostedHttp() {
     return location.protocol === 'http:' || location.protocol === 'https:';
   }
 
-  function buildAuthHeaders(includeJson) {
+  function buildHeaders(includeJson) {
     const headers = { Accept: 'application/json' };
     if (includeJson) headers['Content-Type'] = 'application/json';
     const userKey = getSavedKey();
@@ -44,43 +68,29 @@
     return `A lively, authentic social media commercial video featuring real, expressive people genuinely experiencing and enthusiastically showcasing: ${clean}. Filmed with warm natural lighting, crisp cinematic camera movement, realistic human interactions, natural spoken dialogue, and realistic ambient sound.`;
   }
 
-  function extractDirectTask(json) {
-    const d = json && json.data ? json.data : json || {};
-    const mediaList = d.output && Array.isArray(d.output.media) ? d.output.media : [];
-    const videoEntry = mediaList.find((m) => m && m.url && (!m.type || m.type === 'video')) || mediaList[0];
-    return {
-      taskId: d.id || d.task_id || null,
-      status: String(d.status || 'queued').toLowerCase(),
-      pollAfterSeconds: Math.max(3, Math.min(15, Number(d.poll_after_seconds) || 6)),
-      videoUrl: (videoEntry && videoEntry.url) || (d.output && d.output.url) || d.video_url || null,
-      error: d.error_message || d.error || null,
-      model: d.model || 'muse-video-2'
-    };
-  }
-
   async function checkServerConfig() {
     if (!isHostedHttp()) {
-      return { serverKeyConfigured: false, useProxy: false };
+      return { beatApiServerKeyConfigured: false, useProxy: false };
     }
     try {
       const res = await fetch('/api/quick-create?action=config', { cache: 'no-store' });
-      if (!res.ok) return { serverKeyConfigured: false, useProxy: false };
+      if (!res.ok) return { beatApiServerKeyConfigured: false, useProxy: false };
       const data = await res.json();
       return {
-        serverKeyConfigured: Boolean(data && data.serverKeyConfigured),
+        beatApiServerKeyConfigured: Boolean(data && data.beatApiServerKeyConfigured),
         useProxy: true
       };
     } catch {
-      return { serverKeyConfigured: false, useProxy: false };
+      return { beatApiServerKeyConfigured: false, useProxy: false };
     }
   }
 
-  async function createVideoTask({ prompt, aspectRatio, duration, useProxy }) {
+  async function createVideoTask({ prompt, aspectRatio, duration, provider, useProxy }) {
     if (useProxy) {
       const res = await fetch('/api/quick-create', {
         method: 'POST',
-        headers: buildAuthHeaders(true),
-        body: JSON.stringify({ prompt, aspectRatio, duration })
+        headers: buildHeaders(true),
+        body: JSON.stringify({ prompt, aspectRatio, duration, provider })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -91,47 +101,35 @@
       return data;
     }
 
-    // Direct BeatAPI call fallback (e.g. when opened directly from file://)
-    const apiKey = getSavedKey();
-    if (!apiKey) {
-      const err = new Error('Add your BeatAPI key to generate Muse Video 2 ads.');
-      err.code = 'MISSING_API_KEY';
-      throw err;
-    }
-
-    const res = await fetch(`${BEATAPI_DIRECT_BASE}/v1/videos/tasks`, {
+    // Direct free LTX-2.5 fallback when opened locally from file://
+    const dims = RATIO_DIMS[aspectRatio] || RATIO_DIMS['9:16'];
+    const res = await fetch(`${LTX25_DIRECT}/gradio_api/call/run`, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'Idempotency-Key': (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random())
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: 'muse-video-2',
-        prompt: buildPeopleAdPrompt(prompt),
-        duration,
-        aspect_ratio: aspectRatio,
-        resolution: '720p',
-        generate_audio: true,
-        audio_prompt: 'Natural spoken human dialogue, authentic real-world ambient sounds, and subtle upbeat modern commercial background music.'
+        data: [buildPeopleAdPrompt(prompt), null, dims.height, dims.width, Math.min(10, duration), 42, 'conv', false, true, true]
       })
     });
-
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const err = new Error(data.error_message || data.message || `BeatAPI error (${res.status})`);
-      err.code = res.status === 401 ? 'INVALID_API_KEY' : 'API_ERROR';
-      throw err;
+    if (!res.ok || !data.event_id) {
+      throw new Error('Could not reach free LTX-2.5 worker. Try again in a moment.');
     }
-    return extractDirectTask(data);
+    return {
+      provider: 'ltx-2.5',
+      model: 'LTX-2.5 (Free)',
+      taskId: data.event_id,
+      status: 'queued',
+      pollAfterSeconds: 2
+    };
   }
 
-  async function pollVideoTask({ taskId, useProxy }) {
+  async function waitOrPollTask({ taskId, provider, useProxy, signal }) {
     if (useProxy) {
-      const res = await fetch(`/api/quick-create?taskId=${encodeURIComponent(taskId)}`, {
-        headers: buildAuthHeaders(false),
-        cache: 'no-store'
+      const url = `/api/quick-create?provider=${encodeURIComponent(provider)}&taskId=${encodeURIComponent(taskId)}`;
+      const res = await fetch(url, {
+        headers: buildHeaders(false),
+        cache: 'no-store',
+        signal
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -140,47 +138,48 @@
       return data;
     }
 
-    const apiKey = getSavedKey();
-    const res = await fetch(`${BEATAPI_DIRECT_BASE}/v1/tasks/${encodeURIComponent(taskId)}`, {
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        Accept: 'application/json'
+    // Direct SSE read for file:// local mode
+    const res = await fetch(`${LTX25_DIRECT}/gradio_api/call/run/${encodeURIComponent(taskId)}`, { signal });
+    const text = await res.text();
+    const lines = text.split('\n');
+    let evt = '';
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (line.startsWith('event:')) evt = line.slice(6).trim();
+      else if (line.startsWith('data:') && evt === 'complete') {
+        const parsed = JSON.parse(line.slice(5).trim());
+        const first = Array.isArray(parsed) ? parsed[0] : parsed;
+        const vUrl = (first && first.url) || (first && first.video && first.video.url);
+        if (vUrl) return { status: 'succeeded', videoUrl: vUrl, provider: 'ltx-2.5', model: 'LTX-2.5 (Free)' };
+      } else if (line.startsWith('data:') && evt === 'error') {
+        return { status: 'failed', error: 'Free GPU worker returned an error. Try again!' };
       }
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data.error_message || data.message || `BeatAPI status error (${res.status})`);
     }
-    return extractDirectTask(data);
+    return { status: 'failed', error: 'No video returned by LTX-2.5.' };
   }
 
-  function buildDownloadUrl(taskId, videoUrl, useProxy) {
-    if (useProxy && taskId && !getSavedKey()) {
-      return `/api/quick-create?download=${encodeURIComponent(taskId)}`;
-    }
-    return videoUrl;
-  }
+  async function downloadVideoFile(entry, useProxy) {
+    if (useProxy) {
+      const proxyUrl = entry.provider === 'beatapi'
+        ? `/api/quick-create?download=${encodeURIComponent(entry.taskId)}`
+        : `/api/quick-create?downloadUrl=${encodeURIComponent(entry.videoUrl)}`;
 
-  async function downloadVideoFile(taskId, videoUrl, useProxy) {
-    if (useProxy && taskId) {
-      const res = await fetch(`/api/quick-create?download=${encodeURIComponent(taskId)}`, {
-        headers: buildAuthHeaders(false)
-      });
+      const res = await fetch(proxyUrl, { headers: buildHeaders(false) });
       if (res.ok) {
         const blob = await res.blob();
         const objectUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = objectUrl;
-        a.download = `quick-create-${taskId}.mp4`;
+        a.download = `quick-create-${entry.taskId || 'video'}.mp4`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(objectUrl), 2500);
         return;
       }
     }
-    // Fallback direct open/download
+
     const a = document.createElement('a');
-    a.href = videoUrl;
-    a.download = `quick-create-${taskId || 'video'}.mp4`;
+    a.href = entry.videoUrl;
+    a.download = `quick-create-${entry.taskId || 'video'}.mp4`;
     a.target = '_blank';
     a.rel = 'noopener';
     a.click();
@@ -189,10 +188,11 @@
   QuickCreate.API = {
     getSavedKey,
     saveKey,
+    getSavedProvider,
+    saveProvider,
     checkServerConfig,
     createVideoTask,
-    pollVideoTask,
-    buildDownloadUrl,
+    waitOrPollTask,
     downloadVideoFile
   };
 })(window);

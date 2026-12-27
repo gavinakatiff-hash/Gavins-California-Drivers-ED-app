@@ -602,7 +602,8 @@ html, body {
 
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field span { font-size: 12px; font-weight: 600; color: var(--text-muted); }
-.field input {
+.field input,
+.field select {
   width: 100%;
   background: var(--bg);
   border: 1px solid var(--border-strong);
@@ -613,7 +614,9 @@ html, body {
   font-size: 13.5px;
   outline: none;
 }
-.field input:focus { border-color: var(--accent); }
+.field input:focus,
+.field select:focus { border-color: var(--accent); }
+.field select option { background: var(--surface); color: var(--text); }
 .field-hint { font-size: 11.5px; color: var(--text-muted); line-height: 1.45; }
 .field-hint code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; color: #e2e8f0; }
 
