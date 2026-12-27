@@ -81,15 +81,15 @@
       difficulty: 3,
       diffLabel: 'MEDIUM',
       diffClass: 'diff-med',
-      gridCols: 3,
-      gridRows: 6,
-      safehouseOffset: { col: 2, row: -5 },
+      gridCols: 4,
+      gridRows: 7,
+      safehouseOffset: { col: 3, row: -6 },
       reward: 400,
       policeCount: 2,
       policeSpeed: 420,
       policeTurnRate: 3.5,
-      trafficCount: 12,
-      roadblockCount: 3,
+      trafficCount: 16,
+      roadblockCount: 4,
       hasChopper: false,
       hasSwat: false,
       theme: {
@@ -111,15 +111,15 @@
       difficulty: 4,
       diffLabel: 'MEDIUM+',
       diffClass: 'diff-med',
-      gridCols: 4,
-      gridRows: 6,
-      safehouseOffset: { col: -3, row: -5 },
-      reward: 600,
+      gridCols: 6,
+      gridRows: 10,
+      safehouseOffset: { col: -5, row: -9 },
+      reward: 650,
       policeCount: 3,
       policeSpeed: 448,
       policeTurnRate: 3.7,
-      trafficCount: 16,
-      roadblockCount: 4,
+      trafficCount: 26,
+      roadblockCount: 8,
       hasChopper: false,
       hasSwat: false,
       theme: {
@@ -141,15 +141,15 @@
       difficulty: 5,
       diffLabel: 'HARD',
       diffClass: 'diff-hard',
-      gridCols: 4,
-      gridRows: 7,
-      safehouseOffset: { col: 3, row: -6 },
-      reward: 850,
+      gridCols: 8,
+      gridRows: 13,
+      safehouseOffset: { col: 7, row: -12 },
+      reward: 950,
       policeCount: 3,
       policeSpeed: 476,
       policeTurnRate: 3.9,
-      trafficCount: 20,
-      roadblockCount: 5,
+      trafficCount: 38,
+      roadblockCount: 12,
       hasChopper: false,
       hasSwat: true,
       theme: {
@@ -171,15 +171,15 @@
       difficulty: 6,
       diffLabel: 'HARD+',
       diffClass: 'diff-hard',
-      gridCols: 4,
-      gridRows: 8,
-      safehouseOffset: { col: -3, row: -7 },
-      reward: 1150,
+      gridCols: 10,
+      gridRows: 16,
+      safehouseOffset: { col: -9, row: -15 },
+      reward: 1350,
       policeCount: 4,
       policeSpeed: 504,
       policeTurnRate: 4.1,
-      trafficCount: 24,
-      roadblockCount: 6,
+      trafficCount: 52,
+      roadblockCount: 18,
       hasChopper: true,
       hasSwat: true,
       theme: {
@@ -201,15 +201,15 @@
       difficulty: 7,
       diffLabel: 'VERY HARD',
       diffClass: 'diff-extreme',
-      gridCols: 5,
-      gridRows: 8,
-      safehouseOffset: { col: 4, row: -7 },
-      reward: 1550,
+      gridCols: 12,
+      gridRows: 20,
+      safehouseOffset: { col: 11, row: -19 },
+      reward: 1900,
       policeCount: 4,
       policeSpeed: 534,
       policeTurnRate: 4.25,
-      trafficCount: 28,
-      roadblockCount: 8,
+      trafficCount: 68,
+      roadblockCount: 26,
       hasChopper: true,
       hasSwat: true,
       theme: {
@@ -231,15 +231,15 @@
       difficulty: 8,
       diffLabel: 'EXTREME',
       diffClass: 'diff-extreme',
-      gridCols: 5,
-      gridRows: 9,
-      safehouseOffset: { col: -4, row: -8 },
-      reward: 2500,
+      gridCols: 15,
+      gridRows: 25,
+      safehouseOffset: { col: -14, row: -24 },
+      reward: 3000,
       policeCount: 5,
       policeSpeed: 562,
       policeTurnRate: 4.4,
-      trafficCount: 32,
-      roadblockCount: 10,
+      trafficCount: 88,
+      roadblockCount: 36,
       hasChopper: true,
       hasSwat: true,
       theme: {
@@ -994,6 +994,8 @@
     }
 
     // Scatter collectible gold coins & boost pads across the entire open city grid!
+    const coinDensity = heist.gridRows >= 12 ? 0.24 : 0.4;
+    const boostDensity = heist.gridRows >= 12 ? 0.11 : 0.16;
     for (let c = city.minCol; c <= city.maxCol; c++) {
       for (let r = city.minRow; r <= city.maxRow; r++) {
         // Keep start pickup street & safehouse plaza clear of clutter
@@ -1001,7 +1003,7 @@
         if (c === city.safehouse.col && r === city.safehouse.row) continue;
 
         // Vertical street coins between (c, r) and (c, r+1)
-        if (r < city.maxRow - 1 && rand() < 0.42) {
+        if (r < city.maxRow - 1 && rand() < coinDensity) {
           for (let k = 1; k <= 3; k++) {
             roadCoins.push({
               x: nodeX(c),
@@ -1013,7 +1015,7 @@
           }
         }
         // Horizontal street coins between (c, r) and (c+1, r)
-        if (c < city.maxCol && rand() < 0.42) {
+        if (c < city.maxCol && rand() < coinDensity) {
           for (let k = 1; k <= 3; k++) {
             roadCoins.push({
               x: nodeX(c) + (STRIDE * k) / 4,
@@ -1025,14 +1027,14 @@
           }
         }
         // Occasional green turbo pad on mid-blocks
-        if (r < city.maxRow - 1 && rand() < 0.16) {
+        if (r < city.maxRow - 1 && rand() < boostDensity) {
           boostPads.push({
             x: nodeX(c),
             y: nodeY(r) + STRIDE * 0.5,
             angle: -Math.PI / 2,
             used: false,
           });
-        } else if (c < city.maxCol && rand() < 0.16) {
+        } else if (c < city.maxCol && rand() < boostDensity) {
           boostPads.push({
             x: nodeX(c) + STRIDE * 0.5,
             y: nodeY(r),
@@ -1046,7 +1048,7 @@
     // Place partial roadblocks sparingly across city mid-blocks (always leaving room to drive around)
     let rbPlaced = 0;
     let attempts = 0;
-    while (rbPlaced < heist.roadblockCount && attempts < 80) {
+    while (rbPlaced < heist.roadblockCount && attempts < 260) {
       attempts++;
       const c = city.minCol + Math.floor(rand() * (city.maxCol - city.minCol));
       const r = city.minRow + Math.floor(rand() * (city.maxRow - 1 - city.minRow));
@@ -1635,7 +1637,7 @@
     const lastTrail = playerTrail[playerTrail.length - 1];
     if (!lastTrail || Math.hypot(player.x - lastTrail.x, player.y - lastTrail.y) > 72) {
       playerTrail.push({ x: player.x, y: player.y });
-      if (playerTrail.length > 260) {
+      if (playerTrail.length > 650) {
         playerTrail.shift();
         policeCars.forEach((c) => { c.trailIdx = Math.max(0, c.trailIdx - 1); });
       }
@@ -1718,7 +1720,7 @@
       cop.heading += turnStep;
 
       const cornerSlow = Math.abs(diff) > 0.7 ? 0.68 : 1.0;
-      const farBoost = distToPlayer > 720 ? 1.16 : 1.0;
+      const farBoost = distToPlayer > 1150 ? 1.24 : distToPlayer > 720 ? 1.14 : 1.0;
       const desiredSpd = cop.maxSpeed * cornerSlow * farBoost * (isHeadOn ? 0.45 : 1.0);
 
       const cfx = Math.cos(cop.heading);
@@ -2237,61 +2239,69 @@
   }
 
   function drawCityBlocks(theme) {
-    city.blocks.forEach((b) => {
-      const left = b.bx * STRIDE + ROAD_W / 2;
-      const top = b.by * STRIDE + ROAD_W / 2;
-      if (left + BLOCK_W < camX - W / 2 - 40 || left > camX + W / 2 + 40) return;
-      if (top + BLOCK_W < camY - H / 2 - 40 || top > camY + H / 2 + 40) return;
+    // Only visit visible city blocks around the camera so massive Level 7-8 maps stay silky 60fps!
+    const minBx = Math.max(city.minCol, Math.floor((camX - W / 2 - BLOCK_W) / STRIDE));
+    const maxBx = Math.min(city.maxCol - 1, Math.ceil((camX + W / 2 + BLOCK_W) / STRIDE));
+    const minBy = Math.max(city.minRow, Math.floor((camY - H / 2 - BLOCK_W) / STRIDE));
+    const maxBy = Math.min(city.maxRow - 1, Math.ceil((camY + H / 2 + BLOCK_W) / STRIDE));
 
-      // Sidewalk curb around entire city block
-      ctx.fillStyle = theme.sidewalk;
-      roundRect(ctx, left, top, BLOCK_W, BLOCK_W, 14);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-      ctx.lineWidth = 3;
-      ctx.stroke();
+    for (let bx = minBx; bx <= maxBx; bx++) {
+      for (let by = minBy; by <= maxBy; by++) {
+        const b = city.blocks.get(`${bx},${by}`);
+        if (!b) continue;
+        const left = b.bx * STRIDE + ROAD_W / 2;
+        const top = b.by * STRIDE + ROAD_W / 2;
 
-      if (b.isRobbery) {
-        drawRobberyBlock(left, top, currentHeist);
-        return;
+        // Sidewalk curb around entire city block
+        ctx.fillStyle = theme.sidewalk;
+        roundRect(ctx, left, top, BLOCK_W, BLOCK_W, 14);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        if (b.isRobbery) {
+          drawRobberyBlock(left, top, currentHeist);
+          continue;
+        }
+
+        // Building footprint inset from sidewalk
+        const pad = b.roofPad;
+        const bw = BLOCK_W - pad * 2;
+        const bh = BLOCK_W - pad * 2;
+
+        // Building drop shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
+        roundRect(ctx, left + pad + 8, top + pad + 8, bw, bh, 8);
+        ctx.fill();
+
+        // Main roof
+        ctx.fillStyle = b.color;
+        roundRect(ctx, left + pad, top + pad, bw, bh, 8);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Inner rooftop parapet / skylights
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.fillRect(left + pad + 18, top + pad + 18, bw - 36, bh - 36);
+
+        ctx.fillStyle = b.windowColor;
+        ctx.fillRect(left + pad + 32, top + pad + 32, bw - 64, 16);
+        ctx.fillRect(left + pad + 32, top + pad + bh - 48, bw - 64, 16);
+
+        if (b.hasAc) {
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(left + pad + 44, top + pad + 70, 34, 26);
+          ctx.fillRect(left + pad + bw - 82, top + pad + 76, 28, 22);
+        }
+
+        // Corner streetlamps on block sidewalks
+        drawStreetLamp(left + 10, top + 10);
+        drawStreetLamp(left + BLOCK_W - 10, top + BLOCK_W - 10);
       }
-
-      // Building footprint inset from sidewalk
-      const pad = b.roofPad;
-      const bw = BLOCK_W - pad * 2;
-      const bh = BLOCK_W - pad * 2;
-
-      // Building drop shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.42)';
-      roundRect(ctx, left + pad + 8, top + pad + 8, bw, bh, 8);
-      ctx.fill();
-
-      // Main roof
-      ctx.fillStyle = b.color;
-      roundRect(ctx, left + pad, top + pad, bw, bh, 8);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Inner rooftop parapet / skylights
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
-      ctx.fillRect(left + pad + 18, top + pad + 18, bw - 36, bh - 36);
-
-      ctx.fillStyle = b.windowColor;
-      ctx.fillRect(left + pad + 32, top + pad + 32, bw - 64, 16);
-      ctx.fillRect(left + pad + 32, top + pad + bh - 48, bw - 64, 16);
-
-      if (b.hasAc) {
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(left + pad + 44, top + pad + 70, 34, 26);
-        ctx.fillRect(left + pad + bw - 82, top + pad + 76, 28, 22);
-      }
-
-      // Corner streetlamps on block sidewalks
-      drawStreetLamp(left + 10, top + 10);
-      drawStreetLamp(left + BLOCK_W - 10, top + BLOCK_W - 10);
-    });
+    }
   }
 
   function drawRobberyBlock(left, top, heist) {
@@ -2470,9 +2480,9 @@
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Open city grid streets (no fixed path — choose your own getaway route!)
+    // Open city grid streets (scales cleanly even on giant Level 7-8 metropolises!)
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
-    ctx.lineWidth = Math.max(3, ROAD_W * scale);
+    ctx.lineWidth = Math.max(1.2, ROAD_W * scale);
     for (let c = city.minCol; c <= city.maxCol; c++) {
       ctx.beginPath();
       ctx.moveTo(toMapX(nodeX(c)), toMapY(nodeY(city.minRow)));
