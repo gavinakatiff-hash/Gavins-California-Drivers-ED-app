@@ -81,7 +81,7 @@
       this.engineFilter.frequency.setValueAtTime(220, t);
 
       this.engineGain = this.ctx.createGain();
-      this.engineGain.gain.setValueAtTime(0.0001, t);
+      this.engineGain.gain.setValueAtTime(0, t);
 
       this.engineOsc.connect(this.engineFilter);
       this.engineSub.connect(this.engineFilter);
@@ -97,7 +97,7 @@
       this.sirenOsc.frequency.setValueAtTime(680, t);
 
       this.sirenGain = this.ctx.createGain();
-      this.sirenGain.gain.setValueAtTime(0.0001, t);
+      this.sirenGain.gain.setValueAtTime(0, t);
 
       this.sirenOsc.connect(this.sirenGain);
       this.sirenGain.connect(this.sfxGain);
@@ -118,7 +118,7 @@
       this.driftFilter.Q.setValueAtTime(4.5, t);
 
       this.driftGain = this.ctx.createGain();
-      this.driftGain.gain.setValueAtTime(0.0001, t);
+      this.driftGain.gain.setValueAtTime(0, t);
 
       this.driftOsc.connect(this.driftFilter);
       this.driftOsc2.connect(this.driftFilter);
@@ -151,15 +151,31 @@
       return this.musicMuted;
     }
 
+    // Hard-silence all continuous loop oscillators (engine, siren, tire screech)
+    stopContinuousLoops() {
+      if (!this.initialized || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      [this.engineGain, this.sirenGain, this.driftGain].forEach((g) => {
+        if (!g) return;
+        try {
+          g.gain.cancelScheduledValues(t);
+          g.gain.setValueAtTime(g.gain.value, t);
+          g.gain.linearRampToValueAtTime(0, t + 0.04);
+        } catch {
+          g.gain.setTargetAtTime(0, t, 0.02);
+        }
+      });
+    }
+
     // Update continuous engine + siren + tire drift screech every frame
     updateChaseLoop(dt, { active, speedRatio, nitro, policeProximity, idling, driftIntensity = 0 }) {
       if (!this.initialized || !this.ctx) return;
       const t = this.ctx.currentTime;
 
       if (!active && !idling) {
-        this.engineGain.gain.setTargetAtTime(0.0001, t, 0.08);
-        this.sirenGain.gain.setTargetAtTime(0.0001, t, 0.08);
-        if (this.driftGain) this.driftGain.gain.setTargetAtTime(0.0001, t, 0.06);
+        this.engineGain.gain.setTargetAtTime(0, t, 0.03);
+        this.sirenGain.gain.setTargetAtTime(0, t, 0.03);
+        if (this.driftGain) this.driftGain.gain.setTargetAtTime(0, t, 0.03);
         return;
       }
 
@@ -190,8 +206,8 @@
       // Continuous tire drift squeal
       if (this.driftGain) {
         const di = active ? Math.max(0, Math.min(1, driftIntensity)) : 0;
-        const driftVol = di > 0.08 ? 0.015 + di * 0.085 : 0.0001;
-        this.driftGain.gain.setTargetAtTime(driftVol, t, 0.05);
+        const driftVol = di > 0.08 ? 0.015 + di * 0.085 : 0;
+        this.driftGain.gain.setTargetAtTime(driftVol, t, 0.04);
         this.driftOsc.frequency.setTargetAtTime(840 + di * 290 + Math.sin(t * 26) * 35, t, 0.04);
         this.driftOsc2.frequency.setTargetAtTime(1120 + di * 340, t, 0.04);
         this.driftFilter.frequency.setTargetAtTime(1250 + di * 550, t, 0.04);
@@ -469,6 +485,7 @@
     playBusted() {
       if (!this.initialized || !this.ctx) return;
       this.stopChaseMusic();
+      this.stopContinuousLoops();
       const t = this.ctx.currentTime;
       // Heavy impact + descending busted tones
       const notes = [392, 349.23, 293.66, 196];
@@ -489,6 +506,7 @@
     playWin() {
       if (!this.initialized || !this.ctx) return;
       this.stopChaseMusic();
+      this.stopContinuousLoops();
       const t = this.ctx.currentTime;
       const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
       notes.forEach((f, i) => {

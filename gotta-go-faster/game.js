@@ -946,6 +946,7 @@
   function openMenu() {
     state = 'menu';
     window.HeistAudio.stopChaseMusic();
+    window.HeistAudio.stopContinuousLoops();
     els.hud.classList.add('hidden');
     els.actionBanner.classList.add('hidden');
     els.turnWarning.classList.add('hidden');
@@ -971,6 +972,7 @@
       stateBeforePause = state;
       state = 'paused';
       window.HeistAudio.stopChaseMusic();
+      window.HeistAudio.stopContinuousLoops();
       els.pauseHeistInfo.textContent = `Robbery #${currentHeist.id}: ${currentHeist.name} → ${currentHeist.destination}`;
       showOverlay('pause');
     }
@@ -1753,7 +1755,17 @@
       }
     });
 
+    // Stop immediately if busted this frame so chase audio does NOT restart!
+    if (state !== 'chase') return;
+
     if (heist.hasChopper) chopperAngle += dt * 1.7;
+
+    // WIN CONDITION: Reached the specific Safehouse destination!
+    const distToSafehouse = Math.hypot(player.x - city.safehouse.x, player.y - city.safehouse.y);
+    if (distToSafehouse < 92) {
+      triggerArrival();
+      return;
+    }
 
     // Continuous engine + siren + drift tire screech audio
     const speedRatio = player.speed / Math.max(1, stats.maxSpeed);
@@ -1768,13 +1780,6 @@
     });
 
     updateCornerAndDriftHud();
-
-    // WIN CONDITION: Reached the specific Safehouse destination!
-    const distToSafehouse = Math.hypot(player.x - city.safehouse.x, player.y - city.safehouse.y);
-    if (distToSafehouse < 92) {
-      triggerArrival();
-    }
-
     updateHud(closestCopDist, distToSafehouse);
   }
 
@@ -1812,7 +1817,7 @@
     els.turnWarning.classList.add('hidden');
     els.driftMeter.classList.add('hidden');
     window.HeistAudio.playBusted();
-    window.HeistAudio.updateChaseLoop(0.016, { active: false, idling: false, speedRatio: 0, nitro: false, policeProximity: 0, driftIntensity: 0 });
+    window.HeistAudio.stopContinuousLoops();
 
     spawnParticles(player.x, player.y, '#ef4444', 24, 240, 5);
     spawnParticles(player.x, player.y, '#3b82f6', 24, 240, 5);
@@ -1850,7 +1855,7 @@
     els.turnWarning.classList.add('hidden');
     els.driftMeter.classList.add('hidden');
     window.HeistAudio.playWin();
-    window.HeistAudio.updateChaseLoop(0.016, { active: false, idling: false, speedRatio: 0, nitro: false, policeProximity: 0, driftIntensity: 0 });
+    window.HeistAudio.stopContinuousLoops();
     showBanner('SAFEHOUSE REACHED!', `Pulling into ${currentHeist.destination} — Crew safe!`);
 
     crewMembers = CREW_PROFILES.map((profile, idx) => ({
@@ -1871,6 +1876,7 @@
 
   function updateArriving(dt) {
     arrivalTimer += dt;
+    window.HeistAudio.updateChaseLoop(dt, { active: false, idling: false, speedRatio: 0, nitro: false, policeProximity: 0, driftIntensity: 0 });
     player.vx *= Math.pow(0.08, dt);
     player.vy *= Math.pow(0.08, dt);
     player.x += (city.safehouse.x - player.x) * Math.min(1, dt * 3.5);
@@ -1905,6 +1911,7 @@
 
   function updateBusted(dt) {
     bustedTimer += dt;
+    window.HeistAudio.updateChaseLoop(dt, { active: false, idling: false, speedRatio: 0, nitro: false, policeProximity: 0, driftIntensity: 0 });
     player.vx *= Math.pow(0.05, dt);
     player.vy *= Math.pow(0.05, dt);
     player.x += player.vx * dt;
