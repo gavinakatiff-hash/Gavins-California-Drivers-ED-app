@@ -1209,15 +1209,21 @@
     if (shot === 'phone-demo') {
       if (isVert) {
         drawLiveProductMockup(ctx, w * 0.5, h * 0.33, scale * 0.92, plan, scene.demoStepIdx, localTime);
-        drawCharacter(ctx, {
-          x: w * 0.25, y: h * 0.71, scale: scale * 0.86, facing: 1,
-          character: activeChar, isSpeaking: true, voiceEnergy, emotion: scene.emotion, elapsed: elapsedSec, localTime, charSeed: scene.speakerIdx + 1, lookAtCamera: false
-        });
-        if (plan.isDialogue && cast[1]) {
-          const otherIdx = scene.speakerIdx === 0 ? 1 : 0;
+        if (plan.isDialogue && cast.length >= 2) {
           drawCharacter(ctx, {
-            x: w * 0.75, y: h * 0.71, scale: scale * 0.84, facing: -1,
-            character: cast[otherIdx], isSpeaking: false, voiceEnergy: 0, emotion: 'curious', elapsed: elapsedSec, localTime, charSeed: otherIdx + 1, lookAtCamera: false
+            x: w * 0.25, y: h * 0.71, scale: scale * 0.85, facing: 1,
+            character: cast[0], isSpeaking: scene.speakerIdx === 0, voiceEnergy: scene.speakerIdx === 0 ? voiceEnergy : 0,
+            emotion: scene.speakerIdx === 0 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: false
+          });
+          drawCharacter(ctx, {
+            x: w * 0.75, y: h * 0.71, scale: scale * 0.85, facing: -1,
+            character: cast[1], isSpeaking: scene.speakerIdx === 1, voiceEnergy: scene.speakerIdx === 1 ? voiceEnergy : 0,
+            emotion: scene.speakerIdx === 1 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 2, lookAtCamera: false
+          });
+        } else {
+          drawCharacter(ctx, {
+            x: w * 0.5, y: h * 0.71, scale: scale * 0.88, facing: 1,
+            character: activeChar, isSpeaking: true, voiceEnergy, emotion: scene.emotion, elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: true
           });
         }
       } else {

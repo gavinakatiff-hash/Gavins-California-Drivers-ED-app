@@ -195,7 +195,7 @@
       '8. CAMERA SHOTS: Mix shots naturally: "two-shot" (both talking), "speaker-closeup" (active speaker close-up), "phone-demo" (character beside live animated mockup of the app/product), and "cta-finale" (final scene ONLY).',
       '9. PACING: Return EXACTLY ' + sceneCount + ' scenes totaling ' + durationSec + 's (~' + perSceneSec + 's each), ' + wordTarget + ' total spoken words.',
       '10. SOUND LIKE REAL PEOPLE: Write the way two American friends actually talk out loud. Use contractions (it\'s, you\'re, I\'ve, don\'t), casual everyday words, and short natural reactions ("Wait, seriously?", "Okay, that\'s actually smart.", "Huh, I didn\'t know that."). Each line must directly respond to the line before it, like a real back-and-forth. Vary line length (3-18 words). No sales-pitch voice, no buzzwords, no exclamation mark on every line.',
-      '11. NEVER SAY CHARACTER NAMES OUT LOUD. Real friends almost never address each other by name mid-conversation. Do NOT write "Hey Marcus", "You know, Chloe", "Right, Sam?" or any name in narration. Names belong ONLY in the cast array.',
+      '11. NEVER SAY CHARACTER NAMES OUT LOUD AND NEVER PUT "Name:" PREFIXES IN NARRATION. The speaker is already tracked by speakerIdx — put ONLY the spoken words in "narration". Never have a character say their own name or repeat the other person\'s name (no "Hey Marcus", "Wait, Chloe", "Right, Sam?", or "Marcus: ..."). Real friends just talk directly without saying names.',
       '12. Say the brand name at most twice in the whole script. Write narration as plain spoken text: no emojis, no hashtags, no ALL CAPS words (except real acronyms like DMV), no em dashes, no stage directions or parentheses.',
       '',
       'JSON SCHEMA:',
@@ -208,10 +208,15 @@
   }
 
   // Make every spoken line sound fluent & human for the TTS voice:
-  //  - strips vocative character names ("Hey Marcus," / ", Chloe!" / "right, Sam?")
+  //  - strips script-style speaker prefixes ("Marcus: ...", "Chloe - ...", "Person 1: ...")
+  //  - strips ALL vocative character names (including own name & repeated partner names)
+  //    while never touching words that belong to the user's brand name
   //  - removes emojis, hashtags, stage directions, and symbols TTS reads awkwardly
-  function sanitizeSpokenLine(text, names) {
-    let s = String(text || '');
+  function sanitizeSpokenLine(text, names, brand) {
+    let s = String(text || '').trim();
+
+    // 1. Strip script-format leading speaker prefix ("Chloe: ...", "Marcus - ...", "Speaker 1: ...")
+    s = s.replace(/^(?:(?:speaker|person)\s*\d+|[A-Z][a-z]{1,15}(?:\s+[A-Z][a-z]{1,15})?)\s*:\s*/i, '');
 
     s = s
       .replace(/\([^)]*\)|\[[^\]]*\]|\*[^*]*\*/g, ' ')
@@ -224,28 +229,47 @@
       .replace(/!{2,}/g, '!')
       .replace(/\?{2,}/g, '?');
 
-    (names || []).filter((n) => n && n.length > 1).forEach((name) => {
+    const brandLower = String(brand || '').toLowerCase();
+    const safeNames = Array.from(new Set(
+      (names || [])
+        .map((n) => String(n || '').trim())
+        .filter((n) => n.length > 1 && (!brandLower || !new RegExp('\\b' + escapeRegex(n.toLowerCase()) + '\\b').test(brandLower)))
+    ));
+
+    const starters = 'hey|hi|oh|okay|ok|so|yo|look|listen|well|wow|wait|hold on|come on|seriously|really|dude|man|honestly|right|yeah|no|trust me|believe me|tell me|see|guess what|you know|i mean|actually';
+
+    safeNames.forEach((name) => {
       const n = escapeRegex(name);
-      // "Hey Marcus, ..." / "Oh, Chloe! ..." / "Marcus, ..." at start of sentence
-      s = s.replace(new RegExp('(^|[.!?]\\s+)((?:hey|hi|oh|okay|ok|so|yo|look|listen|well|wow|dude|man|honestly|right|yeah|no)[,!]?\\s+)?' + n + '\\s*([,!.?])\\s*([A-Za-z]?)', 'gi'),
+      // Script prefix mid-text after sentence end ("... Chloe: ...")
+      s = s.replace(new RegExp('(^|[.!?]\\s+)' + n + '\\s*:\\s*', 'gi'), '$1');
+      // Start of sentence: "Hey Marcus, ..." / "Wait, Chloe! ..." / "Marcus, ..." / "Wait Marcus how..."
+      s = s.replace(new RegExp('(^|[.!?]\\s+)((?:' + starters + ')[,!?]?\\s+)?' + n + '(?:\\s*([,!.?:])\\s*|\\s+)([A-Za-z]?)', 'gi'),
         (m, lead, inter, punct, next) => {
+          // Don't strip if name is used as a grammatical subject followed by a verb ("Marcus is my coworker")
+          if (!inter && !punct) return m;
           if (!inter) return lead + next;
-          const word = inter.replace(/[\s,!]+$/, '');
-          const exclaimable = /^(hey|hi|oh|wow|yo|no|yeah|right|okay|ok)$/i.test(word);
-          if (punct === ',' || (punct === '!' && !exclaimable)) return lead + word + ', ' + next.toLowerCase();
-          return lead + word + punct + ' ' + next;
+          const word = inter.replace(/[\s,!?]+$/, '');
+          const exclaimable = /^(hey|hi|oh|wow|yo|no|yeah|right|okay|ok|wait|seriously|really)$/i.test(word);
+          if (!punct || punct === ',' || (punct === '!' && !exclaimable)) {
+            return lead + word + ', ' + (next ? next.toLowerCase() : '');
+          }
+          return lead + word + punct + (next ? ' ' + next : '');
         });
-      // "..., Marcus." / "..., Chloe?" / "..., Sam!" at end of clause
+      // Mid-sentence comma-wrapped vocative: "Wait, Marcus, really?" / "I mean, Chloe, it's..."
+      s = s.replace(new RegExp(',\\s*' + n + '\\s*,', 'gi'), ',');
+      // End-of-clause / end-of-sentence with comma: "..., Marcus." / "..., Chloe?" / "..., Sam!"
       s = s.replace(new RegExp(',\\s*' + n + '(?=\\s*[.!?,]|\\s*$)', 'gi'), '');
-      // "Thanks Marcus" / "Right Chloe" (no comma)
-      s = s.replace(new RegExp('\\b(thanks|thank you|right|okay|ok|hey|yeah|exactly|totally)\\s+' + n + '\\b', 'gi'), '$1');
+      // Conversational tail without comma: "Thanks Marcus" / "Right Chloe?" / "Seriously Marcus!" / "Really Ava?"
+      s = s.replace(new RegExp('\\b(thanks|thank you|right|okay|ok|hey|yeah|no|exactly|totally|seriously|really|wait|dude|man|look|listen|honestly|please)\\s+' + n + '\\b', 'gi'), '$1');
+      // Trailing standalone name right before final punctuation ("You gotta see this Marcus!")
+      s = s.replace(new RegExp('\\s+' + n + '(?=\\s*[.!?]\\s*$|\\s*$)', 'gi'), '');
     });
 
     s = s
       .replace(/\s+([,.!?])/g, '$1')
       .replace(/,\s*([.!?])/g, '$1')
       .replace(/([,.!?])(?=[A-Za-z])/g, '$1 ')
-      .replace(/^[\s,.!?]+/, '')
+      .replace(/^[\s,.!?:]+/, '')
       .replace(/,{2,}/g, ',')
       .replace(/,\s*$/, '')
       .replace(/\s+/g, ' ')
@@ -329,13 +353,42 @@
         : ['Get started in seconds', 'Smart automated workflow', 'Ready whenever you are']
     };
 
-    const castNames = cast.map((c) => c.name);
-    const rawScenes = Array.isArray(rawPlan.scenes)
-      ? rawPlan.scenes
-          .map((s) => (s ? { ...s, narration: sanitizeSpokenLine(fixBrand(s.narration), castNames) } : s))
-          .filter((s) => s && String(s.narration || '').trim().length > 1)
-          .slice(0, sceneCount)
-      : [];
+    // Scrub all cast names + voice names (excluding words in brand) so characters never say their own name or spam names
+    const scrubNames = [
+      ...cast.map((c) => c.name),
+      ...cast.map((c) => c.voice),
+      ...VOICE_CATALOG.map((v) => v.defaultName)
+    ];
+
+    const rawList = Array.isArray(rawPlan.scenes) ? rawPlan.scenes.filter(Boolean).slice(0, sceneCount) : [];
+    // Detect 1-indexed speakerIdx ([1, 2] instead of [0, 1]) so speakers NEVER get swapped!
+    const rawIdxs = rawList.map((s) => Number(s.speakerIdx)).filter((n) => Number.isFinite(n));
+    const isOneIndexed = rawIdxs.includes(2) && !rawIdxs.includes(0);
+
+    const rawScenes = rawList
+      .map((s, idx) => {
+        const rawText = String(s.narration || '').trim();
+        // If AI prefixed narration with "CastName: ...", align speakerIdx to that named speaker before stripping!
+        let resolvedIdx = Number(s.speakerIdx);
+        if (isOneIndexed && Number.isFinite(resolvedIdx)) resolvedIdx -= 1;
+        if (!Number.isFinite(resolvedIdx) && s.speaker) {
+          const matchByField = cast.findIndex((c) => c.name.toLowerCase() === String(s.speaker).trim().toLowerCase());
+          if (matchByField !== -1) resolvedIdx = matchByField;
+        }
+        const prefixMatch = rawText.match(/^([A-Za-z]{2,16})\s*:\s*/);
+        if (prefixMatch && isDialogue) {
+          const prefIdx = cast.findIndex((c) => c.name.toLowerCase() === prefixMatch[1].toLowerCase());
+          if (prefIdx !== -1) resolvedIdx = prefIdx;
+        }
+        if (!Number.isFinite(resolvedIdx)) resolvedIdx = isDialogue ? (idx % 2) : 0;
+
+        return {
+          ...s,
+          speakerIdx: resolvedIdx,
+          narration: sanitizeSpokenLine(fixBrand(rawText), scrubNames, finalBrand)
+        };
+      })
+      .filter((s) => s && String(s.narration || '').trim().length > 1);
     const scenes = rawScenes.map((s, idx, arr) => {
       const spIdx = isDialogue ? (Number(s.speakerIdx) === 1 ? 1 : 0) : 0;
       const member = cast[spIdx] || cast[0];
