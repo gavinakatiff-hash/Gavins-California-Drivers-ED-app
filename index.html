@@ -4,13 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#09090B">
-    <meta name="description" content="Gavin's Applications Directory & California DMV Practice Questions Hub.">
+    <meta name="description" content="Gavin Akatiff — Quick Create animated commercial studio, arcade games, and educational web apps.">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="css/styles.css?v=20261226_v7">
-    <title>Gavin's Applications Directory & DMV Questions</title>
+    <link rel="stylesheet" href="css/styles.css?v=20261227_v1">
+    <title>Gavin's Apps — Quick Create, Games & Tools</title>
 </head>
 <body>
     <!-- Top Global Navbar (Only visible on Directory Home) -->
@@ -57,37 +57,39 @@
         <!-- VIEW 1: GAVIN'S APPS DIRECTORY (HOME PAGE) -->
         <!-- ========================================== -->
         <section id="view-directory" class="view-panel active">
-            <div class="directory-hero">
-                <h1>Welcome to Gavin's App Hub</h1>
-                <p class="subtitle">Explore my games, educational study tools, and business projects.</p>
-                
-                <div class="directory-search-wrapper">
-                    <span class="search-icon">🔍</span>
-                    <input type="text" id="dir-search-input" placeholder="Search games, educational tools, and businesses..." autocomplete="off">
+            <!-- Featured Application Spotlight (Quick Create) -->
+            <div class="featured-section" id="featured-section">
+                <div class="featured-card card" id="featured-quick-create-card" role="button" tabindex="0" aria-label="Open Quick Create Animated Commercial Video Studio">
+                    <div class="featured-top-row">
+                        <div class="featured-icon">🎬</div>
+                        <div class="featured-badges">
+                            <span class="badge badge-live"><span class="live-dot"></span> Live</span>
+                            <span class="badge badge-category">Featured · Businesses</span>
+                        </div>
+                    </div>
+                    <div class="featured-body">
+                        <div class="featured-content">
+                            <h1 class="featured-title">Quick Create</h1>
+                            <p class="featured-desc">Turn one prompt into a free 2D animated commercial video with lip-synced talking characters, custom styles, live product mockups, and natural US English voices.</p>
+                            <div class="app-tags">
+                                <span class="tag">10s / 30s / 1m</span>
+                                <span class="tag">Lip-Sync Characters</span>
+                                <span class="tag">Live Product Mockup</span>
+                                <span class="tag">100% Free</span>
+                            </div>
+                        </div>
+                        <div class="featured-action">
+                            <button class="btn-primary btn-launch-featured" type="button">Open Studio →</button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <!-- Featured Application Banner -->
-            <div class="featured-section" id="featured-section">
-                <div class="section-label">⭐ FEATURED APPLICATION</div>
-                <div class="featured-card card" id="featured-dmv-card" role="button" tabindex="0">
-                    <div class="featured-icon">🐻</div>
-                    <div class="featured-content">
-                        <div class="featured-badges">
-                            <span class="badge badge-live">● Live App</span>
-                            <span class="badge badge-category">Educational</span>
-                        </div>
-                        <h2 class="featured-title">California DMV Practice Questions</h2>
-                        <p class="featured-desc">Mobile-first, auto-advancing question system with visual diagrams, instant feedback screens, and live accuracy tracking.</p>
-                        <div class="app-tags">
-                            <span class="tag">120 Questions</span>
-                            <span class="tag">Zero Scrolling</span>
-                            <span class="tag">Adaptive Algorithm</span>
-                        </div>
-                    </div>
-                    <div class="featured-action">
-                        <button class="btn-primary btn-launch-featured">Start Questions →</button>
-                    </div>
+            <!-- Compact Filter / Search Bar -->
+            <div class="directory-toolbar">
+                <div class="directory-search-wrapper">
+                    <span class="search-icon" aria-hidden="true">🔍</span>
+                    <input type="text" id="dir-search-input" placeholder="Search apps, games, and tools..." autocomplete="off" aria-label="Search apps, games, and tools">
                 </div>
             </div>
 
@@ -96,13 +98,13 @@
 
             <!-- Footer -->
             <footer class="directory-footer">
-                <p>© 2026 Gavin • Hosted on Vercel at <a href="https://gavinakatiff.com">gavinakatiff.com</a></p>
+                <p>© 2026 Gavin Akatiff • <a href="https://gavinakatiff.com">gavinakatiff.com</a></p>
                 <div class="footer-links">
-                    <a href="https://github.com/gavinakatiff-hash" target="_blank" rel="noopener">GitHub Profile ↗</a>
-                    <a href="/gotta-go-faster/">Gotta Go Faster</a>
-                    <a href="/pow-day/">Pow Day Ski Game</a>
                     <a href="/quick-create/">Quick Create</a>
-                    <a href="#dmv" id="footer-dmv-link">CA DMV Questions</a>
+                    <a href="/gotta-go-faster/">Gotta Go Faster</a>
+                    <a href="/pow-day/">Pow Day</a>
+                    <a href="#dmv" id="footer-dmv-link">CA DMV Practice</a>
+                    <a href="https://github.com/gavinakatiff-hash" target="_blank" rel="noopener">GitHub ↗</a>
                 </div>
             </footer>
         </section>
@@ -211,11 +213,11 @@
     </main>
 
     <!-- Scripts with Cache Busting -->
-    <script src="js/apps-data.js?v=20261226_v13"></script>
+    <script src="js/apps-data.js?v=20261227_v1"></script>
     <script src="js/questions.js?v=20260824_v5"></script>
     <script src="js/illustrations.js?v=20260824_v5"></script>
     <script src="js/animations.js?v=20260824_v5"></script>
     <script src="js/adaptive-engine.js?v=20260824_v5"></script>
-    <script src="js/app.js?v=20261226_v7"></script>
+    <script src="js/app.js?v=20261227_v1"></script>
 </body>
 </html>

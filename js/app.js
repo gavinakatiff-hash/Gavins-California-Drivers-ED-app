@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 reg.update();
             }
         });
-        navigator.serviceWorker.register('./sw.js?v=20261226_v7').then(reg => {
+        navigator.serviceWorker.register('./sw.js?v=20261227_v1').then(reg => {
             reg.update();
         }).catch(err => console.log('SW failed:', err));
     }
@@ -190,19 +190,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const tagsHtml = app.tags.map(t => `<span class="tag">${t}</span>`).join(' ');
 
-        let ctaText = 'Coming Soon';
-        if (app.actionType === 'internal') ctaText = 'Open App →';
-        else if (app.actionType === 'page') ctaText = app.section === 'games' ? 'Play Game →' : 'Open →';
-        else if (app.actionType === 'external') ctaText = 'Visit ↗';
+        let ctaText = app.ctaLabel || 'Coming Soon';
+        if (!app.ctaLabel) {
+            if (app.actionType === 'internal') ctaText = 'Open App →';
+            else if (app.actionType === 'page') ctaText = app.section === 'games' ? 'Play Game →' : 'Open →';
+            else if (app.actionType === 'external') ctaText = 'Visit ↗';
+        }
+
+        const liveDot = app.statusType === 'live' ? '<span class="live-dot"></span>' : '';
 
         return `
             <div class="app-card" data-id="${app.id}" data-action="${app.actionType}" data-url="${app.actionUrl}">
                 <div class="app-card-header">
                     <span class="app-card-icon">${app.icon}</span>
-                    <span class="app-status-badge ${statusClass}">${app.status}</span>
+                    <span class="app-status-badge ${statusClass}">${liveDot}${app.status}</span>
                 </div>
                 <h3 class="app-card-title">${app.title}</h3>
-                <div class="app-card-tagline">${app.tagline}</div>
                 <p class="app-card-desc">${app.description}</p>
                 <div class="app-tags" style="margin-bottom:14px;">${tagsHtml}</div>
                 <div class="app-card-footer">
@@ -630,7 +633,19 @@ document.addEventListener('DOMContentLoaded', () => {
         switchAppView('dmv');
     });
 
-    document.getElementById('featured-dmv-card')?.addEventListener('click', () => switchAppView('dmv'));
+    const featuredQuickCreate = document.getElementById('featured-quick-create-card');
+    if (featuredQuickCreate) {
+        const launchQuickCreate = () => {
+            window.location.href = '/quick-create/';
+        };
+        featuredQuickCreate.addEventListener('click', launchQuickCreate);
+        featuredQuickCreate.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                launchQuickCreate();
+            }
+        });
+    }
 
     document.getElementById('dir-search-input')?.addEventListener('input', (e) => {
         renderDirectory(e.target.value);

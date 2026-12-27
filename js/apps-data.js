@@ -5,7 +5,7 @@ const APP_SECTIONS = [
         label: "Games",
         icon: "🎮",
         title: "Games",
-        subtitle: "Fast-paced browser arcade games & playable experiments",
+        subtitle: "Playable browser arcade games",
         emptyIcon: "🕹️",
         emptyTitle: "More Games Coming Soon",
         emptyText: "New playable arcade games will appear right here."
@@ -15,37 +15,54 @@ const APP_SECTIONS = [
         label: "Educational",
         icon: "🎓",
         title: "Educational",
-        subtitle: "Interactive study tools, practice tests & learning apps",
+        subtitle: "Interactive study tools & practice tests",
         emptyIcon: "📚",
         emptyTitle: "More Study Tools Coming Soon",
-        emptyText: "New educational apps and interactive guides will appear right here."
+        emptyText: "New educational apps and study guides will appear right here."
     },
     {
         id: "businesses",
         label: "Businesses",
         icon: "💼",
         title: "Businesses",
-        subtitle: "Ventures, services & business web projects",
+        subtitle: "Creative tools & business web apps",
         emptyIcon: "🚀",
-        emptyTitle: "Business Projects Coming Soon",
-        emptyText: "Upcoming business websites, ventures, and client tools will be showcased here."
+        emptyTitle: "More Business Projects Coming Soon",
+        emptyText: "Upcoming business websites and tools will be showcased here."
     }
 ];
 
 // Directory registry of Gavin's applications and projects
 const APPS_DIRECTORY = [
     {
+        id: "quick-create",
+        section: "businesses",
+        title: "Quick Create",
+        icon: "🎬",
+        tagline: "Animated Commercial Video Studio",
+        description: "Turn one prompt into a 2D animated commercial with lip-synced talking characters, live product mockups, and natural US English voices.",
+        category: "Business & Marketing",
+        tags: ["10s / 30s / 1m", "Lip-Sync Studio", "100% Free"],
+        status: "Live",
+        statusType: "live",
+        featured: true,
+        ctaLabel: "Open Studio →",
+        actionType: "page",
+        actionUrl: "/quick-create/"
+    },
+    {
         id: "gotta-go-faster",
         section: "games",
         title: "Gotta Go Faster",
         icon: "🚓",
-        tagline: "8-Heist Police Chase Getaway Arcade",
-        description: "Pick up your 3-person crew outside 8 scaling robbery locations, outrun the police swarm with nitro boosts, reach the safehouse, and spend your heist coins on car upgrades.",
+        tagline: "Police Chase Getaway Arcade",
+        description: "Pick up your 3-person crew across 8 city heists, drift corners, outrun the police swarm with nitro boosts, and upgrade your getaway car.",
         category: "Arcade Game",
-        tags: ["Police Chase", "8 Heists", "Upgrades", "Web Audio"],
+        tags: ["8 Heists", "City Drift", "Upgrades"],
         status: "Live",
         statusType: "live",
         featured: false,
+        ctaLabel: "Play Game →",
         actionType: "page",
         actionUrl: "/gotta-go-faster/"
     },
@@ -54,43 +71,30 @@ const APPS_DIRECTORY = [
         section: "games",
         title: "Pow Day",
         icon: "⛷️",
-        tagline: "Side-Scroller Ski Tricks & Coin Arcade",
-        description: "Carve down endless mountain slopes, launch off jump kickers, chain mid-air flips and grabs for combo multipliers, and collect golden coin arcs.",
+        tagline: "Side-Scroller Ski Tricks Arcade",
+        description: "Carve endless mountain slopes, launch off kickers, chain mid-air flips and grabs for big combos, and climb the live leaderboards.",
         category: "Arcade Game",
-        tags: ["Ski Game", "Tricks & Combos", "Canvas 60fps", "Web Audio"],
+        tags: ["Ski Tricks", "Combos", "Leaderboard"],
         status: "Live",
         statusType: "live",
         featured: false,
+        ctaLabel: "Play Game →",
         actionType: "page",
         actionUrl: "/pow-day/"
-    },
-    {
-        id: "quick-create",
-        section: "businesses",
-        title: "Quick Create",
-        icon: "🎬",
-        tagline: "Free Animated Commercial Video Studio (10s / 30s / 1m)",
-        description: "Type one prompt about your business or app to generate a custom 2D animated social video ad with lip-synced talking characters, a live product demo mockup, and US English neural voices.",
-        category: "Business & Marketing",
-        tags: ["Lip-Sync Characters", "10s / 30s / 1m", "Live App Mockup", "MP4 Export"],
-        status: "Live",
-        statusType: "live",
-        featured: false,
-        actionType: "page",
-        actionUrl: "/quick-create/"
     },
     {
         id: "ca-dmv",
         section: "educational",
         title: "California DMV Practice Test",
         icon: "🐻",
-        tagline: "120 Interactive Questions with Visual Diagrams",
-        description: "Comprehensive California DMV driver's license practice test with instant feedback, custom SVG road diagrams, adaptive review, and full handbook explanations.",
+        tagline: "120 Adaptive Practice Questions",
+        description: "Mobile-first California DMV permit prep with custom SVG road sign diagrams, instant feedback, and handbook explanations.",
         category: "Education & DMV",
-        tags: ["PWA", "DMV Prep", "Interactive", "Offline Ready"],
+        tags: ["120 Questions", "Visual Signs", "Offline Ready"],
         status: "Live",
         statusType: "live",
-        featured: true,
+        featured: false,
+        ctaLabel: "Start Practice →",
         actionType: "internal", // launches the built-in DMV question app
         actionUrl: "#dmv"
     }
