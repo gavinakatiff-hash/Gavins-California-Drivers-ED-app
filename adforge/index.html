@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AdForge Studio — Prompt-to-Ad Creative Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/adforge/styles.css?v=1" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">AdForge</span>
+          <span class="brand-tag">Prompt-to-Ad Studio</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <a href="/" class="btn btn-ghost" title="Back to gavinakatiff.com">← gavinakatiff.com</a>
+        <button id="historyToggleBtn" class="btn btn-ghost" type="button" title="Saved campaigns">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>History</span>
+          <span id="historyCountBadge" class="pill-count hidden">0</span>
+        </button>
+
+        <button id="aiSettingsBtn" class="btn btn-secondary" type="button">
+          <span id="aiStatusDot" class="status-dot dot-local"></span>
+          <span id="aiStatusLabel">Instant Mode</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="main-content">
+      <!-- Prompt Composer Hero -->
+      <section class="composer-card" aria-label="Create an ad from a prompt">
+        <div class="composer-header">
+          <div>
+            <h1>Describe your business. Get a full ad campaign in seconds.</h1>
+            <p class="subtitle">Generate downloadable visual ad graphics, platform-ready copy, and short-form video scripts from a single prompt.</p>
+          </div>
+        </div>
+
+        <form id="promptForm" class="prompt-form">
+          <div class="prompt-box">
+            <textarea
+              id="promptInput"
+              rows="3"
+              placeholder="e.g. Make a summer launch ad for Roast &amp; Co, a specialty coffee roastery in Austin offering 25% off their first cold brew subscription box for busy remote workers..."
+              required
+            ></textarea>
+            <div class="prompt-footer">
+              <div class="composer-controls">
+                <label class="select-chip">
+                  <span>Goal</span>
+                  <select id="goalSelect">
+                    <option value="sales">Drive Sales</option>
+                    <option value="leads">Lead Generation</option>
+                    <option value="awareness">Brand Awareness</option>
+                    <option value="local">Local Foot Traffic</option>
+                    <option value="launch">Product Launch</option>
+                  </select>
+                </label>
+
+                <label class="select-chip">
+                  <span>Tone</span>
+                  <select id="toneSelect">
+                    <option value="bold">Bold &amp; Punchy</option>
+                    <option value="luxury">Luxury Editorial</option>
+                    <option value="warm">Warm &amp; Friendly</option>
+                    <option value="playful">Playful &amp; Witty</option>
+                    <option value="pro">Trustworthy Pro</option>
+                  </select>
+                </label>
+
+                <label class="select-chip">
+                  <span>Visual Style</span>
+                  <select id="styleSelect">
+                    <option value="auto">Auto-match</option>
+                    <option value="swiss">Bold Swiss</option>
+                    <option value="editorial">Editorial Luxury</option>
+                    <option value="gradient">Modern Gradient</option>
+                    <option value="artisan">Warm Artisan</option>
+                    <option value="split">Split Showcase</option>
+                    <option value="neon">Neon Drop</option>
+                  </select>
+                </label>
+              </div>
+
+              <button id="generateBtn" type="submit" class="btn btn-primary btn-generate">
+                <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <span id="generateBtnText">Generate Ad Campaign</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Example Prompt Pills -->
+          <div class="example-row">
+            <span class="example-label">Try an example:</span>
+            <div class="example-chips" id="exampleChips">
+              <button type="button" class="chip" data-prompt="Promote Solace Botanics, an organic vitamin C glow serum for sensitive skin. Offer 20% off first order + free shipping. Luxury minimalist vibe.">Skincare Serum</button>
+              <button type="button" class="chip" data-prompt="Launch ad for PulseFlow, an AI project management app that saves startup teams 10 hours a week. Free 14-day trial, no credit card needed.">SaaS Startup</button>
+              <button type="button" class="chip" data-prompt="Promote Ember &amp; Crumb, a neighborhood sourdough bakery in Brooklyn doing warm pistachio croissants every weekend. Buy 3 get 1 free before 11am.">Local Bakery</button>
+              <button type="button" class="chip" data-prompt="Ad for Apex Home Plumbing in Denver offering 24/7 same-day emergency leak repair with $49 off first service call and licensed 5-star techs.">Local Service</button>
+              <button type="button" class="chip" data-prompt="Promote Kinetic Club, a boutique HIIT &amp; pilates studio offering an unlimited 2-week intro pass for $29 for busy professionals.">Fitness Studio</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- Generation Progress Banner -->
+      <div id="loadingBanner" class="loading-banner hidden" role="status" aria-live="polite">
+        <div class="spinner"></div>
+        <div>
+          <strong id="loadingTitle">Crafting your multi-format campaign...</strong>
+          <p id="loadingSub">Designing visual layouts, platform ad copy, and video storyboards.</p>
+        </div>
+      </div>
+
+      <!-- Studio Workspace (revealed once generated) -->
+      <section id="studioWorkspace" class="studio-workspace hidden" aria-label="Generated Ad Campaign">
+        <!-- Concept / Angle Switcher + Export Bar -->
+        <div class="workspace-toolbar">
+          <div class="angle-switcher" id="angleSwitcher" role="tablist" aria-label="Ad concepts">
+            <!-- Populated dynamically with 3 A/B angles -->
+          </div>
+
+          <div class="toolbar-right">
+            <span id="engineBadge" class="engine-badge">Smart Engine</span>
+            <button id="exportCampaignBtn" type="button" class="btn btn-secondary btn-sm">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export Brief (.txt)
+            </button>
+          </div>
+        </div>
+
+        <!-- Studio Mode Tabs -->
+        <nav class="studio-tabs" role="tablist" aria-label="Deliverable format">
+          <button class="studio-tab active" data-tab="visuals" role="tab" aria-selected="true" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            Visual Ad Graphics
+          </button>
+          <button class="studio-tab" data-tab="copy" role="tab" aria-selected="false" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            Platform Copy Kit
+          </button>
+          <button class="studio-tab" data-tab="video" role="tab" aria-selected="false" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+            Video Ad &amp; Script
+          </button>
+        </nav>
+
+        <!-- TAB 1: VISUAL AD GRAPHICS -->
+        <div id="tab-visuals" class="tab-panel active">
+          <div class="visual-studio-grid">
+            <!-- Left: Live Canvas Preview -->
+            <div class="canvas-stage-card">
+              <div class="stage-topbar">
+                <div class="format-pills" id="formatPills">
+                  <button type="button" class="format-pill active" data-format="square">Square 1:1 <span>1080×1080</span></button>
+                  <button type="button" class="format-pill" data-format="story">Story 9:16 <span>1080×1920</span></button>
+                  <button type="button" class="format-pill" data-format="landscape">Feed 1.91:1 <span>1200×628</span></button>
+                  <button type="button" class="format-pill" data-format="banner">Banner 3:1 <span>1200×400</span></button>
+                </div>
+                <div class="stage-actions">
+                  <button id="downloadPngBtn" type="button" class="btn btn-primary btn-sm">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Download PNG
+                  </button>
+                  <button id="downloadAllBtn" type="button" class="btn btn-secondary btn-sm" title="Download all 4 aspect ratios">
+                    Download All (4)
+                  </button>
+                </div>
+              </div>
+
+              <div class="canvas-viewport">
+                <canvas id="adCanvas" width="1080" height="1080"></canvas>
+              </div>
+
+              <div class="template-strip" id="templateStrip">
+                <span class="strip-label">Layout:</span>
+                <button type="button" class="tpl-btn active" data-layout="swiss">Bold Swiss</button>
+                <button type="button" class="tpl-btn" data-layout="editorial">Editorial</button>
+                <button type="button" class="tpl-btn" data-layout="gradient">Gradient</button>
+                <button type="button" class="tpl-btn" data-layout="artisan">Artisan</button>
+                <button type="button" class="tpl-btn" data-layout="split">Split</button>
+                <button type="button" class="tpl-btn" data-layout="neon">Neon Drop</button>
+              </div>
+            </div>
+
+            <!-- Right: Creative Editor Inspector -->
+            <aside class="inspector-card" aria-label="Customize ad graphic">
+              <div class="inspector-header">
+                <h2>Customize Creative</h2>
+                <button id="shufflePaletteBtn" type="button" class="btn btn-ghost btn-xs">Shuffle Colors</button>
+              </div>
+
+              <div class="inspector-section">
+                <label class="field">
+                  <span>Brand / Business Name</span>
+                  <input type="text" id="editBrand" maxlength="40" />
+                </label>
+
+                <label class="field">
+                  <span>Offer Badge / Eyebrow</span>
+                  <input type="text" id="editBadge" maxlength="45" />
+                </label>
+
+                <label class="field">
+                  <span>Headline</span>
+                  <textarea id="editHeadline" rows="2" maxlength="90"></textarea>
+                </label>
+
+                <label class="field">
+                  <span>Subheadline</span>
+                  <textarea id="editSubhead" rows="2" maxlength="140"></textarea>
+                </label>
+
+                <div class="field-row">
+                  <label class="field">
+                    <span>CTA Button</span>
+                    <input type="text" id="editCta" maxlength="28" />
+                  </label>
+                  <label class="field">
+                    <span>Footer / URL</span>
+                    <input type="text" id="editUrl" maxlength="40" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="inspector-section">
+                <div class="section-label">Brand Palette</div>
+                <div class="color-row">
+                  <label class="color-picker">
+                    <input type="color" id="colorBg" />
+                    <span>Canvas</span>
+                  </label>
+                  <label class="color-picker">
+                    <input type="color" id="colorAccent" />
+                    <span>Accent</span>
+                  </label>
+                  <label class="color-picker">
+                    <input type="color" id="colorText" />
+                    <span>Text</span>
+                  </label>
+                </div>
+                <div class="palette-presets" id="palettePresets"></div>
+              </div>
+
+              <div class="inspector-section">
+                <div class="section-label">Product Photo &amp; Logo</div>
+                <div class="upload-row">
+                  <label class="upload-box" id="bgUploadBox">
+                    <input type="file" id="bgImageInput" accept="image/*" hidden />
+                    <span id="bgUploadLabel">+ Product Photo</span>
+                  </label>
+                  <label class="upload-box" id="logoUploadBox">
+                    <input type="file" id="logoImageInput" accept="image/*" hidden />
+                    <span id="logoUploadLabel">+ Brand Logo</span>
+                  </label>
+                </div>
+                <div class="upload-actions">
+                  <button id="clearImagesBtn" type="button" class="btn btn-ghost btn-xs hidden">Clear uploaded images</button>
+                  <button id="generateAiImageBtn" type="button" class="btn btn-secondary btn-xs hidden">Generate AI Visual</button>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- TAB 2: PLATFORM COPY KIT -->
+        <div id="tab-copy" class="tab-panel">
+          <div class="copy-header-bar">
+            <div>
+              <h2>Platform-Ready Ad Copy &amp; Targeting</h2>
+              <p class="muted">Tailored to each ad network's character limits and best-performing hooks.</p>
+            </div>
+            <button id="copyAllKitBtn" type="button" class="btn btn-primary btn-sm">Copy Entire Copy Kit</button>
+          </div>
+
+          <div class="copy-grid" id="copyGrid">
+            <!-- Dynamically rendered platform cards -->
+          </div>
+        </div>
+
+        <!-- TAB 3: VIDEO AD & STORYBOARD -->
+        <div id="tab-video" class="tab-panel">
+          <div class="video-studio-grid">
+            <!-- Left: Playable Vertical Motion Ad Preview -->
+            <div class="motion-stage-card">
+              <div class="motion-header">
+                <div>
+                  <h2>Motion Ad Preview</h2>
+                  <p class="muted">Animated 9:16 vertical storyboard for Reels, TikTok &amp; Shorts</p>
+                </div>
+                <div class="duration-toggle" id="videoDurationToggle">
+                  <button type="button" class="dur-btn active" data-duration="15">15s</button>
+                  <button type="button" class="dur-btn" data-duration="30">30s</button>
+                </div>
+              </div>
+
+              <div class="phone-frame">
+                <canvas id="motionCanvas" width="540" height="960"></canvas>
+                <div class="motion-progress-track">
+                  <div id="motionProgressBar" class="motion-progress-fill"></div>
+                </div>
+              </div>
+
+              <div class="motion-controls">
+                <button id="playMotionBtn" type="button" class="btn btn-primary btn-sm">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                  <span id="playMotionLabel">Play Preview</span>
+                </button>
+                <button id="recordVideoBtn" type="button" class="btn btn-secondary btn-sm">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg>
+                  <span id="recordVideoLabel">Export Video (.webm)</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Right: Shot-by-Shot Script -->
+            <div class="script-card">
+              <div class="script-header">
+                <div>
+                  <h2>Shot-by-Shot Script</h2>
+                  <p id="scriptMusicNote" class="muted"></p>
+                </div>
+                <button id="copyScriptBtn" type="button" class="btn btn-secondary btn-sm">Copy Script</button>
+              </div>
+
+              <div id="storyboardScenes" class="storyboard-scenes">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Saved Campaigns Drawer -->
+  <div id="historyOverlay" class="drawer-overlay hidden">
+    <aside class="drawer" role="dialog" aria-label="Saved campaigns">
+      <div class="drawer-header">
+        <h2>Saved Campaigns</h2>
+        <button id="closeHistoryBtn" class="icon-btn" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div id="historyList" class="history-list">
+        <p class="empty-state">No saved campaigns yet. Generate your first ad to see it here.</p>
+      </div>
+      <div class="drawer-footer">
+        <button id="clearHistoryBtn" class="btn btn-ghost btn-xs" type="button">Clear All History</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- AI Settings Modal -->
+  <div id="aiModalOverlay" class="modal-overlay hidden">
+    <div class="modal" role="dialog" aria-labelledby="aiModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="aiModalTitle">AI Provider Settings</h2>
+          <p class="muted">Optional — AdForge works out of the box in Instant Mode. Connect an AI provider for live LLM copy &amp; image generation.</p>
+        </div>
+        <button id="closeAiModalBtn" class="icon-btn" type="button" aria-label="Close">&times;</button>
+      </div>
+
+      <form id="aiSettingsForm" class="modal-body">
+        <label class="field">
+          <span>Generation Mode</span>
+          <select id="providerSelect">
+            <option value="local">Instant Mode (Built-in Smart Engine — No API Key)</option>
+            <option value="gemini">Google Gemini (gemini-2.5-flash)</option>
+            <option value="openai">OpenAI (gpt-4o-mini + optional image gen)</option>
+            <option value="vercel">Vercel AI Gateway (OpenAI-compatible)</option>
+          </select>
+        </label>
+
+        <div id="providerKeyFields" class="provider-fields hidden">
+          <label class="field">
+            <span id="apiKeyLabel">API Key</span>
+            <input type="password" id="apiKeyInput" placeholder="Paste your API key..." autocomplete="off" />
+            <small class="field-hint">Stored only in your browser's localStorage. Sent directly to the selected provider.</small>
+          </label>
+
+          <label class="field">
+            <span>Model</span>
+            <input type="text" id="modelInput" placeholder="e.g. gemini-2.5-flash" />
+          </label>
+
+          <label class="field hidden" id="endpointField">
+            <span>Gateway Endpoint URL</span>
+            <input type="url" id="endpointInput" value="https://ai-gateway.vercel.sh/v1/chat/completions" />
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="resetAiBtn" class="btn btn-ghost">Use Instant Mode</button>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script defer src="/adforge/js/engine.js?v=1"></script>
+  <script defer src="/adforge/js/ai-provider.js?v=1"></script>
+  <script defer src="/adforge/js/canvas-renderer.js?v=1"></script>
+  <script defer src="/adforge/js/app.js?v=1"></script>
+</body>
+</html>

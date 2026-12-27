@@ -19,6 +19,14 @@
       "destination": "/gotta-go-faster/index.html"
     },
     {
+      "source": "/adforge",
+      "destination": "/adforge/index.html"
+    },
+    {
+      "source": "/adforge/",
+      "destination": "/adforge/index.html"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

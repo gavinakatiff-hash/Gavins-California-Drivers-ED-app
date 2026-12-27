@@ -65,6 +65,21 @@ const APPS_DIRECTORY = [
         actionUrl: "/pow-day/"
     },
     {
+        id: "adforge",
+        section: "businesses",
+        title: "AdForge Studio",
+        icon: "⚡",
+        tagline: "Prompt-to-Ad Creative Suite for Businesses",
+        description: "Type a single prompt about your business to generate downloadable PNG ad graphics in 4 sizes, platform-ready copy for Meta, Google, LinkedIn & X, and animated short-form video scripts.",
+        category: "Business & Marketing",
+        tags: ["Visual Ads", "Ad Copy Kit", "Video Scripts", "PNG Export"],
+        status: "Live",
+        statusType: "live",
+        featured: false,
+        actionType: "page",
+        actionUrl: "/adforge/"
+    },
+    {
         id: "ca-dmv",
         section: "educational",
         title: "California DMV Practice Test",
