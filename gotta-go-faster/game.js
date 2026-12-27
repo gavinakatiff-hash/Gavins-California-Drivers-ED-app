@@ -571,10 +571,17 @@
     safehouse: { col: 1, row: -3, x: 500, y: -1500 },
     robberyBlock: { bx: 0, by: 0 },
     blocks: new Map(), // key "bx,by" -> visual details
+    blockedEdges: new Set(), // canonical "c1,r1|c2,r2" keys for full-street roadblocks
+    roadblocks: [], // solid curb-to-curb barricades forcing 90° turns!
   };
 
   function nodeX(col) { return col * STRIDE; }
   function nodeY(row) { return row * STRIDE; }
+
+  function edgeKey(c1, r1, c2, r2) {
+    if (c1 < c2 || (c1 === c2 && r1 < r2)) return `${c1},${r1}|${c2},${r2}`;
+    return `${c2},${r2}|${c1},${r1}`;
+  }
 
   function buildCityForHeist(heist) {
     let seed = heist.id * 7919 + 104729;
@@ -583,7 +590,7 @@
       return (seed - 1) / 2147483646;
     }
 
-    // Open city grid scaled by robbery difficulty — pick ANY streets & 90° turns to reach the Safehouse!
+    // Open city grid scaled by robbery difficulty
     const minCol = -heist.gridCols;
     const maxCol = heist.gridCols;
     const minRow = -heist.gridRows;
@@ -612,6 +619,105 @@
       }
     }
 
+    // ===== FULL-STREET ROADBLOCK GENERATOR (FORCES 90° TURNS, PREVENTS GIANT "L" RUNS!) =====
+    const blockedEdges = new Set();
+    const roadblocks = [];
+    const dirs4 = [[0, -1], [1, 0], [-1, 0], [0, 1]];
+
+    function openDegree(c, r) {
+      let deg = 0;
+      for (let d = 0; d < 4; d++) {
+        const nc = c + dirs4[d][0];
+        const nr = r + dirs4[d][1];
+        if (nc < minCol || nc > maxCol || nr < minRow || nr > maxRow) continue;
+        if (!blockedEdges.has(edgeKey(c, r, nc, nr))) deg++;
+      }
+      return deg;
+    }
+
+    function canReachSafehouse() {
+      const q = [{ col: 0, row: 0 }];
+      const seen = new Set(['0,0']);
+      while (q.length) {
+        const cur = q.shift();
+        if (cur.col === safeCol && cur.row === safeRow) return true;
+        for (let d = 0; d < 4; d++) {
+          const nc = cur.col + dirs4[d][0];
+          const nr = cur.row + dirs4[d][1];
+          if (nc < minCol || nc > maxCol || nr < minRow || nr > maxRow) continue;
+          if (blockedEdges.has(edgeKey(cur.col, cur.row, nc, nr))) continue;
+          const k = `${nc},${nr}`;
+          if (!seen.has(k)) {
+            seen.add(k);
+            q.push({ col: nc, row: nr });
+          }
+        }
+      }
+      return false;
+    }
+
+    function tryBlock(c1, r1, c2, r2) {
+      if (c1 < minCol || c1 > maxCol || c2 < minCol || c2 > maxCol) return false;
+      if (r1 < minRow || r1 > maxRow || r2 < minRow || r2 > maxRow) return false;
+      // Never block pickup launch avenue or police entry behind you!
+      if (c1 === 0 && c2 === 0 && Math.max(r1, r2) >= 1) return false;
+      const key = edgeKey(c1, r1, c2, r2);
+      if (blockedEdges.has(key)) return false;
+      // Keep every intersection at degree >= 2 so there are ZERO dead-end traps!
+      if (openDegree(c1, r1) <= 2 || openDegree(c2, r2) <= 2) return false;
+
+      blockedEdges.add(key);
+      if (!canReachSafehouse()) {
+        blockedEdges.delete(key);
+        return false;
+      }
+
+      const isVerticalStreet = c1 === c2;
+      const cx = isVerticalStreet ? nodeX(c1) : (nodeX(c1) + nodeX(c2)) * 0.5;
+      const cy = isVerticalStreet ? (nodeY(r1) + nodeY(r2)) * 0.5 : nodeY(r1);
+      roadblocks.push({
+        c1, r1, c2, r2,
+        x: cx,
+        y: cy,
+        horizontalBar: isVerticalStreet, // bar spans horizontally across a vertical street!
+        halfW: isVerticalStreet ? ROAD_W * 0.5 : 16,
+        halfH: isVerticalStreet ? 16 : ROAD_W * 0.5,
+      });
+      return true;
+    }
+
+    // PASS 1: Explicitly break up the obvious straight "L" corridors!
+    // Block col 0 going North every 2 blocks so you can't just rocket straight North
+    for (let r = 0; r > minRow; r -= 2) {
+      tryBlock(0, r, 0, r - 1);
+    }
+    // Block row 0 going East/West so you can't just rocket straight sideways along the bottom
+    const horizStep = safeCol >= 0 ? 1 : -1;
+    for (let c = 0; Math.abs(c) < Math.abs(safeCol); c += horizStep * 2) {
+      tryBlock(c, 0, c + horizStep, 0);
+    }
+    // Block the safehouse's column & row periodically so you must weave in!
+    for (let r = 0; r > minRow + 1; r -= 2) {
+      if (r !== safeRow && r - 1 !== safeRow) tryBlock(safeCol, r, safeCol, r - 1);
+    }
+    for (let c = minCol + 1; c < maxCol - 1; c += 2) {
+      if (c !== safeCol && c + 1 !== safeCol) tryBlock(c, safeRow, c + 1, safeRow);
+    }
+
+    // PASS 2: Sprinkle additional full-street roadblocks across the city grid to force creative 90° turns!
+    const targetBlocks = [0, 3, 6, 14, 28, 46, 70, 100, 145][heist.id] || 14;
+    let attempts = 0;
+    while (roadblocks.length < targetBlocks && attempts < targetBlocks * 10) {
+      attempts++;
+      const c = minCol + Math.floor(rand() * (maxCol - minCol + 1));
+      const r = minRow + Math.floor(rand() * (maxRow - minRow));
+      if (rand() < 0.5) {
+        tryBlock(c, r, c, r + 1);
+      } else {
+        tryBlock(c, r, c + 1, r);
+      }
+    }
+
     const manhattanBlocks = Math.abs(safeCol) + Math.abs(safeRow - 1);
     city = {
       minCol,
@@ -629,10 +735,12 @@
       },
       robberyBlock: { bx: 0, by: 0 },
       blocks,
+      blockedEdges,
+      roadblocks,
     };
   }
 
-  // BFS shortest path over city intersections (used by Police AI & dynamic route progress!)
+  // BFS shortest path over open city intersections (respects full-street roadblocks!)
   function findGridPath(startCol, startRow, goalCol, goalRow) {
     const clampC = (c) => Math.max(city.minCol, Math.min(city.maxCol, c));
     const clampR = (r) => Math.max(city.minRow, Math.min(city.maxRow, r));
@@ -663,6 +771,7 @@
         const nc = cur.col + dirs[d][0];
         const nr = cur.row + dirs[d][1];
         if (nc < city.minCol || nc > city.maxCol || nr < city.minRow || nr > city.maxRow) continue;
+        if (city.blockedEdges && city.blockedEdges.has(edgeKey(cur.col, cur.row, nc, nr))) continue;
         const nk = `${nc},${nr}`;
         if (!visited.has(nk)) {
           visited.add(nk);
@@ -743,12 +852,60 @@
       }
     }
 
+    // 3. Check solid full-street Police Roadblocks (impassable — forces 90° turns!)
+    let hitRoadblock = false;
+    if (city.roadblocks && city.roadblocks.length) {
+      for (let i = 0; i < city.roadblocks.length; i++) {
+        const rb = city.roadblocks[i];
+        if (Math.abs(ent.x - rb.x) > rb.halfW + radius + 12) continue;
+        if (Math.abs(ent.y - rb.y) > rb.halfH + radius + 12) continue;
+
+        const left = rb.x - rb.halfW;
+        const right = rb.x + rb.halfW;
+        const top = rb.y - rb.halfH;
+        const bottom = rb.y + rb.halfH;
+
+        const closestX = Math.max(left, Math.min(ent.x, right));
+        const closestY = Math.max(top, Math.min(ent.y, bottom));
+        const dx = ent.x - closestX;
+        const dy = ent.y - closestY;
+        const distSq = dx * dx + dy * dy;
+
+        if (distSq < radius * radius) {
+          hitWall = true;
+          hitRoadblock = true;
+          let nx = 0, ny = 0, pen = 0;
+          if (distSq > 0.0001) {
+            const dist = Math.sqrt(distSq);
+            nx = dx / dist;
+            ny = dy / dist;
+            pen = radius - dist;
+          } else {
+            if (rb.horizontalBar) { ny = ent.y < rb.y ? -1 : 1; pen = rb.halfH + radius; }
+            else { nx = ent.x < rb.x ? -1 : 1; pen = rb.halfW + radius; }
+          }
+          ent.x += nx * pen;
+          ent.y += ny * pen;
+          const vn = ent.vx * nx + ent.vy * ny;
+          if (vn < 0) {
+            impactSpeed = Math.max(impactSpeed, -vn);
+            ent.vx -= 1.38 * vn * nx;
+            ent.vy -= 1.38 * vn * ny;
+            ent.vx *= 0.72;
+            ent.vy *= 0.72;
+          }
+        }
+      }
+    }
+
     if (hitWall && playSound && impactSpeed > 135 && ent.hitCooldown <= 0) {
       ent.hitCooldown = 0.35;
       screenShake = Math.min(14, impactSpeed * 0.032);
       window.HeistAudio.playHit();
-      spawnParticles(ent.x, ent.y, '#fbbf24', 12, 180, 4);
-      if (impactSpeed > 250) {
+      spawnParticles(ent.x, ent.y, hitRoadblock ? '#ef4444' : '#fbbf24', 14, 180, 4);
+      if (hitRoadblock) {
+        addFloatingText(ent.x, ent.y - 26, 'ROAD CLOSED! TURN!', '#f87171');
+      } else if (impactSpeed > 250) {
         addFloatingText(ent.x, ent.y - 26, 'WALL SLAM!', '#f87171');
       }
     }
@@ -1002,8 +1159,8 @@
         if (c === 0 && r >= 0 && r <= 1) continue;
         if (c === city.safehouse.col && r === city.safehouse.row) continue;
 
-        // Vertical street coins between (c, r) and (c, r+1)
-        if (r < city.maxRow - 1 && rand() < coinDensity) {
+        // Vertical street coins between (c, r) and (c, r+1) — skip blocked streets!
+        if (r < city.maxRow - 1 && !city.blockedEdges.has(edgeKey(c, r, c, r + 1)) && rand() < coinDensity) {
           for (let k = 1; k <= 3; k++) {
             roadCoins.push({
               x: nodeX(c),
@@ -1014,8 +1171,8 @@
             });
           }
         }
-        // Horizontal street coins between (c, r) and (c+1, r)
-        if (c < city.maxCol && rand() < coinDensity) {
+        // Horizontal street coins between (c, r) and (c+1, r) — skip blocked streets!
+        if (c < city.maxCol && !city.blockedEdges.has(edgeKey(c, r, c + 1, r)) && rand() < coinDensity) {
           for (let k = 1; k <= 3; k++) {
             roadCoins.push({
               x: nodeX(c) + (STRIDE * k) / 4,
@@ -1026,15 +1183,15 @@
             });
           }
         }
-        // Occasional green turbo pad on mid-blocks
-        if (r < city.maxRow - 1 && rand() < boostDensity) {
+        // Occasional green turbo pad on open mid-blocks
+        if (r < city.maxRow - 1 && !city.blockedEdges.has(edgeKey(c, r, c, r + 1)) && rand() < boostDensity) {
           boostPads.push({
             x: nodeX(c),
             y: nodeY(r) + STRIDE * 0.5,
             angle: -Math.PI / 2,
             used: false,
           });
-        } else if (c < city.maxCol && rand() < boostDensity) {
+        } else if (c < city.maxCol && !city.blockedEdges.has(edgeKey(c, r, c + 1, r)) && rand() < boostDensity) {
           boostPads.push({
             x: nodeX(c) + STRIDE * 0.5,
             y: nodeY(r),
@@ -1045,28 +1202,7 @@
       }
     }
 
-    // Place partial roadblocks sparingly across city mid-blocks (always leaving room to drive around)
-    let rbPlaced = 0;
-    let attempts = 0;
-    while (rbPlaced < heist.roadblockCount && attempts < 260) {
-      attempts++;
-      const c = city.minCol + Math.floor(rand() * (city.maxCol - city.minCol));
-      const r = city.minRow + Math.floor(rand() * (city.maxRow - 1 - city.minRow));
-      if (Math.abs(c) <= 0 && r >= -1) continue;
-      if (Math.abs(c - city.safehouse.col) <= 0 && Math.abs(r - city.safehouse.row) <= 0) continue;
-      const horizontal = rand() < 0.5;
-      const sideSign = rbPlaced % 2 === 0 ? -1 : 1;
-      obstacles.push({
-        type: 'barricade',
-        x: horizontal ? nodeX(c) + STRIDE * 0.5 : nodeX(c) + sideSign * 44,
-        y: horizontal ? nodeY(r) + sideSign * 44 : nodeY(r) + STRIDE * 0.5,
-        angle: horizontal ? Math.PI / 2 : 0,
-        hit: false,
-      });
-      rbPlaced++;
-    }
-
-    // Spawn roaming city civilian traffic driving along grid streets (kept clear of pickup zone)
+    // Spawn roaming city civilian traffic driving along open grid streets (kept clear of pickup zone)
     for (let t = 0; t < heist.trafficCount; t++) {
       const horiz = t % 2 === 0;
       const col = city.minCol + Math.floor(Math.random() * (city.maxCol - city.minCol + 1));
@@ -1611,6 +1747,7 @@
 
     traffic.forEach((t) => {
       if (t.hitCooldown > 0) t.hitCooldown -= dt;
+      const prevX = t.x, prevY = t.y;
       if (t.horiz) {
         t.x += t.dir * t.speed * dt;
         if (t.x > maxWorldX) t.x = minWorldX;
@@ -1619,6 +1756,18 @@
         t.y += t.dir * t.speed * dt;
         if (t.y > maxWorldY) t.y = minWorldY;
         if (t.y < minWorldY) t.y = maxWorldY;
+      }
+
+      // Civilian cars turn around cleanly if they reach a full-street roadblock
+      for (let r = 0; r < city.roadblocks.length; r++) {
+        const rb = city.roadblocks[r];
+        if (Math.abs(t.x - rb.x) < rb.halfW + 32 && Math.abs(t.y - rb.y) < rb.halfH + 32) {
+          t.x = prevX;
+          t.y = prevY;
+          t.dir *= -1;
+          t.heading += Math.PI;
+          break;
+        }
       }
 
       if (t.hitCooldown <= 0 && Math.hypot(player.x - t.x, player.y - t.y) < 42) {
@@ -2032,10 +2181,10 @@
       drawBoostPad(b.x, b.y, b.used, b.angle);
     });
 
-    // Barricades
-    obstacles.forEach((ob) => {
-      if (!isVisible(ob.x, ob.y, 90)) return;
-      drawBarricade(ob.x, ob.y, ob.angle, ob.hit);
+    // Full-Street Police Lockdown Roadblocks (curb-to-curb barriers!)
+    city.roadblocks.forEach((rb) => {
+      if (!isVisible(rb.x, rb.y, 140)) return;
+      drawFullRoadblock(rb);
     });
 
     // Collectible gold coins
@@ -2496,6 +2645,24 @@
       ctx.stroke();
     }
 
+    // Draw full-street Police Roadblocks as bright red hazard bars on the minimap!
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2.6;
+    city.roadblocks.forEach((rb) => {
+      const rx = toMapX(rb.x);
+      const ry = toMapY(rb.y);
+      const halfBar = Math.max(3, (ROAD_W * 0.55) * scale);
+      ctx.beginPath();
+      if (rb.horizontalBar) {
+        ctx.moveTo(rx - halfBar, ry);
+        ctx.lineTo(rx + halfBar, ry);
+      } else {
+        ctx.moveTo(rx, ry - halfBar);
+        ctx.lineTo(rx, ry + halfBar);
+      }
+      ctx.stroke();
+    });
+
     // Pulsing green Safehouse endpoint beacon
     const sx = toMapX(city.safehouse.x);
     const sy = toMapY(city.safehouse.y);
@@ -2591,24 +2758,58 @@
     ctx.restore();
   }
 
-  function drawBarricade(x, y, angle, hit) {
+  function drawFullRoadblock(rb) {
     ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-    ctx.globalAlpha = hit ? 0.35 : 1;
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(-38, -10, 76, 20);
-    for (let i = -32; i < 32; i += 16) {
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(i, -8, 8, 16);
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(i + 8, -8, 8, 16);
-    }
-    const blink = Math.sin(globalTime * 12) > 0;
-    ctx.fillStyle = blink ? '#fbbf24' : '#78350f';
+    ctx.translate(rb.x, rb.y);
+    if (!rb.horizontalBar) ctx.rotate(Math.PI / 2);
+
+    const span = ROAD_W - 8;
+    const redOn = Math.sin(globalTime * 11) > 0;
+
+    // Red warning ground glow across the closed street
+    const glow = ctx.createRadialGradient(0, 0, 10, 0, 0, 110);
+    glow.addColorStop(0, redOn ? 'rgba(239, 68, 68, 0.34)' : 'rgba(245, 158, 11, 0.24)');
+    glow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(0, 0, 5, 0, Math.PI * 2);
+    ctx.arc(0, 0, 110, 0, Math.PI * 2);
     ctx.fill();
+
+    // Heavy concrete/steel base spanning curb-to-curb
+    ctx.fillStyle = '#0f172a';
+    roundRect(ctx, -span / 2, -15, span, 30, 6);
+    ctx.fill();
+
+    // High-contrast red & white diagonal hazard stripes
+    for (let sx = -span / 2 + 6; sx < span / 2 - 12; sx += 24) {
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(sx, -11, 12, 22);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(sx + 12, -11, 12, 22);
+    }
+
+    // Center "ROAD CLOSED" sign plate
+    ctx.fillStyle = '#090d16';
+    roundRect(ctx, -56, -12, 112, 24, 5);
+    ctx.fill();
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#fecaca';
+    ctx.font = '900 10.5px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('⛔ ROAD CLOSED', 0, 0.5);
+
+    // Flashing beacons on left, center, and right
+    [-span / 2 + 12, 0, span / 2 - 12].forEach((bx, idx) => {
+      const lit = idx % 2 === 0 ? redOn : !redOn;
+      ctx.fillStyle = lit ? '#ff2a2a' : '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(bx, idx === 1 ? -16 : 0, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
     ctx.restore();
   }
 
