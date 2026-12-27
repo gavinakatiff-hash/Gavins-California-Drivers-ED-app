@@ -81,6 +81,26 @@
   }
 
   // ---- Asset Fetchers (Same-Origin Vercel API so Canvas is NEVER tainted!) ----
+  async function fetchAiScriptPlan(prompt, durationSec, aspectRatio, voice, signal) {
+    try {
+      const res = await fetch('/api/quick-create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'script', prompt, durationSec, aspectRatio, voice }),
+        signal
+      });
+      if (!res.ok) throw new Error('AI Director unavailable');
+      const data = await res.json();
+      if (data && data.plan && Array.isArray(data.plan.scenes) && data.plan.scenes.length) {
+        return data.plan;
+      }
+    } catch (err) {
+      if (err.name === 'AbortError') throw err;
+    }
+    // Fallback to local director if AI script call fails
+    return QuickCreate.Director.buildCommercialPlan({ prompt, durationSec, aspectRatio });
+  }
+
   async function fetchSceneAudio(narration, voice, signal) {
     const res = await fetch('/api/quick-create', {
       method: 'POST',
@@ -298,31 +318,38 @@
     $('generateBtnText').textContent = 'Creating...';
     $('progressCard').classList.remove('hidden');
 
-    const plan = QuickCreate.Director.buildCommercialPlan({
-      prompt,
-      durationSec: state.durationSec,
-      aspectRatio: state.aspectRatio
-    });
-
-    const totalScenes = plan.scenes.length;
-    const totalTasks = totalScenes * 2; // 1 English voice clip + 1 real-people scene image per scene
-    let completedTasks = 0;
-
     setProgress(
-      8,
-      `Directing your ${state.durationSec === 60 ? '1-minute' : state.durationSec + '-second'} English commercial...`,
-      `Generating ${totalScenes} prompt-matched real-people scenes and recording natural US English voiceover.`,
-      `0 / ${totalScenes} scenes ready`
+      6,
+      'AI Director is writing your custom script & shot list...',
+      'Reading your exact prompt to craft specific dialogue, product explanation, and visual shots.',
+      'Step 1 · Script & Direction'
     );
 
-    const bump = (label) => {
-      completedTasks += 1;
-      const pct = 10 + (completedTasks / totalTasks) * 86;
-      setProgress(pct, label, `Building ${state.durationSec === 60 ? '1 min' : state.durationSec + 's'} commercial with real people & clear US English speech.`, `${Math.min(totalScenes, Math.floor(completedTasks / 2))} / ${totalScenes} scenes ready`);
-    };
-
     try {
-      // Run neural English voiceover + real-people photography in clean batches of 2 scenes at a time
+      const plan = await fetchAiScriptPlan(prompt, state.durationSec, state.aspectRatio, state.voice, signal);
+      if (state.canceled || signal.aborted) return;
+
+      const totalScenes = plan.scenes.length;
+      const totalTasks = totalScenes * 2;
+      let completedTasks = 0;
+
+      const modeDesc = plan.isDialogue
+        ? `2-person conversation (Ava & Andrew) across ${totalScenes} scenes.`
+        : `${totalScenes} custom real-people scenes with US English voiceover.`;
+
+      setProgress(
+        14,
+        `Directing your ${state.durationSec === 60 ? '1-minute' : state.durationSec + '-second'} commercial...`,
+        modeDesc,
+        `0 / ${totalScenes} scenes ready`
+      );
+
+      const bump = (label) => {
+        completedTasks += 1;
+        const pct = 15 + (completedTasks / totalTasks) * 82;
+        setProgress(pct, label, modeDesc, `${Math.min(totalScenes, Math.floor(completedTasks / 2))} / ${totalScenes} scenes ready`);
+      };
+
       const baseSeed = Math.floor(Math.random() * 900000);
       const batchSize = 2;
 
@@ -333,11 +360,11 @@
         await Promise.all(
           slice.map(async (scene, offset) => {
             const idx = i + offset;
-            // Voiceover + Image in parallel for this scene
+            const sceneVoice = scene.voice || state.voice;
             const [audioBuf, img] = await Promise.all([
-              fetchSceneAudio(scene.narration, state.voice, signal)
+              fetchSceneAudio(scene.narration, sceneVoice, signal)
                 .then((buf) => {
-                  bump(`Recorded English voiceover for scene ${idx + 1}/${totalScenes}...`);
+                  bump(`Recorded ${scene.speaker || 'English'} voice for scene ${idx + 1}/${totalScenes}...`);
                   return buf;
                 })
                 .catch(() => {
@@ -346,7 +373,7 @@
                 }),
               fetchSceneImage(scene, state.aspectRatio, baseSeed + idx * 37, signal)
                 .then((loadedImg) => {
-                  bump(`Generated real-people visual ${idx + 1}/${totalScenes}...`);
+                  bump(`Generated scene ${idx + 1}/${totalScenes} visual...`);
                   return loadedImg;
                 })
                 .catch(() => {
@@ -357,7 +384,6 @@
 
             scene.audioBuffer = audioBuf;
             scene.image = img;
-            // Ensure each scene lasts at least as long as its spoken English line (with breathing room) while staying faithful to target length
             const minSpeechDur = audioBuf ? audioBuf.duration + 0.45 : scene.duration;
             scene.actualDuration = Math.max(scene.duration, minSpeechDur);
           })
@@ -366,21 +392,20 @@
 
       if (state.canceled || signal.aborted) return;
 
-      // Normalize total duration cleanly so 10s / 30s / 60s feels right on target without cutting off speech
       const rawTotal = plan.scenes.reduce((sum, s) => sum + (s.actualDuration || s.duration), 0);
       state.plan = plan;
       state.totalDuration = Number(rawTotal.toFixed(2));
       state.currentElapsed = 0;
 
-      // Update Result UI
       const durLabel = state.durationSec === 60 ? '1 min' : `${state.durationSec} sec`;
+      const voiceMeta = plan.isDialogue ? '2-Person Dialogue (Ava & Andrew)' : (state.voice === 'andrew' ? 'Andrew (US)' : 'Ava (US)');
       $('resultTitle').textContent = prompt.length > 90 ? prompt.slice(0, 88) + '…' : prompt;
-      $('resultMeta').textContent = `${state.aspectRatio} · ${durLabel} (${formatTime(state.totalDuration)}) · ${state.voice === 'andrew' ? 'Andrew (US)' : 'Ava (US)'}`;
+      $('resultMeta').textContent = `${state.aspectRatio} · ${durLabel} (${formatTime(state.totalDuration)}) · ${voiceMeta}`;
       $('socialCaptionText').textContent = plan.caption;
 
       $('sceneList').innerHTML = plan.scenes.map((s, idx) => `
         <div class="scene-row">
-          <div class="scene-row-head">Scene ${idx + 1} · ${escapeHtml(s.beat)} (${(s.actualDuration || s.duration).toFixed(1)}s)</div>
+          <div class="scene-row-head">Scene ${idx + 1} · ${escapeHtml(s.beat)}${s.speaker ? ' · ' + escapeHtml(s.speaker) : ''} (${(s.actualDuration || s.duration).toFixed(1)}s)</div>
           <p class="scene-row-text">"${escapeHtml(s.narration)}"</p>
         </div>
       `).join('');
@@ -389,7 +414,7 @@
       syncCanvasSize();
       drawAt(0);
       startPlayback(true);
-      showToast(`Your ${durLabel} English video ad is ready!`);
+      showToast(plan.isDialogue ? `Your ${durLabel} 2-person dialogue ad is ready!` : `Your ${durLabel} English video ad is ready!`);
     } catch (err) {
       if (err.name === 'AbortError' || state.canceled) return;
       showError('Could not finish creating video', err.message || 'Please try again.');

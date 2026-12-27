@@ -127,9 +127,14 @@
     }
   }
 
-  function drawKaraokeCaptions(ctx, w, h, narration, sceneProgress, accent, scale) {
+  function drawKaraokeCaptions(ctx, w, h, narration, sceneProgress, accent, scale, speakerName, isDialogue, speakerVoice) {
     const words = String(narration || '').trim().split(/\s+/).filter(Boolean);
     if (!words.length) return;
+
+    // Distinct highlight color per speaker when 2 people are talking!
+    const highlightColor = isDialogue
+      ? (speakerVoice === 'andrew' ? '#38bdf8' : '#f472b6')
+      : accent;
 
     // Show clean 6-word chunks synced across the scene's speaking progress
     const chunkSize = 6;
@@ -139,11 +144,10 @@
     const chunkWords = words.slice(chunkIdx * chunkSize, (chunkIdx + 1) * chunkSize);
     const localHighlight = activeWordIdx - chunkIdx * chunkSize;
 
-    const fontSize = Math.round(24 * scale);
+    const fontSize = Math.round(23 * scale);
     ctx.save();
     ctx.font = `800 ${fontSize}px "Inter", sans-serif`;
 
-    // Split chunk into 1 or 2 balanced lines
     const maxLineW = w * 0.84;
     const lines = [];
     let currentLine = [];
@@ -173,15 +177,35 @@
     }, 0);
     const boxW = Math.min(w * 0.9, widest + boxPadX * 2);
     const bx = (w - boxW) / 2;
-    const by = h - Math.round((h > w ? 142 : 76) * scale) - boxH;
+    const by = h - Math.round((h > w ? 140 : 74) * scale) - boxH;
+
+    // Speaker Name Pill directly above caption box for 2-person dialogues
+    if (isDialogue && speakerName && speakerName.toLowerCase() !== 'narrator') {
+      ctx.save();
+      const sLabel = speakerName.toUpperCase();
+      ctx.font = `800 ${Math.round(13 * scale)}px "Space Grotesk", "Inter", sans-serif`;
+      const sw = ctx.measureText(sLabel).width + 24 * scale;
+      const sh = Math.round(26 * scale);
+      const sx = w / 2 - sw / 2;
+      const sy = by - sh - 8 * scale;
+      roundRect(ctx, sx, sy, sw, sh, sh / 2);
+      ctx.fillStyle = highlightColor;
+      ctx.fill();
+      ctx.fillStyle = '#09090b';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(sLabel, w / 2, sy + sh / 2 + 0.5);
+      ctx.restore();
+    }
 
     roundRect(ctx, bx, by, boxW, boxH, 14 * scale);
-    ctx.fillStyle = 'rgba(7, 9, 13, 0.78)';
+    ctx.fillStyle = 'rgba(7, 9, 13, 0.8)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.lineWidth = Math.max(1, 1.2 * scale);
+    ctx.strokeStyle = rgba(highlightColor, 0.45);
+    ctx.lineWidth = Math.max(1.2, 1.4 * scale);
     ctx.stroke();
 
+    ctx.font = `800 ${fontSize}px "Inter", sans-serif`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
 
@@ -192,7 +216,7 @@
 
       ln.forEach((item) => {
         const isCurrent = item.idx === localHighlight;
-        ctx.fillStyle = isCurrent ? accent : '#ffffff';
+        ctx.fillStyle = isCurrent ? highlightColor : '#ffffff';
         ctx.fillText(item.word, cursorX, cy);
         cursorX += item.w + spaceW;
       });
@@ -358,9 +382,9 @@
       ctx.restore();
     }
 
-    // Live Word-Highlighted English Captions
+    // Live Word-Highlighted English Captions (with Speaker Badge in dialogues!)
     if (scene.narration) {
-      drawKaraokeCaptions(ctx, w, h, scene.narration, sceneProgress, palette.accent, scale);
+      drawKaraokeCaptions(ctx, w, h, scene.narration, sceneProgress, palette.accent, scale, scene.speaker, plan.isDialogue, scene.voice);
     }
 
     return activeIdx;

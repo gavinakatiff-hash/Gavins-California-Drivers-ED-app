@@ -18,6 +18,7 @@ export const maxDuration = 120;
 const EDGE_TTS_BASE = "https://innoai-edge-tts-text-to-speech.hf.space";
 const FLUX_BASE = "https://black-forest-labs-flux-1-schnell.hf.space";
 const ZIMAGE_BASE = "https://mrfakename-z-image-turbo.hf.space";
+const POLLINATIONS_TEXT_URL = "https://text.pollinations.ai/openai";
 const BEATAPI_BASE = "https://api.beatapi.io";
 
 const ALLOWED_VOICES = {
@@ -239,6 +240,128 @@ export async function POST(request) {
     if (!body) return jsonResponse({ error: "Invalid JSON body" }, 400);
 
     const action = body.action || "";
+
+    // 0. FREE AI COMMERCIAL DIRECTOR (Reads the user's exact prompt & writes a literal, on-prompt script + shot list!)
+    if (action === "script") {
+      const prompt = String(body.prompt || "").trim().slice(0, 1500);
+      if (!prompt) return jsonResponse({ error: "Missing prompt" }, 400);
+      const durationSec = [10, 30, 60].includes(Number(body.durationSec)) ? Number(body.durationSec) : 10;
+      const defaultVoice = ALLOWED_VOICES[String(body.voice || "ava").toLowerCase()] ? String(body.voice).toLowerCase() : "ava";
+      const aspectRatio = RATIO_DIMS[body.aspectRatio] ? body.aspectRatio : "9:16";
+
+      const sceneCount = durationSec === 10 ? 3 : durationSec === 30 ? 6 : 9;
+      const wordTarget = durationSec === 10 ? "22-28" : durationSec === 30 ? "68-82" : "135-155";
+      const perSceneSec = Number((durationSec / sceneCount).toFixed(1));
+
+      const systemPrompt = [
+        "You are an award-winning commercial film director and ad scriptwriter.",
+        "Turn the user's prompt into an authentic, specific, 100% prompt-faithful English video ad storyboard in STRICT JSON (no markdown fences, no commentary).",
+        "",
+        "CRITICAL RULES:",
+        "1. OBEY THE USER PROMPT LITERALLY. Every single scene and spoken line MUST reflect the exact scenario, characters, setting, and product/app features the user asked for.",
+        "2. CLEARLY EXPLAIN WHAT THE PRODUCT/APP/BUSINESS ACTUALLY DOES in concrete, natural terms using the user's details. NEVER use generic filler clichés like 'No gimmicks, no compromises', 'Made with real care', or 'Stop settling for ordinary'.",
+        "3. MULTI-PERSON DIALOGUE: If the user asks for 2 people talking, friends chatting, a conversation, skit, interview, or two characters, set isDialogue=true, invent two natural first names (e.g. Maya and Alex), and write a REAL, natural back-and-forth spoken conversation alternating voice='ava' and voice='andrew' across scenes so two real voices actually talk to each other! Define consistent visual appearance (age, hair, outfit) for BOTH characters and repeat that exact appearance in every scene's imagePrompt so the same two people appear across all shots (two-shot, over-the-shoulder, reaction shot, looking at the product/phone together).",
+        "4. SOLO / NARRATED ADS: If the user does NOT ask for multiple people talking, set isDialogue=false and use voice='" + defaultVoice + "' for all scenes, while still showing real, authentic people matching the exact prompt.",
+        "5. IMAGE PROMPTS: Write vivid, literal 35mm photorealistic commercial film-still descriptions of the exact scene & people (natural lighting, authentic candid expressions, shallow depth of field). Explicitly end each imagePrompt with ', candid 35mm commercial photography, natural lighting, no text or words in image'.",
+        "6. PACING: Return EXACTLY " + sceneCount + " scenes totaling " + durationSec + " seconds (~" + perSceneSec + "s each), with " + wordTarget + " total spoken English words across all scenes. Set isCta=true ONLY on the final scene.",
+        "",
+        "JSON SCHEMA:",
+        "{",
+        '  "brand": "Exact Brand or App Name from prompt",',
+        '  "cta": "2-4 word action button",',
+        '  "offerBadge": "Short uppercase offer/highlight pill or empty string",',
+        '  "accentColor": "#hex color matching the brand mood",',
+        '  "caption": "Ready-to-post social media caption describing what the app/business does + 4 relevant hashtags",',
+        '  "isDialogue": true or false,',
+        '  "scenes": [',
+        "    {",
+        '      "beat": "Short beat label",',
+        '      "speaker": "Character first name (or Narrator)",',
+        '      "voice": "ava" or "andrew",',
+        '      "duration": ' + perSceneSec + ",",
+        '      "headline": "Short 3-6 word CTA headline (mainly for final scene)",',
+        '      "narration": "Exact spoken US English line — crisp, natural, specific to the prompt",',
+        '      "imagePrompt": "Detailed photorealistic 35mm commercial film still literally matching this scene and characters, no text or words in image",',
+        '      "keywords": "2-3 concrete photo fallback keywords",',
+        '      "motion": "zoom-in|zoom-out|pan-right|pan-left",',
+        '      "isCta": false',
+        "    }",
+        "  ]",
+        "}",
+      ].join("\n");
+
+      const llmRes = await fetch(POLLINATIONS_TEXT_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": "QuickCreate/2.0",
+        },
+        body: JSON.stringify({
+          model: "openai",
+          messages: [
+            { role: "system", content: systemPrompt },
+            {
+              role: "user",
+              content: `Target length: ${durationSec} seconds (${sceneCount} scenes, ${aspectRatio}). Default voice if not dialogue: ${defaultVoice}.\n\nUser prompt: ${prompt}`,
+            },
+          ],
+        }),
+      });
+
+      if (!llmRes.ok) {
+        return jsonResponse({ error: `AI Director error (${llmRes.status})` }, 502);
+      }
+      const llmJson = await llmRes.json();
+      const rawContent = llmJson && llmJson.choices && llmJson.choices[0] && llmJson.choices[0].message && llmJson.choices[0].message.content;
+      if (!rawContent) {
+        return jsonResponse({ error: "AI Director returned empty response" }, 502);
+      }
+
+      let cleaned = String(rawContent).trim();
+      if (cleaned.startsWith("```")) {
+        cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+      }
+      const startIdx = cleaned.indexOf("{");
+      const endIdx = cleaned.lastIndexOf("}");
+      if (startIdx !== -1 && endIdx > startIdx) {
+        cleaned = cleaned.slice(startIdx, endIdx + 1);
+      }
+
+      const plan = JSON.parse(cleaned);
+      if (!plan || !Array.isArray(plan.scenes) || !plan.scenes.length) {
+        return jsonResponse({ error: "AI Director returned invalid scene list" }, 502);
+      }
+
+      // Normalize fields cleanly
+      const accent = /^#[0-9a-fA-F]{6}$/.test(plan.accentColor || "") ? plan.accentColor : "#6366f1";
+      const normalized = {
+        prompt,
+        brand: String(plan.brand || "Featured").slice(0, 36),
+        cta: String(plan.cta || "Try It Now").slice(0, 28),
+        offerBadge: String(plan.offerBadge || "").slice(0, 40),
+        aspectRatio,
+        durationSec,
+        isDialogue: Boolean(plan.isDialogue),
+        palette: { bg: "#0f172a", accent, text: "#ffffff" },
+        caption: String(plan.caption || prompt),
+        scenes: plan.scenes.slice(0, sceneCount).map((s, idx, arr) => ({
+          beat: String(s.beat || `Scene ${idx + 1}`).slice(0, 32),
+          speaker: String(s.speaker || (plan.isDialogue ? (idx % 2 === 0 ? "Maya" : "Alex") : "Narrator")).slice(0, 20),
+          voice: s.voice === "andrew" ? "andrew" : s.voice === "ava" ? "ava" : defaultVoice,
+          duration: Math.max(2.2, Math.min(12, Number(s.duration) || perSceneSec)),
+          headline: String(s.headline || plan.brand || "").slice(0, 54),
+          narration: String(s.narration || "").replace(/\s+/g, " ").trim(),
+          imagePrompt: String(s.imagePrompt || prompt).trim(),
+          keywords: String(s.keywords || "two people talking").trim(),
+          motion: ["zoom-in", "zoom-out", "pan-right", "pan-left"].includes(s.motion)
+            ? s.motion
+            : ["zoom-in", "pan-right", "pan-left", "zoom-out"][idx % 4],
+          isCta: idx === arr.length - 1 ? true : Boolean(s.isCta),
+        })),
+      };
+
+      return jsonResponse({ plan: normalized, source: "ai-director" }, 200);
+    }
 
     // 1. FREE NEURAL ENGLISH VOICEOVER (Microsoft Edge Neural TTS — crystal-clear English, zero gibberish!)
     if (action === "tts") {
