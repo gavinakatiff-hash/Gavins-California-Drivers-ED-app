@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/quick-create/styles.css?v=11" />
+  <link rel="stylesheet" href="/quick-create/styles.css?v=12" />
 </head>
 <body>
   <div class="app-shell">
@@ -22,7 +22,7 @@
       </div>
 
       <div class="topbar-actions">
-        <a href="/" class="btn btn-ghost btn-sm" title="Back to gavinakatiff.com">← gavinakatiff.com</a>
+        <a href="/" class="btn btn-ghost btn-sm" title="Back to gavinakatiff.com">&larr; gavinakatiff.com</a>
         <button id="settingsBtn" class="btn btn-secondary btn-sm" type="button">
           <span class="status-dot dot-ready"></span>
           <span>Free · Unlimited</span>
@@ -58,10 +58,22 @@
                 <button type="button" class="seg-btn" data-duration="60">1 min</button>
               </div>
 
-              <div class="seg-group" id="voiceGroup" role="group" aria-label="Default voice">
-                <button type="button" class="seg-btn active" data-voice="ava" title="US Female Voice (for solo ads)">Ava</button>
-                <button type="button" class="seg-btn" data-voice="andrew" title="US Male Voice (for solo ads)">Andrew</button>
-              </div>
+              <select id="voiceSelect" class="inline-select prompt-voice-select" aria-label="Default voice" title="Choose default US English voice">
+                <optgroup label="Female Voices (US)">
+                  <option value="ava" selected>Voice: Ava (Warm)</option>
+                  <option value="emma">Voice: Emma (Friendly)</option>
+                  <option value="jenny">Voice: Jenny (Upbeat)</option>
+                  <option value="aria">Voice: Aria (Expressive)</option>
+                  <option value="michelle">Voice: Michelle (Confident)</option>
+                </optgroup>
+                <optgroup label="Male Voices (US)">
+                  <option value="guy">Voice: Guy (Casual)</option>
+                  <option value="brian">Voice: Brian (Smooth)</option>
+                  <option value="christopher">Voice: Christopher (Deep)</option>
+                  <option value="eric">Voice: Eric (Warm)</option>
+                  <option value="steffan">Voice: Steffan (Modern)</option>
+                </optgroup>
+              </select>
             </div>
 
             <button id="generateBtn" type="submit" class="btn btn-primary btn-generate">
@@ -159,6 +171,17 @@
 
         <input type="range" id="timelineScrubber" min="0" max="10" step="0.05" value="0" aria-label="Video timeline" />
 
+        <!-- Live Cast Customization Studio -->
+        <div id="castCustomizerCard" class="cast-customizer hidden">
+          <div class="cast-customizer-head">
+            <div>
+              <strong>Customize People</strong>
+              <span class="muted-xs">Change hairstyles, outfits, colors, glasses &amp; voices — updates your video live.</span>
+            </div>
+          </div>
+          <div id="castCustomizerGrid" class="cast-grid"></div>
+        </div>
+
         <!-- Social Caption -->
         <div class="caption-preview">
           <div class="caption-label">Ready-to-paste social caption</div>
@@ -190,7 +213,8 @@
             <li><strong>Audio-driven lip-sync characters</strong> that talk back &amp; forth in 2-person dialogues (blinking, head movement, gestures)</li>
             <li><strong>Live animated phone mockup</strong> visually showcasing your actual app/business features</li>
             <li><strong>6 custom illustrated environments</strong> (Coffee Shop, Office, Gym, Bakery, Outdoor Park, Brand Studio)</li>
-            <li><strong>Clear US English neural voices</strong> (Ava, Andrew, Emma, Brian) &amp; exact 10 sec, 30 sec, or 1 min MP4 export</li>
+            <li><strong>Full character customization</strong> — 8 hairstyles, 6 outfits, skin &amp; color swatches, glasses, and custom names</li>
+            <li><strong>10 natural US English neural voices</strong> (Ava, Emma, Jenny, Aria, Michelle, Guy, Brian, Christopher, Eric, Steffan) &amp; crisp turn-taking with MP4 export</li>
           </ul>
         </div>
         <div class="modal-footer">
@@ -203,8 +227,8 @@
   <!-- Toast -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script defer src="/quick-create/js/story-engine.js?v=11"></script>
-  <script defer src="/quick-create/js/character-engine.js?v=11"></script>
-  <script defer src="/quick-create/js/app.js?v=11"></script>
+  <script defer src="/quick-create/js/story-engine.js?v=12"></script>
+  <script defer src="/quick-create/js/character-engine.js?v=12"></script>
+  <script defer src="/quick-create/js/app.js?v=12"></script>
 </body>
 </html>

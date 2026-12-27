@@ -3,9 +3,9 @@
  *
  * Endpoints:
  *   GET  /api/quick-create?action=config  -> returns engine capabilities
- *   POST /api/quick-create action="tts"   -> Native English-only Microsoft en-US Neural voices
- *                                            (Ava, Andrew, Emma, Brian + same-gender US fallbacks)
- *                                            at natural rate=0 with clean standard Neural fallback
+ *   POST /api/quick-create action="tts"   -> 10 native English-only Microsoft en-US Neural voices
+ *                                            (Ava, Emma, Jenny, Aria, Michelle, Guy, Brian, Christopher, Eric, Steffan)
+ *                                            at natural rate=0 with same-voice retry + same-gender fallback
  *   POST /api/quick-create action="script"-> Free AI scriptwriter backup
  */
 
@@ -19,19 +19,12 @@ const POLLINATIONS_TEXT_URL = "https://text.pollinations.ai/openai";
 // Each chain retries the SAME voice first (so a character never changes voice mid-video),
 // then same-gender native US English voices, before ever touching Google TTS.
 const VOICE_CHAINS = {
+  // 5 Native US English Female Voices
   ava: [
     "en-US-AvaNeural - en-US (Female)",
     "en-US-AvaNeural - en-US (Female)",
     "en-US-JennyNeural - en-US (Female)",
     "en-US-AriaNeural - en-US (Female)",
-  ],
-  // AndrewNeural fails ~5 of 6 calls on the free Edge-TTS host, which made a character's
-  // voice flip mid-video. GuyNeural is the stable, natural US male voice for this slot.
-  andrew: [
-    "en-US-GuyNeural - en-US (Male)",
-    "en-US-GuyNeural - en-US (Male)",
-    "en-US-ChristopherNeural - en-US (Male)",
-    "en-US-AndrewNeural - en-US (Male)",
   ],
   emma: [
     "en-US-EmmaNeural - en-US (Female)",
@@ -39,11 +32,60 @@ const VOICE_CHAINS = {
     "en-US-AriaNeural - en-US (Female)",
     "en-US-JennyNeural - en-US (Female)",
   ],
+  jenny: [
+    "en-US-JennyNeural - en-US (Female)",
+    "en-US-JennyNeural - en-US (Female)",
+    "en-US-AvaNeural - en-US (Female)",
+    "en-US-MichelleNeural - en-US (Female)",
+  ],
+  aria: [
+    "en-US-AriaNeural - en-US (Female)",
+    "en-US-AriaNeural - en-US (Female)",
+    "en-US-EmmaNeural - en-US (Female)",
+    "en-US-JennyNeural - en-US (Female)",
+  ],
+  michelle: [
+    "en-US-MichelleNeural - en-US (Female)",
+    "en-US-MichelleNeural - en-US (Female)",
+    "en-US-AvaNeural - en-US (Female)",
+    "en-US-JennyNeural - en-US (Female)",
+  ],
+  // 5 Native US English Male Voices (+ legacy "andrew" alias -> GuyNeural)
+  guy: [
+    "en-US-GuyNeural - en-US (Male)",
+    "en-US-GuyNeural - en-US (Male)",
+    "en-US-ChristopherNeural - en-US (Male)",
+    "en-US-EricNeural - en-US (Male)",
+  ],
+  andrew: [
+    "en-US-GuyNeural - en-US (Male)",
+    "en-US-GuyNeural - en-US (Male)",
+    "en-US-ChristopherNeural - en-US (Male)",
+    "en-US-EricNeural - en-US (Male)",
+  ],
   brian: [
     "en-US-BrianNeural - en-US (Male)",
     "en-US-BrianNeural - en-US (Male)",
     "en-US-ChristopherNeural - en-US (Male)",
     "en-US-EricNeural - en-US (Male)",
+  ],
+  christopher: [
+    "en-US-ChristopherNeural - en-US (Male)",
+    "en-US-ChristopherNeural - en-US (Male)",
+    "en-US-GuyNeural - en-US (Male)",
+    "en-US-BrianNeural - en-US (Male)",
+  ],
+  eric: [
+    "en-US-EricNeural - en-US (Male)",
+    "en-US-EricNeural - en-US (Male)",
+    "en-US-GuyNeural - en-US (Male)",
+    "en-US-SteffanNeural - en-US (Male)",
+  ],
+  steffan: [
+    "en-US-SteffanNeural - en-US (Male)",
+    "en-US-SteffanNeural - en-US (Male)",
+    "en-US-BrianNeural - en-US (Male)",
+    "en-US-GuyNeural - en-US (Male)",
   ],
 };
 
@@ -150,9 +192,9 @@ export async function GET(request) {
   const url = new URL(request.url);
   if (url.searchParams.get("action") === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v3.3",
+      engine: "quick-create-custom-animation-v3.4",
       free: true,
-      voices: Object.keys(VOICE_CHAINS),
+      voices: Object.keys(VOICE_CHAINS).filter((v) => v !== "andrew"),
     });
   }
   return jsonResponse({ error: "Unsupported GET action" }, 400);
@@ -214,7 +256,7 @@ export async function POST(request) {
       const sys = [
         "You are a creative director for a 2D animated commercial studio.",
         "Return ONLY valid JSON (no markdown fences) matching:",
-        '{"brand":"Exact Name","setting":"cafe|gym|office|bakery|outdoor|studio","accentColor":"#hex","cta":"2-4 words","offerBadge":"","caption":"social caption + 4 hashtags","isDialogue":true/false,"cast":[{"name":"First Name","voice":"ava|andrew|emma|brian"}],"appDemo":{"demoTitle":"What app does","steps":["Concrete step 1","Concrete step 2","Concrete step 3"]},"scenes":[{"beat":"label","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"two-shot|speaker-closeup|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"natural spoken US English"}]}',
+        '{"brand":"Exact Name","setting":"cafe|gym|office|bakery|outdoor|studio","accentColor":"#hex","cta":"2-4 words","offerBadge":"","caption":"social caption + 4 hashtags","isDialogue":true/false,"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"What app does","steps":["Concrete step 1","Concrete step 2","Concrete step 3"]},"scenes":[{"beat":"label","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"two-shot|speaker-closeup|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"natural spoken US English"}]}',
         "Rules: NEVER echo meta-prompt instructions aloud. Clearly explain what the product/app ACTUALLY does. Use natural conversational contractions (it's, don't, you'll) and casual rhythm so speech sounds human. If 2 people/friends/guys/girls talking, set isDialogue=true, provide 2 characters in cast with gender-matched voices, and alternate speakerIdx 0 and 1. Write it like two real American friends talking: each line reacts directly to the previous one, short natural reactions, varied line length, no sales-pitch voice. NEVER say character names in narration (no 'Hey Marcus', no 'right, Chloe?') — names only go in the cast array. Mention the brand at most twice. No emojis, hashtags, em dashes, or stage directions in narration. Return exactly " + sceneCount + " scenes with cta-finale on the last scene."
       ].join("\n");
 

@@ -75,8 +75,11 @@
     return smooth;
   }
 
+  const VOICE_LEAD_IN = 0.04; // Snappy 40ms cut-in for lively natural conversation
+  const FEMALE_VOICES = new Set(['ava', 'emma', 'jenny', 'aria', 'michelle']);
+
   function sampleVoiceEnergy(scene, localTime) {
-    const voiceLocal = localTime - 0.14;
+    const voiceLocal = localTime - VOICE_LEAD_IN;
     if (voiceLocal < 0 || !scene.lipEnvelope || !scene.lipEnvelope.length) return 0;
     const exactFrame = voiceLocal * 30;
     const idx = Math.floor(exactFrame);
@@ -298,13 +301,17 @@
       x, y, scale, facing, character, isSpeaking, voiceEnergy, emotion, elapsed, localTime, charSeed, lookAtCamera
     } = opts;
 
-    const isFemale = character.voice === 'ava' || character.voice === 'emma';
+    const isFemale = character.gender ? character.gender === 'female' : FEMALE_VOICES.has(character.voice);
+    const outfit = character.outfit || 'jacket';
+    const hairStyle = character.hairStyle || (isFemale ? 'long' : 'short');
+    const accessory = character.accessory || 'none';
+    const isShortSleeve = outfit === 'tshirt' || outfit === 'polo';
 
     // Calm, natural human breathing (slow 0.28Hz subtle chest lift — ZERO robotic spring bouncing!)
     const breath = Math.sin(elapsed * 1.7 + charSeed * 2.1) * 1.3 * scale;
 
-    // Smooth conversational gesture transition (eases in/out naturally over 0.55s instead of waving!)
-    const speakBlend = isSpeaking ? easeInOutCubic(Math.min(1, localTime / 0.55)) : 0;
+    // Smooth conversational gesture transition (eases in/out naturally over 0.45s instead of waving!)
+    const speakBlend = isSpeaking ? easeInOutCubic(Math.min(1, localTime / 0.45)) : 0;
     const microShift = Math.sin(elapsed * 1.15 + charSeed) * 2.2 * scale;
 
     // Gentle speech-energy-driven head emphasis nod (natural & subtle, NOT metronomic rocking!)
@@ -320,6 +327,7 @@
     const skinShadow = shadeHex(skin, -22);
     const shirt = character.shirt || '#6366f1';
     const shirtDark = shadeHex(shirt, -26);
+    const shirtLight = shadeHex(shirt, 28);
     const innerTee = '#f8fafc';
     const hair = character.hair || '#261c17';
     const hairHighlight = shadeHex(hair, 28);
@@ -327,6 +335,7 @@
     // Real human proportions (broad realistic shoulders, tapered waist, proportional head)
     const shoulderW = (isFemale ? 72 : 84) * scale;
     const waistW = (isFemale ? 50 : 62) * scale;
+    const armWidth = (isFemale ? 22 : 26) * scale;
 
     ctx.save();
     ctx.translate(x, y);
@@ -353,65 +362,200 @@
     const backHandX = backElbX + 10 * scale;
     const backHandY = 142 * scale;
 
-    ctx.strokeStyle = shirtDark;
-    ctx.lineWidth = (isFemale ? 22 : 26) * scale;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(backShX, backShY);
-    ctx.lineTo(backElbX, backElbY);
-    ctx.lineTo(backHandX, backHandY);
-    ctx.stroke();
+    if (isShortSleeve) {
+      // Bare skin lower arm + short sleeve cap
+      ctx.strokeStyle = skinShadow;
+      ctx.lineWidth = armWidth * 0.88;
+      ctx.beginPath();
+      ctx.moveTo(backShX, backShY);
+      ctx.lineTo(backElbX, backElbY);
+      ctx.lineTo(backHandX, backHandY);
+      ctx.stroke();
+
+      const slX = backShX + (backElbX - backShX) * 0.56;
+      const slY = backShY + (backElbY - backShY) * 0.56;
+      ctx.strokeStyle = shirtDark;
+      ctx.lineWidth = armWidth * 1.06;
+      ctx.beginPath();
+      ctx.moveTo(backShX, backShY);
+      ctx.lineTo(slX, slY);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = shirtDark;
+      ctx.lineWidth = armWidth;
+      ctx.beginPath();
+      ctx.moveTo(backShX, backShY);
+      ctx.lineTo(backElbX, backElbY);
+      ctx.lineTo(backHandX, backHandY);
+      ctx.stroke();
+    }
     ctx.restore();
 
-    // ---- 2. NATURAL ANATOMICAL TORSO (Sloped Shoulders -> Chest -> Tapered Waist) ----
+    // ---- 2. NATURAL ANATOMICAL TORSO + CUSTOM OUTFIT ----
     ctx.save();
     ctx.translate(0, breath);
 
-    // Outer jacket / sweater silhouette with realistic curved shoulders & waist taper
+    // Outer torso silhouette (curved shoulders & natural waist taper)
     ctx.beginPath();
-    ctx.moveTo(-22 * scale, 2 * scale); // left base of neck / trapezius
-    ctx.bezierCurveTo(-50 * scale, 6 * scale, -shoulderW, 14 * scale, -shoulderW, 38 * scale); // natural shoulder slope
-    ctx.bezierCurveTo(-shoulderW, 82 * scale, -waistW - 4 * scale, 120 * scale, -waistW, 168 * scale); // left torso taper
-    ctx.lineTo(waistW, 168 * scale); // waist hem
-    ctx.bezierCurveTo(waistW + 4 * scale, 120 * scale, shoulderW, 82 * scale, shoulderW, 38 * scale); // right torso taper
-    ctx.bezierCurveTo(shoulderW, 14 * scale, 50 * scale, 6 * scale, 22 * scale, 2 * scale); // right shoulder slope
+    ctx.moveTo(-22 * scale, 2 * scale);
+    ctx.bezierCurveTo(-50 * scale, 6 * scale, -shoulderW, 14 * scale, -shoulderW, 38 * scale);
+    ctx.bezierCurveTo(-shoulderW, 82 * scale, -waistW - 4 * scale, 120 * scale, -waistW, 168 * scale);
+    ctx.lineTo(waistW, 168 * scale);
+    ctx.bezierCurveTo(waistW + 4 * scale, 120 * scale, shoulderW, 82 * scale, shoulderW, 38 * scale);
+    ctx.bezierCurveTo(shoulderW, 14 * scale, 50 * scale, 6 * scale, 22 * scale, 2 * scale);
     ctx.closePath();
     ctx.fillStyle = shirt;
     ctx.fill();
 
-    // Subtle fabric volume shading along left side
+    // Outfit-specific tailoring & details clipped cleanly to torso
     ctx.save();
     ctx.clip();
     ctx.fillStyle = 'rgba(0, 0, 0, 0.13)';
     ctx.fillRect(-shoulderW, 0, shoulderW * 0.42, 175 * scale);
 
-    // Layered inner crewneck tee / V-opening (gives tailored realistic wardrobe depth!)
-    ctx.beginPath();
-    ctx.moveTo(-19 * scale, 0);
-    ctx.lineTo(19 * scale, 0);
-    ctx.lineTo(14 * scale, 168 * scale);
-    ctx.lineTo(-14 * scale, 168 * scale);
-    ctx.closePath();
-    ctx.fillStyle = isFemale ? innerTee : shadeHex(shirt, 36);
-    ctx.fill();
+    if (outfit === 'hoodie') {
+      // Cozy hoodie hood rim + drawstrings + kangaroo pocket seam
+      ctx.fillStyle = shirtDark;
+      ctx.beginPath();
+      ctx.ellipse(0, 12 * scale, 34 * scale, 18 * scale, 0, 0, Math.PI);
+      ctx.fill();
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.lineWidth = 2.6 * scale;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-10 * scale, 20 * scale);
+      ctx.quadraticCurveTo(-12 * scale, 48 * scale, -9 * scale, 72 * scale);
+      ctx.moveTo(10 * scale, 20 * scale);
+      ctx.quadraticCurveTo(12 * scale, 48 * scale, 9 * scale, 72 * scale);
+      ctx.stroke();
+      // Subtle front kangaroo pocket arch
+      ctx.strokeStyle = rgba(shirtDark, 0.7);
+      ctx.lineWidth = 2 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-36 * scale, 134 * scale);
+      ctx.quadraticCurveTo(0, 122 * scale, 36 * scale, 134 * scale);
+      ctx.stroke();
+    } else if (outfit === 'blazer') {
+      // Crisp white inner dress shirt V-opening
+      ctx.beginPath();
+      ctx.moveTo(-24 * scale, 0);
+      ctx.lineTo(24 * scale, 0);
+      ctx.lineTo(0, 92 * scale);
+      ctx.closePath();
+      ctx.fillStyle = innerTee;
+      ctx.fill();
+      // Tailored blazer lapels
+      ctx.fillStyle = shirtDark;
+      ctx.beginPath();
+      ctx.moveTo(-24 * scale, 2 * scale);
+      ctx.lineTo(-34 * scale, 42 * scale);
+      ctx.lineTo(-22 * scale, 52 * scale);
+      ctx.lineTo(-28 * scale, 58 * scale);
+      ctx.lineTo(0, 96 * scale);
+      ctx.lineTo(-16 * scale, 28 * scale);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(24 * scale, 2 * scale);
+      ctx.lineTo(34 * scale, 42 * scale);
+      ctx.lineTo(22 * scale, 52 * scale);
+      ctx.lineTo(28 * scale, 58 * scale);
+      ctx.lineTo(0, 96 * scale);
+      ctx.lineTo(16 * scale, 28 * scale);
+      ctx.closePath();
+      ctx.fill();
+      // Subtle lapel button + chest pocket square
+      ctx.fillStyle = shirtDark;
+      ctx.beginPath();
+      ctx.arc(0, 114 * scale, 4 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(24 * scale, 52 * scale, 17 * scale, 4.5 * scale);
+    } else if (outfit === 'sweater') {
+      // Cozy crewneck sweater with ribbed collar & tasteful horizontal chest stripe
+      ctx.fillStyle = rgba(shirtLight, 0.34);
+      ctx.fillRect(-shoulderW, 44 * scale, shoulderW * 2, 16 * scale);
+      ctx.fillStyle = rgba(shirtDark, 0.25);
+      ctx.fillRect(-shoulderW, 64 * scale, shoulderW * 2, 7 * scale);
+      ctx.strokeStyle = shirtDark;
+      ctx.lineWidth = 6 * scale;
+      ctx.beginPath();
+      ctx.ellipse(0, 4 * scale, 23 * scale, 15 * scale, 0, 0.1, Math.PI - 0.1);
+      ctx.stroke();
+    } else if (outfit === 'polo') {
+      // Collared polo with 2-button placket
+      ctx.fillStyle = shirtDark;
+      ctx.fillRect(-5 * scale, 16 * scale, 10 * scale, 38 * scale);
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(0, 28 * scale, 2.3 * scale, 0, Math.PI * 2);
+      ctx.arc(0, 43 * scale, 2.3 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      // Folded polo collar wings
+      ctx.fillStyle = shirtLight;
+      ctx.beginPath();
+      ctx.moveTo(-22 * scale, 3 * scale);
+      ctx.lineTo(-4 * scale, 24 * scale);
+      ctx.lineTo(-28 * scale, 22 * scale);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(22 * scale, 3 * scale);
+      ctx.lineTo(4 * scale, 24 * scale);
+      ctx.lineTo(28 * scale, 22 * scale);
+      ctx.closePath();
+      ctx.fill();
+    } else if (outfit === 'tshirt') {
+      // Clean casual t-shirt with stitched crew collar + subtle chest emblem
+      ctx.strokeStyle = shirtDark;
+      ctx.lineWidth = 4 * scale;
+      ctx.beginPath();
+      ctx.ellipse(0, 5 * scale, 21 * scale, 14 * scale, 0, 0.12, Math.PI - 0.12);
+      ctx.stroke();
+      ctx.fillStyle = rgba('#ffffff', 0.22);
+      roundRect(ctx, 20 * scale, 48 * scale, 18 * scale, 18 * scale, 4 * scale);
+      ctx.fill();
+    } else {
+      // Default: Layered Jacket & Inner Tee
+      ctx.beginPath();
+      ctx.moveTo(-19 * scale, 0);
+      ctx.lineTo(19 * scale, 0);
+      ctx.lineTo(14 * scale, 168 * scale);
+      ctx.lineTo(-14 * scale, 168 * scale);
+      ctx.closePath();
+      ctx.fillStyle = isFemale ? innerTee : shirtLight;
+      ctx.fill();
 
-    // Clean jacket/cardigan lapels
-    ctx.strokeStyle = shirtDark;
-    ctx.lineWidth = 2.5 * scale;
-    ctx.beginPath();
-    ctx.moveTo(-20 * scale, 4 * scale);
-    ctx.lineTo(-14 * scale, 168 * scale);
-    ctx.moveTo(20 * scale, 4 * scale);
-    ctx.lineTo(14 * scale, 168 * scale);
-    ctx.stroke();
+      ctx.strokeStyle = shirtDark;
+      ctx.lineWidth = 2.5 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-20 * scale, 4 * scale);
+      ctx.lineTo(-14 * scale, 168 * scale);
+      ctx.moveTo(20 * scale, 4 * scale);
+      ctx.lineTo(14 * scale, 168 * scale);
+      ctx.stroke();
+    }
 
-    // Collarbone / tee neckline curve
-    ctx.fillStyle = skin;
-    ctx.beginPath();
-    ctx.ellipse(0, 4 * scale, 18 * scale, 13 * scale, 0, 0, Math.PI);
-    ctx.fill();
+    // Collarbone / neckline skin reveal
+    if (outfit !== 'blazer') {
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.ellipse(0, 4 * scale, 18 * scale, 13 * scale, 0, 0, Math.PI);
+      ctx.fill();
+    }
     ctx.restore();
+
+    // Extra hoodie collar wrap around back of neck (drawn outside clip)
+    if (outfit === 'hoodie') {
+      ctx.strokeStyle = shirtDark;
+      ctx.lineWidth = 6 * scale;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 2 * scale, 24 * scale, Math.PI * 0.1, Math.PI * 0.9);
+      ctx.stroke();
+    }
 
     // ---- 3. ANATOMICAL NECK WITH JAW SHADOW ----
     ctx.fillStyle = skin;
@@ -429,14 +573,14 @@
     ctx.ellipse(0, -14 * scale, 14 * scale, 7 * scale, 0, 0, Math.PI);
     ctx.fill();
 
-    // ---- 4. SCULPTED HUMAN HEAD (Natural Jawline, Features & Smooth Lip-Sync) ----
+    // ---- 4. SCULPTED HUMAN HEAD (Natural Jawline, 8 Hairstyles, Glasses & Lip-Sync) ----
     ctx.save();
     ctx.translate(0, -64 * scale);
     ctx.rotate(nod);
 
-    // Back hair volume (for long / bob styles)
+    // Back hair volume (style-specific)
     ctx.fillStyle = hair;
-    if (character.hairStyle === 'long') {
+    if (hairStyle === 'long') {
       ctx.beginPath();
       ctx.moveTo(-44 * scale, -26 * scale);
       ctx.bezierCurveTo(-52 * scale, 20 * scale, -50 * scale, 68 * scale, -34 * scale, 76 * scale);
@@ -444,7 +588,7 @@
       ctx.bezierCurveTo(46 * scale, 64 * scale, 48 * scale, 18 * scale, 40 * scale, -26 * scale);
       ctx.closePath();
       ctx.fill();
-    } else if (character.hairStyle === 'bob') {
+    } else if (hairStyle === 'bob') {
       ctx.beginPath();
       ctx.moveTo(-44 * scale, -28 * scale);
       ctx.bezierCurveTo(-50 * scale, 12 * scale, -46 * scale, 44 * scale, -26 * scale, 50 * scale);
@@ -452,9 +596,52 @@
       ctx.bezierCurveTo(44 * scale, 42 * scale, 46 * scale, 10 * scale, 40 * scale, -28 * scale);
       ctx.closePath();
       ctx.fill();
+    } else if (hairStyle === 'ponytail') {
+      // Sweeping ponytail behind head + hair tie
+      ctx.beginPath();
+      ctx.moveTo(-34 * scale, -24 * scale);
+      ctx.bezierCurveTo(-66 * scale, -28 * scale, -72 * scale, 18 * scale, -54 * scale, 66 * scale);
+      ctx.bezierCurveTo(-40 * scale, 56 * scale, -44 * scale, 14 * scale, -30 * scale, -8 * scale);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = shirt;
+      ctx.beginPath();
+      ctx.ellipse(-34 * scale, -18 * scale, 5 * scale, 8 * scale, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = hair;
+    } else if (hairStyle === 'bun') {
+      // Stylish high top bun + scrunchie
+      ctx.beginPath();
+      ctx.arc(-8 * scale, -57 * scale, 18 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = shirt;
+      ctx.lineWidth = 4 * scale;
+      ctx.beginPath();
+      ctx.arc(-8 * scale, -45 * scale, 14 * scale, Math.PI * 0.9, Math.PI * 2.1);
+      ctx.stroke();
+    } else if (hairStyle === 'curly') {
+      // Full natural curly / afro crown
+      const puffs = [
+        [-36, -14, 18], [-38, -32, 18], [-24, -46, 19], [0, -52, 20],
+        [24, -46, 19], [37, -30, 17], [36, -12, 16], [-34, 8, 15], [33, 6, 14]
+      ];
+      puffs.forEach(([px, py, pr]) => {
+        ctx.beginPath();
+        ctx.arc(px * scale, py * scale, pr * scale, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else if (hairStyle === 'wavy') {
+      // Textured mid-length wavy back volume
+      ctx.beginPath();
+      ctx.moveTo(-43 * scale, -24 * scale);
+      ctx.bezierCurveTo(-50 * scale, 2 * scale, -44 * scale, 26 * scale, -36 * scale, 36 * scale);
+      ctx.lineTo(32 * scale, 34 * scale);
+      ctx.bezierCurveTo(44 * scale, 22 * scale, 45 * scale, 0, 39 * scale, -24 * scale);
+      ctx.closePath();
+      ctx.fill();
     }
 
-    // Back ear
+    // Ears
     ctx.fillStyle = skinShadow;
     ctx.beginPath();
     ctx.ellipse(-36 * scale, 5 * scale, 7.5 * scale, 11 * scale, -0.1, 0, Math.PI * 2);
@@ -467,10 +654,10 @@
     // Anatomically sculpted head + tapered human jawline & chin
     ctx.beginPath();
     ctx.moveTo(0, -45 * scale);
-    ctx.bezierCurveTo(28 * scale, -45 * scale, 37 * scale, -26 * scale, 36 * scale, 2 * scale); // right temple & cheek
-    ctx.bezierCurveTo(35 * scale, 24 * scale, 22 * scale, 42 * scale, 2 * scale, 46 * scale); // tapered jawline to chin
-    ctx.bezierCurveTo(-18 * scale, 45 * scale, -34 * scale, 26 * scale, -36 * scale, 2 * scale); // left jawline
-    ctx.bezierCurveTo(-37 * scale, -26 * scale, -28 * scale, -45 * scale, 0, -45 * scale); // left temple
+    ctx.bezierCurveTo(28 * scale, -45 * scale, 37 * scale, -26 * scale, 36 * scale, 2 * scale);
+    ctx.bezierCurveTo(35 * scale, 24 * scale, 22 * scale, 42 * scale, 2 * scale, 46 * scale);
+    ctx.bezierCurveTo(-18 * scale, 45 * scale, -34 * scale, 26 * scale, -36 * scale, 2 * scale);
+    ctx.bezierCurveTo(-37 * scale, -26 * scale, -28 * scale, -45 * scale, 0, -45 * scale);
     ctx.closePath();
     ctx.fillStyle = skin;
     ctx.fill();
@@ -482,9 +669,23 @@
     ctx.ellipse(21 * scale, 14 * scale, 8 * scale, 4.5 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Sculpted layered top hair + natural hairline
+    // Sculpted layered top hair + natural hairline per style
     ctx.fillStyle = hair;
-    if (character.hairStyle === 'short' || character.hairStyle === 'fade') {
+    if (hairStyle === 'fade') {
+      // Crisp taper fade (tight sides, textured top)
+      ctx.beginPath();
+      ctx.moveTo(-34 * scale, -18 * scale);
+      ctx.bezierCurveTo(-36 * scale, -42 * scale, -18 * scale, -54 * scale, 4 * scale, -53 * scale);
+      ctx.bezierCurveTo(24 * scale, -52 * scale, 37 * scale, -40 * scale, 35 * scale, -20 * scale);
+      ctx.quadraticCurveTo(14 * scale, -30 * scale, -14 * scale, -29 * scale);
+      ctx.closePath();
+      ctx.fill();
+      // Subtle shaved taper side fade gradient
+      ctx.fillStyle = rgba(hair, 0.35);
+      ctx.fillRect(-36 * scale, -18 * scale, 7 * scale, 16 * scale);
+      ctx.fillRect(29 * scale, -18 * scale, 7 * scale, 14 * scale);
+      ctx.fillStyle = hair;
+    } else if (hairStyle === 'short') {
       ctx.beginPath();
       ctx.moveTo(-36 * scale, -8 * scale);
       ctx.bezierCurveTo(-40 * scale, -34 * scale, -24 * scale, -52 * scale, 4 * scale, -51 * scale);
@@ -493,7 +694,35 @@
       ctx.quadraticCurveTo(-28 * scale, -22 * scale, -32 * scale, -6 * scale);
       ctx.closePath();
       ctx.fill();
+    } else if (hairStyle === 'curly') {
+      // Soft curly fringe along forehead
+      [[-24, -30, 10], [-10, -34, 11], [6, -34, 11], [20, -30, 10]].forEach(([px, py, pr]) => {
+        ctx.beginPath();
+        ctx.arc(px * scale, py * scale, pr * scale, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else if (hairStyle === 'wavy') {
+      // Swept wavy fringe
+      ctx.beginPath();
+      ctx.moveTo(-38 * scale, -2 * scale);
+      ctx.bezierCurveTo(-42 * scale, -34 * scale, -20 * scale, -54 * scale, 6 * scale, -53 * scale);
+      ctx.bezierCurveTo(30 * scale, -52 * scale, 42 * scale, -32 * scale, 37 * scale, -10 * scale);
+      ctx.bezierCurveTo(20 * scale, -26 * scale, 4 * scale, -18 * scale, -12 * scale, -26 * scale);
+      ctx.quadraticCurveTo(-28 * scale, -22 * scale, -34 * scale, -2 * scale);
+      ctx.closePath();
+      ctx.fill();
+    } else if (hairStyle === 'ponytail' || hairStyle === 'bun') {
+      // Sleek pulled-back crown
+      ctx.beginPath();
+      ctx.moveTo(-37 * scale, -6 * scale);
+      ctx.bezierCurveTo(-40 * scale, -32 * scale, -24 * scale, -49 * scale, 2 * scale, -49 * scale);
+      ctx.bezierCurveTo(28 * scale, -49 * scale, 40 * scale, -30 * scale, 36 * scale, -8 * scale);
+      ctx.quadraticCurveTo(16 * scale, -29 * scale, -12 * scale, -28 * scale);
+      ctx.quadraticCurveTo(-26 * scale, -24 * scale, -34 * scale, -6 * scale);
+      ctx.closePath();
+      ctx.fill();
     } else {
+      // Long / Bob side-parted front sweep
       ctx.beginPath();
       ctx.moveTo(-38 * scale, 4 * scale);
       ctx.bezierCurveTo(-44 * scale, -28 * scale, -26 * scale, -51 * scale, 2 * scale, -50 * scale);
@@ -546,13 +775,51 @@
         ctx.beginPath();
         ctx.arc(ex * scale + gazeShift + 1.2 * scale, -3.6 * scale, 1.3 * scale, 0, Math.PI * 2);
         ctx.fill();
-        // Clean upper eyelid contour
         ctx.strokeStyle = '#1c1917';
         ctx.lineWidth = (isFemale ? 2.2 : 1.7) * scale;
         ctx.beginPath();
         ctx.arc(ex * scale, -1 * scale, 6.6 * scale, Math.PI * 1.12, Math.PI * 1.88);
         ctx.stroke();
       });
+    }
+
+    // Optional Eyewear / Glasses
+    if (accessory && accessory !== 'none') {
+      ctx.save();
+      const isSun = accessory === 'sunglasses';
+      const isRound = accessory === 'round';
+      ctx.strokeStyle = isSun ? '#0f172a' : '#1e293b';
+      ctx.lineWidth = 2.6 * scale;
+      ctx.fillStyle = isSun ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.14)';
+
+      [-11, 17].forEach((gx) => {
+        ctx.beginPath();
+        if (isRound) {
+          ctx.arc(gx * scale, -1.5 * scale, 10.5 * scale, 0, Math.PI * 2);
+        } else {
+          roundRect(ctx, (gx - 11.5) * scale, -10.5 * scale, 23 * scale, 17.5 * scale, 5 * scale);
+        }
+        ctx.fill();
+        ctx.stroke();
+        if (isSun) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+          ctx.lineWidth = 1.6 * scale;
+          ctx.beginPath();
+          ctx.moveTo((gx - 6) * scale, -6 * scale);
+          ctx.lineTo((gx - 1) * scale, 2 * scale);
+          ctx.stroke();
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.6 * scale;
+        }
+      });
+      // Bridge + temple arm
+      ctx.beginPath();
+      ctx.moveTo(0.5 * scale, -2.5 * scale);
+      ctx.quadraticCurveTo(3 * scale, -4.5 * scale, 5.5 * scale, -2.5 * scale);
+      ctx.moveTo(-22.5 * scale, -3 * scale);
+      ctx.lineTo(-35 * scale, -1 * scale);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Soft anatomical nose bridge & tip
@@ -575,19 +842,16 @@
       ctx.ellipse(3.5 * scale, mouthY, mw, mh, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Subtle tongue hint on wider vowels
       if (open > 0.45) {
         ctx.fillStyle = '#dc6b6b';
         ctx.beginPath();
         ctx.ellipse(3.5 * scale, mouthY + mh * 0.45, mw * 0.55, mh * 0.42, 0, 0, Math.PI);
         ctx.fill();
       }
-      // Upper teeth
       ctx.fillStyle = '#ffffff';
       roundRect(ctx, 3.5 * scale - mw * 0.62, mouthY - mh * 0.78, mw * 1.24, Math.min(4.2 * scale, mh * 0.52), 2.5 * scale);
       ctx.fill();
 
-      // Natural lip outline
       ctx.strokeStyle = isFemale ? '#be5b64' : '#9a584a';
       ctx.lineWidth = 1.8 * scale;
       ctx.beginPath();
@@ -614,7 +878,6 @@
     const shX = shoulderW - 10 * scale;
     const shY = 24 * scale;
 
-    // Interpolate smoothly between relaxed resting pose & natural open-palm conversational gesture!
     const restElbX = shX + 12 * scale;
     const restElbY = 88 * scale;
     const restHandX = shX - 8 * scale;
@@ -630,35 +893,51 @@
     const handX = restHandX + (talkHandX - restHandX) * speakBlend;
     const handY = restHandY + (talkHandY - restHandY) * speakBlend;
 
-    // Upper sleeve + forearm
-    ctx.strokeStyle = shirt;
-    ctx.lineWidth = (isFemale ? 22 : 26) * scale;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(shX, shY);
-    ctx.lineTo(elbX, elbY);
-    ctx.lineTo(handX, handY);
-    ctx.stroke();
+    if (isShortSleeve) {
+      // Bare skin arm + short sleeve upper shoulder cap
+      ctx.strokeStyle = skin;
+      ctx.lineWidth = armWidth * 0.88;
+      ctx.beginPath();
+      ctx.moveTo(shX, shY);
+      ctx.lineTo(elbX, elbY);
+      ctx.lineTo(handX, handY);
+      ctx.stroke();
 
-    // Subtle elbow shadow fold
-    ctx.strokeStyle = shirtDark;
-    ctx.lineWidth = 2.2 * scale;
-    ctx.beginPath();
-    ctx.arc(elbX, elbY, 8 * scale, 0.4, 1.8);
-    ctx.stroke();
+      const slX = shX + (elbX - shX) * 0.54;
+      const slY = shY + (elbY - shY) * 0.54;
+      ctx.strokeStyle = shirt;
+      ctx.lineWidth = armWidth * 1.06;
+      ctx.beginPath();
+      ctx.moveTo(shX, shY);
+      ctx.lineTo(slX, slY);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = shirt;
+      ctx.lineWidth = armWidth;
+      ctx.beginPath();
+      ctx.moveTo(shX, shY);
+      ctx.lineTo(elbX, elbY);
+      ctx.lineTo(handX, handY);
+      ctx.stroke();
 
-    // Sculpted natural hand (palm + thumb silhouette, only drawn clearly when raised/visible)
+      ctx.strokeStyle = shirtDark;
+      ctx.lineWidth = 2.2 * scale;
+      ctx.beginPath();
+      ctx.arc(elbX, elbY, 8 * scale, 0.4, 1.8);
+      ctx.stroke();
+    }
+
+    // Sculpted natural hand (palm + thumb silhouette)
     ctx.save();
     ctx.translate(handX, handY);
     const armAngle = Math.atan2(handY - elbY, handX - elbX);
     ctx.rotate(armAngle);
     ctx.fillStyle = skin;
-    // Palm
     ctx.beginPath();
     ctx.ellipse(8 * scale, 0, 12 * scale, 8.5 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
-    // Thumb
     ctx.beginPath();
     ctx.ellipse(6 * scale, -8 * scale, 6 * scale, 3.6 * scale, -0.5, 0, Math.PI * 2);
     ctx.fill();
@@ -805,7 +1084,10 @@
     const words = String(scene.narration || '').trim().split(/\s+/).filter(Boolean);
     if (!words.length) return;
 
-    const voiceColors = { ava: '#f472b6', emma: '#c084fc', andrew: '#38bdf8', brian: '#fbbf24' };
+    const voiceColors = {
+      ava: '#f472b6', emma: '#c084fc', jenny: '#fb7185', aria: '#e879f9', michelle: '#34d399',
+      guy: '#38bdf8', andrew: '#38bdf8', brian: '#fbbf24', christopher: '#60a5fa', eric: '#fb923c', steffan: '#a78bfa'
+    };
     const highlightColor = plan.isDialogue ? (voiceColors[scene.voice] || plan.accent) : plan.accent;
 
     const chunkSize = 6;
@@ -909,10 +1191,10 @@
     const scene = scenes[activeIdx];
     const sceneDur = scene.actualDuration || scene.duration || 4;
     const sceneProgress = clamp01(localTime / Math.max(0.4, sceneDur));
-    const voiceDur = scene.audioBuffer && scene.audioBuffer.duration > 0.3
+    const voiceDur = scene.audioBuffer && scene.audioBuffer.duration > 0.2
       ? scene.audioBuffer.duration
-      : Math.max(0.4, sceneDur - 0.35);
-    const speechProgress = clamp01((localTime - 0.14) / voiceDur);
+      : Math.max(0.4, sceneDur - 0.16);
+    const speechProgress = clamp01((localTime - VOICE_LEAD_IN) / voiceDur);
     const voiceEnergy = sampleVoiceEnergy(scene, localTime);
 
     // 1. Background Environment
@@ -1137,11 +1419,54 @@
       return this.ctx;
     }
 
+    trimAudioSilence(audioBuffer) {
+      if (!audioBuffer || !this.ctx || audioBuffer.length < 400) return audioBuffer;
+      const sr = audioBuffer.sampleRate;
+      const chCount = audioBuffer.numberOfChannels || 1;
+      const len = audioBuffer.length;
+      const threshold = 0.012;
+      let start = 0;
+      let end = len - 1;
+
+      outerStart:
+      for (let i = 0; i < len; i += 16) {
+        for (let c = 0; c < chCount; c++) {
+          if (Math.abs(audioBuffer.getChannelData(c)[i]) > threshold) {
+            start = i;
+            break outerStart;
+          }
+        }
+      }
+
+      outerEnd:
+      for (let i = len - 1; i >= start; i -= 16) {
+        for (let c = 0; c < chCount; c++) {
+          if (Math.abs(audioBuffer.getChannelData(c)[i]) > threshold) {
+            end = i;
+            break outerEnd;
+          }
+        }
+      }
+
+      // Keep crisp 30ms lead-in and 55ms breath tail — strips ~600-850ms of dead Edge-TTS MP3 silence!
+      const trimStart = Math.max(0, start - Math.floor(sr * 0.03));
+      const trimEnd = Math.min(len, end + Math.floor(sr * 0.055));
+      const newLen = trimEnd - trimStart;
+      if (newLen < Math.floor(sr * 0.18) || newLen >= len - Math.floor(sr * 0.06)) return audioBuffer;
+
+      const trimmed = this.ctx.createBuffer(chCount, newLen, sr);
+      for (let c = 0; c < chCount; c++) {
+        trimmed.copyToChannel(audioBuffer.getChannelData(c).subarray(trimStart, trimEnd), c);
+      }
+      return trimmed;
+    }
+
     async decodeMp3Blob(blob) {
       const ctx = this.ensureContext();
       if (!ctx) return null;
       const arr = await blob.arrayBuffer();
-      return await ctx.decodeAudioData(arr.slice(0));
+      const decoded = await ctx.decodeAudioData(arr.slice(0));
+      return this.trimAudioSilence(decoded);
     }
 
     getStream() {
@@ -1184,7 +1509,7 @@
         acc += dur;
         if (!scene.audioBuffer) return;
 
-        const vStart = start + 0.14;
+        const vStart = start + VOICE_LEAD_IN;
         if (vStart + scene.audioBuffer.duration <= startOffsetSec) return;
 
         const src = ctx.createBufferSource();

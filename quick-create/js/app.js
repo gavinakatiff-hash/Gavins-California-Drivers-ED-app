@@ -311,8 +311,9 @@
           const audioBuf = await fetchSceneVoice(scene.narration, scene.voice || state.voice, signal);
           scene.audioBuffer = audioBuf;
           scene.lipEnvelope = QuickCreate.CharacterEngine.buildLipSyncEnvelope(audioBuf);
-          const voiceEnd = audioBuf.duration + 0.3; // snappier, natural turn-taking between speakers
-          scene.actualDuration = Math.min(Math.max(scene.duration, voiceEnd), voiceEnd + 0.6);
+          // Tight natural turn-taking (~180ms gap between speakers after trimming MP3 silence!)
+          const tailPad = (plan.isDialogue && !scene.isCta) ? 0.14 : 0.24;
+          scene.actualDuration = Number(Math.max(0.7, audioBuf.duration + tailPad).toFixed(2));
         } catch (err) {
           if (err.name === 'AbortError') throw err;
           missingAudioCount += 1;
@@ -332,29 +333,16 @@
 
       if (state.canceled || signal.aborted) return;
 
-      const rawTotal = plan.scenes.reduce((sum, s) => sum + (s.actualDuration || s.duration), 0);
       state.plan = plan;
-      state.totalDuration = Number(rawTotal.toFixed(2));
       state.currentElapsed = 0;
-
-      const durLabel = state.durationSec === 60 ? '1 min' : `${state.durationSec} sec`;
-      const castNames = plan.cast.map((c) => c.name).join(' & ');
-      $('resultTitle').textContent = `${plan.brand} — ${plan.isDialogue ? '2-Person Dialogue' : 'Animated Commercial'}`;
-      $('resultMeta').textContent = `${state.aspectRatio} · ${durLabel} (${formatTime(state.totalDuration)}) · ${castNames}`;
-      $('settingPicker').value = plan.setting || 'studio';
-      $('socialCaptionText').textContent = plan.caption;
-
-      $('sceneList').innerHTML = plan.scenes.map((s, idx) => `
-        <div class="scene-row">
-          <div class="scene-row-head">Scene ${idx + 1} · ${escapeHtml(s.speaker)} (${escapeHtml(s.shot)}) · ${(s.actualDuration || s.duration).toFixed(1)}s</div>
-          <p class="scene-row-text">"${escapeHtml(s.narration)}"</p>
-        </div>
-      `).join('');
+      refreshPlanUI();
+      renderCastCustomizer();
 
       $('resultSection').classList.remove('hidden');
       syncCanvasSize();
       drawAt(0);
       startPlayback(true);
+      const durLabel = state.durationSec === 60 ? '1 min' : `${state.durationSec} sec`;
       showToast(`Created your ${durLabel} animated commercial!`);
     } catch (err) {
       if (err.name === 'AbortError' || state.canceled) return;
@@ -365,6 +353,213 @@
       $('generateBtnText').textContent = 'Create Video';
       $('progressCard').classList.add('hidden');
     }
+  }
+
+  function refreshPlanUI() {
+    if (!state.plan) return;
+    const plan = state.plan;
+    const rawTotal = plan.scenes.reduce((sum, s) => sum + (s.actualDuration || s.duration), 0);
+    state.totalDuration = Number(rawTotal.toFixed(2));
+
+    const durLabel = state.durationSec === 60 ? '1 min' : `${state.durationSec} sec`;
+    const castNames = plan.cast.map((c) => c.name).join(' & ');
+    $('resultTitle').textContent = `${plan.brand} — ${plan.isDialogue ? '2-Person Dialogue' : 'Animated Commercial'}`;
+    $('resultMeta').textContent = `${state.aspectRatio} · ${durLabel} (${formatTime(state.totalDuration)}) · ${castNames}`;
+    $('settingPicker').value = plan.setting || 'studio';
+    $('socialCaptionText').textContent = plan.caption;
+
+    $('sceneList').innerHTML = plan.scenes.map((s, idx) => `
+      <div class="scene-row">
+        <div class="scene-row-head">Scene ${idx + 1} · ${escapeHtml(s.speaker)} (${escapeHtml(s.shot)}) · ${(s.actualDuration || s.duration).toFixed(1)}s</div>
+        <p class="scene-row-text">"${escapeHtml(s.narration)}"</p>
+      </div>
+    `).join('');
+
+    $('timelineScrubber').max = String(state.totalDuration);
+    $('timecodeText').textContent = `${formatTime(state.currentElapsed)} / ${formatTime(state.totalDuration)}`;
+  }
+
+  // ---- Live Cast Customization Studio (Hair, Outfits, Colors, Glasses & Voices) ----
+  async function rerecordCharacterVoice(charIdx, newVoice, statusEl, selectEl) {
+    if (!state.plan || !state.plan.cast[charIdx]) return;
+    const plan = state.plan;
+    const member = plan.cast[charIdx];
+    const SE = QuickCreate.StoryEngine;
+    const voiceMeta = SE.VOICE_CATALOG.find((v) => v.id === newVoice);
+
+    member.voice = newVoice;
+    if (voiceMeta) member.gender = voiceMeta.gender;
+
+    const matchingScenes = plan.scenes.filter((s) => s.speakerIdx === charIdx);
+    matchingScenes.forEach((s) => { s.voice = newVoice; });
+
+    stopPlayback();
+    drawAt(state.currentElapsed);
+
+    if (selectEl) selectEl.disabled = true;
+    if (statusEl) {
+      statusEl.classList.remove('hidden');
+      statusEl.innerHTML = `<span class="mini-spin"></span> Re-recording ${escapeHtml(member.name)} (0/${matchingScenes.length})...`;
+    }
+
+    try {
+      for (let i = 0; i < matchingScenes.length; i++) {
+        const scene = matchingScenes[i];
+        const audioBuf = await fetchSceneVoice(scene.narration, newVoice);
+        scene.audioBuffer = audioBuf;
+        scene.lipEnvelope = QuickCreate.CharacterEngine.buildLipSyncEnvelope(audioBuf);
+        const tailPad = (plan.isDialogue && !scene.isCta) ? 0.14 : 0.24;
+        scene.actualDuration = Number(Math.max(0.7, audioBuf.duration + tailPad).toFixed(2));
+        if (statusEl) {
+          statusEl.innerHTML = `<span class="mini-spin"></span> Re-recording ${escapeHtml(member.name)} (${i + 1}/${matchingScenes.length})...`;
+        }
+      }
+      refreshPlanUI();
+      drawAt(0);
+      startPlayback(true);
+      showToast(`Updated ${member.name}'s voice to ${voiceMeta ? voiceMeta.label.split(' — ')[0] : newVoice}`);
+    } catch (err) {
+      showToast('Could not switch voice right now — try again');
+    } finally {
+      if (selectEl) selectEl.disabled = false;
+      if (statusEl) {
+        statusEl.classList.add('hidden');
+        statusEl.textContent = '';
+      }
+    }
+  }
+
+  function renderCastCustomizer() {
+    const card = $('castCustomizerCard');
+    const grid = $('castCustomizerGrid');
+    if (!state.plan || !state.plan.cast || !state.plan.cast.length) {
+      card.classList.add('hidden');
+      return;
+    }
+
+    const SE = QuickCreate.StoryEngine;
+    card.classList.remove('hidden');
+
+    grid.innerHTML = state.plan.cast.map((member, idx) => {
+      const voiceOpts = SE.VOICE_CATALOG.map((v) =>
+        `<option value="${v.id}" ${member.voice === v.id ? 'selected' : ''}>${escapeHtml(v.label)}</option>`
+      ).join('');
+      const hairOpts = SE.HAIR_STYLES.map((h) =>
+        `<option value="${h.id}" ${(member.hairStyle || 'short') === h.id ? 'selected' : ''}>${escapeHtml(h.label)}</option>`
+      ).join('');
+      const outfitOpts = SE.OUTFIT_STYLES.map((o) =>
+        `<option value="${o.id}" ${(member.outfit || 'jacket') === o.id ? 'selected' : ''}>${escapeHtml(o.label)}</option>`
+      ).join('');
+      const accOpts = SE.ACCESSORIES.map((a) =>
+        `<option value="${a.id}" ${(member.accessory || 'none') === a.id ? 'selected' : ''}>${escapeHtml(a.label)}</option>`
+      ).join('');
+
+      const makeSwatches = (field, list, activeHex) => list.map((hex) =>
+        `<button type="button" class="swatch-btn ${String(activeHex || '').toLowerCase() === hex.toLowerCase() ? 'active' : ''}" data-char="${idx}" data-swatch-field="${field}" data-hex="${hex}" style="background:${hex}" title="${hex}"></button>`
+      ).join('');
+
+      return `
+        <div class="cast-card" data-char-card="${idx}">
+          <div class="cast-card-head">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="cast-badge">Person ${idx + 1}</span>
+              <input type="text" class="cast-name-input" data-char="${idx}" data-field="name" value="${escapeHtml(member.name)}" maxlength="16" aria-label="Person ${idx + 1} name" />
+            </div>
+            <button type="button" class="btn btn-ghost btn-xs" data-randomize="${idx}" title="Randomize look">Shuffle</button>
+          </div>
+
+          <div class="cast-row">
+            <label>Voice</label>
+            <select class="cast-select" data-char="${idx}" data-field="voice">${voiceOpts}</select>
+          </div>
+
+          <div class="cast-row">
+            <label>Hairstyle</label>
+            <select class="cast-select" data-char="${idx}" data-field="hairStyle">${hairOpts}</select>
+          </div>
+
+          <div class="cast-row">
+            <label>Hair Color</label>
+            <div class="swatch-row">${makeSwatches('hair', SE.HAIR_SWATCHES, member.hair)}</div>
+          </div>
+
+          <div class="cast-row">
+            <label>Outfit</label>
+            <select class="cast-select" data-char="${idx}" data-field="outfit">${outfitOpts}</select>
+          </div>
+
+          <div class="cast-row">
+            <label>Outfit Color</label>
+            <div class="swatch-row">${makeSwatches('shirt', SE.OUTFIT_SWATCHES, member.shirt)}</div>
+          </div>
+
+          <div class="cast-row">
+            <label>Skin Tone</label>
+            <div class="swatch-row">${makeSwatches('skin', SE.SKIN_SWATCHES, member.skin)}</div>
+          </div>
+
+          <div class="cast-row">
+            <label>Glasses</label>
+            <select class="cast-select" data-char="${idx}" data-field="accessory">${accOpts}</select>
+          </div>
+
+          <div class="cast-voice-status hidden" data-voice-status="${idx}"></div>
+        </div>
+      `;
+    }).join('');
+
+    // Wire up instant live editing handlers
+    grid.querySelectorAll('.cast-name-input').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const idx = Number(inp.dataset.char);
+        const val = inp.value.trim() || `Person ${idx + 1}`;
+        state.plan.cast[idx].name = val;
+        state.plan.scenes.forEach((s) => { if (s.speakerIdx === idx) s.speaker = val; });
+        refreshPlanUI();
+        drawAt(state.currentElapsed);
+      });
+    });
+
+    grid.querySelectorAll('.cast-select').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const idx = Number(sel.dataset.char);
+        const field = sel.dataset.field;
+        if (field === 'voice') {
+          const statusEl = grid.querySelector(`[data-voice-status="${idx}"]`);
+          rerecordCharacterVoice(idx, sel.value, statusEl, sel);
+          return;
+        }
+        state.plan.cast[idx][field] = sel.value;
+        drawAt(state.currentElapsed);
+      });
+    });
+
+    grid.querySelectorAll('.swatch-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.char);
+        const field = btn.dataset.swatchField;
+        const hex = btn.dataset.hex;
+        state.plan.cast[idx][field] = hex;
+        btn.parentElement.querySelectorAll('.swatch-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        drawAt(state.currentElapsed);
+      });
+    });
+
+    grid.querySelectorAll('[data-randomize]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.randomize);
+        const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+        const m = state.plan.cast[idx];
+        m.hairStyle = pick(SE.HAIR_STYLES).id;
+        m.hair = pick(SE.HAIR_SWATCHES);
+        m.outfit = pick(SE.OUTFIT_STYLES).id;
+        m.shirt = pick(SE.OUTFIT_SWATCHES);
+        m.skin = pick(SE.SKIN_SWATCHES);
+        m.accessory = pick(SE.ACCESSORIES).id;
+        renderCastCustomizer();
+        drawAt(state.currentElapsed);
+      });
+    });
   }
 
   // ---- Events ----
@@ -406,12 +601,11 @@
       });
     });
 
-    $('voiceGroup').querySelectorAll('.seg-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.voice = btn.dataset.voice;
-        $('voiceGroup').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    if ($('voiceSelect')) {
+      $('voiceSelect').addEventListener('change', (e) => {
+        state.voice = e.target.value;
       });
-    });
+    }
 
     $('exampleChips').querySelectorAll('.example-pill').forEach((pill) => {
       pill.addEventListener('click', () => {

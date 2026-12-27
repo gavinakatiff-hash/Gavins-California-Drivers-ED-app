@@ -4,10 +4,56 @@
   const QuickCreate = (global.QuickCreate = global.QuickCreate || {});
   const POLLINATIONS_DIRECT = 'https://text.pollinations.ai/openai';
 
-  const VALID_VOICES = new Set(['ava', 'andrew', 'emma', 'brian']);
+  const FEMALE_VOICES = new Set(['ava', 'emma', 'jenny', 'aria', 'michelle']);
+  const MALE_VOICES = new Set(['guy', 'brian', 'christopher', 'eric', 'steffan']);
+  const VALID_VOICES = new Set([...FEMALE_VOICES, ...MALE_VOICES]);
   const VALID_SETTINGS = new Set(['cafe', 'gym', 'office', 'bakery', 'outdoor', 'studio']);
   const VALID_SHOTS = new Set(['two-shot', 'speaker-closeup', 'phone-demo', 'cta-finale']);
   const VALID_EMOTIONS = new Set(['happy', 'curious', 'surprised', 'excited', 'thinking']);
+
+  const VOICE_CATALOG = [
+    { id: 'ava', label: 'Ava — Warm & Bright (F)', gender: 'female', defaultName: 'Chloe' },
+    { id: 'emma', label: 'Emma — Friendly & Casual (F)', gender: 'female', defaultName: 'Hannah' },
+    { id: 'jenny', label: 'Jenny — Clear & Upbeat (F)', gender: 'female', defaultName: 'Maya' },
+    { id: 'aria', label: 'Aria — Expressive (F)', gender: 'female', defaultName: 'Zoe' },
+    { id: 'michelle', label: 'Michelle — Confident (F)', gender: 'female', defaultName: 'Claire' },
+    { id: 'guy', label: 'Guy — Casual & Relatable (M)', gender: 'male', defaultName: 'Marcus' },
+    { id: 'brian', label: 'Brian — Smooth & Calm (M)', gender: 'male', defaultName: 'Devon' },
+    { id: 'christopher', label: 'Christopher — Deep & Warm (M)', gender: 'male', defaultName: 'Jordan' },
+    { id: 'eric', label: 'Eric — Conversational (M)', gender: 'male', defaultName: 'Noah' },
+    { id: 'steffan', label: 'Steffan — Crisp & Modern (M)', gender: 'male', defaultName: 'Leo' }
+  ];
+
+  const HAIR_STYLES = [
+    { id: 'long', label: 'Long Flowing' },
+    { id: 'bob', label: 'Sleek Bob' },
+    { id: 'ponytail', label: 'High Ponytail' },
+    { id: 'bun', label: 'Top Bun' },
+    { id: 'curly', label: 'Curly / Afro' },
+    { id: 'wavy', label: 'Wavy Mid-Length' },
+    { id: 'short', label: 'Classic Short' },
+    { id: 'fade', label: 'Taper Fade' }
+  ];
+
+  const OUTFIT_STYLES = [
+    { id: 'jacket', label: 'Jacket & Tee' },
+    { id: 'hoodie', label: 'Cozy Hoodie' },
+    { id: 'blazer', label: 'Sharp Blazer' },
+    { id: 'sweater', label: 'Crewneck Sweater' },
+    { id: 'tshirt', label: 'Casual T-Shirt' },
+    { id: 'polo', label: 'Collared Polo' }
+  ];
+
+  const ACCESSORIES = [
+    { id: 'none', label: 'No Glasses' },
+    { id: 'glasses', label: 'Classic Glasses' },
+    { id: 'round', label: 'Round Glasses' },
+    { id: 'sunglasses', label: 'Sunglasses' }
+  ];
+
+  const SKIN_SWATCHES = ['#fde0c8', '#f1c29b', '#e2ad84', '#c68658', '#9c6137', '#6b3e26'];
+  const HAIR_SWATCHES = ['#1a1715', '#3b2417', '#6f3e21', '#b78338', '#993d26', '#cbd5e1'];
+  const OUTFIT_SWATCHES = ['#6366f1', '#ec4899', '#0ea5e9', '#10b981', '#334155', '#d97706', '#9f1239', '#e2e8f0'];
 
   const ANGLES = [
     'Open mid-conversation with a genuine, curious question about how the product actually works.',
@@ -17,13 +63,26 @@
     'Open with a casual, authentic friend-to-friend recommendation.'
   ];
 
-  // Clean character visual presets so characters always look stylish, distinct & harmonious
+  // Rich default looks per voice so characters automatically start with distinct hair & outfits
   const CHARACTER_STYLES = {
-    ava: { skin: '#f1c29b', hair: '#2c1e18', hairStyle: 'long', shirt: '#6366f1', accent: '#a5b4fc' },
-    emma: { skin: '#e8b08a', hair: '#7c3f1d', hairStyle: 'bob', shirt: '#ec4899', accent: '#fbcfe8' },
-    andrew: { skin: '#d99b72', hair: '#1e1b18', hairStyle: 'short', shirt: '#0ea5e9', accent: '#bae6fd' },
-    brian: { skin: '#8d5524', hair: '#161412', hairStyle: 'fade', shirt: '#10b981', accent: '#a7f3d0' }
+    ava:         { skin: '#f1c29b', hair: '#2c1e18', hairStyle: 'long',     outfit: 'jacket',  shirt: '#6366f1', accent: '#a5b4fc', accessory: 'none' },
+    emma:        { skin: '#e8b08a', hair: '#7c3f1d', hairStyle: 'ponytail', outfit: 'sweater', shirt: '#ec4899', accent: '#fbcfe8', accessory: 'none' },
+    jenny:       { skin: '#fde0c8', hair: '#b78338', hairStyle: 'bob',      outfit: 'blazer',  shirt: '#334155', accent: '#c7d2fe', accessory: 'glasses' },
+    aria:        { skin: '#c68658', hair: '#1a1715', hairStyle: 'curly',    outfit: 'hoodie',  shirt: '#9f1239', accent: '#fda4af', accessory: 'none' },
+    michelle:    { skin: '#9c6137', hair: '#1a1715', hairStyle: 'bun',      outfit: 'blazer',  shirt: '#10b981', accent: '#a7f3d0', accessory: 'round' },
+    guy:         { skin: '#d99b72', hair: '#1e1b18', hairStyle: 'short',    outfit: 'hoodie',  shirt: '#0ea5e9', accent: '#bae6fd', accessory: 'none' },
+    brian:       { skin: '#8d5524', hair: '#161412', hairStyle: 'fade',     outfit: 'jacket',  shirt: '#10b981', accent: '#a7f3d0', accessory: 'none' },
+    christopher: { skin: '#e2ad84', hair: '#3b2417', hairStyle: 'wavy',     outfit: 'blazer',  shirt: '#334155', accent: '#cbd5e1', accessory: 'glasses' },
+    eric:        { skin: '#f1c29b', hair: '#6f3e21', hairStyle: 'short',    outfit: 'polo',    shirt: '#d97706', accent: '#fde68a', accessory: 'none' },
+    steffan:     { skin: '#c68658', hair: '#1a1715', hairStyle: 'fade',     outfit: 'tshirt',  shirt: '#6366f1', accent: '#a5b4fc', accessory: 'none' }
   };
+
+  function normalizeVoiceId(v, fallback = 'ava') {
+    const k = String(v || '').toLowerCase().trim();
+    if (k === 'andrew') return 'guy';
+    if (VALID_VOICES.has(k)) return k;
+    return VALID_VOICES.has(fallback) ? fallback : 'ava';
+  }
 
   function detectSetting(prompt) {
     const l = String(prompt || '').toLowerCase();
@@ -49,8 +108,8 @@
       '1. NEVER echo or quote the user prompt directions aloud (NEVER say "a scene with 2 people talking" or read the prompt verbatim). Write 100% natural spoken American English.',
       '2. ACTUALLY EXPLAIN WHAT THE PRODUCT/APP/BUSINESS DOES in clear, concrete, everyday speech using every specific feature or detail from the prompt. ZERO generic clichés ("Looking for something better?", "Stop scrolling!", "No gimmicks", "Made with real care").',
       '3. CREATIVE VARIETY: ' + angle,
-      '4. CAST & DIALOGUE: If the prompt mentions 2 people / 2 ppl / two friends / 2 guys / 2 girls / coworkers / talking / chatting / conversation / interview / skit, set isDialogue=true and create 2 characters in "cast" (voice1 and voice2 from ava/emma for women, andrew/brian for men — e.g., "2 guys" -> andrew & brian; "2 women" -> ava & emma; default 2 people -> ava & andrew). Alternate speakerIdx (0 and 1) naturally across scenes!',
-      '5. If solo (no 2 people requested), set isDialogue=false, put 1 character in "cast" using voice "' + defaultVoice + '", and use speakerIdx=0 for all scenes.',
+      '4. CAST & DIALOGUE: If the prompt mentions 2 people / 2 ppl / two friends / 2 guys / 2 girls / coworkers / talking / chatting / conversation / interview / skit, set isDialogue=true and create 2 characters in "cast" with distinct voices (female: ava/emma/jenny/aria/michelle; male: guy/brian/christopher/eric/steffan — e.g. "2 guys" -> guy & brian; "2 women" -> ava & emma; default 2 people -> ava & guy). Alternate speakerIdx (0 and 1) naturally across scenes!',
+      '5. If solo (no 2 people requested), set isDialogue=false, put 1 character in "cast" using voice "' + normalizeVoiceId(defaultVoice) + '", and use speakerIdx=0 for all scenes.',
       '6. LIVE PRODUCT DEMO MOCKUP: Fill "appDemo" with 3 short, specific, concrete steps/features of what the user\'s app/business actually does (max 34 chars each) and a punchy "demoTitle" (max 24 chars) so the animated phone/card mockup on screen visually demonstrates their actual product!',
       '7. CAMERA SHOTS: Mix shots naturally: "two-shot" (both talking), "speaker-closeup" (active speaker close-up), "phone-demo" (character beside live animated mockup of the app/product), and "cta-finale" (final scene ONLY).',
       '8. PACING: Return EXACTLY ' + sceneCount + ' scenes totaling ' + durationSec + 's (~' + perSceneSec + 's each), ' + wordTarget + ' total spoken words.',
@@ -59,7 +118,7 @@
       '11. Say the brand name at most twice in the whole script. Write narration as plain spoken text: no emojis, no hashtags, no ALL CAPS words (except real acronyms like DMV), no em dashes, no stage directions or parentheses.',
       '',
       'JSON SCHEMA:',
-      '{"brand":"Exact Brand/App Name","setting":"cafe|gym|office|bakery|outdoor|studio","accentColor":"#hex","cta":"2-4 word CTA","offerBadge":"short offer or empty","caption":"social post caption + 4 hashtags","isDialogue":true/false,"cast":[{"name":"First Name","voice":"ava|andrew|emma|brian"}],"appDemo":{"demoTitle":"What app does","steps":["Concrete step 1","Concrete step 2","Concrete step 3"]},"scenes":[{"beat":"short beat","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"two-shot|speaker-closeup|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"Exact natural spoken English line"}]}'
+      '{"brand":"Exact Brand/App Name","setting":"cafe|gym|office|bakery|outdoor|studio","accentColor":"#hex","cta":"2-4 word CTA","offerBadge":"short offer or empty","caption":"social post caption + 4 hashtags","isDialogue":true/false,"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"What app does","steps":["Concrete step 1","Concrete step 2","Concrete step 3"]},"scenes":[{"beat":"short beat","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"two-shot|speaker-closeup|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"Exact natural spoken English line"}]}'
     ].join('\n');
   }
 
@@ -138,25 +197,35 @@
     const accent = /^#[0-9a-fA-F]{6}$/.test(rawPlan.accentColor || '') ? rawPlan.accentColor : '#6366f1';
     const isDialogue = Boolean(rawPlan.isDialogue);
 
-    // Normalize cast (1 or 2 characters with distinct visual palettes)
+    // Normalize cast (1 or 2 characters with distinct visual palettes & voices)
+    const normDefault = normalizeVoiceId(defaultVoice, 'ava');
     let cast = Array.isArray(rawPlan.cast) && rawPlan.cast.length ? rawPlan.cast.slice(0, isDialogue ? 2 : 1) : [];
     if (isDialogue && cast.length < 2) {
       cast = [
         { name: 'Chloe', voice: 'ava' },
-        { name: 'Marcus', voice: 'andrew' }
+        { name: 'Marcus', voice: 'guy' }
       ];
     } else if (!cast.length) {
-      cast = [{ name: defaultVoice === 'andrew' ? 'Marcus' : 'Chloe', voice: defaultVoice }];
+      const found = VOICE_CATALOG.find((x) => x.id === normDefault);
+      cast = [{ name: found ? found.defaultName : 'Chloe', voice: normDefault }];
     }
 
+    const usedVoices = new Set();
     cast = cast.map((member, idx) => {
-      const v = VALID_VOICES.has(String(member.voice || '').toLowerCase())
-        ? String(member.voice).toLowerCase()
-        : (idx === 0 ? defaultVoice : (defaultVoice === 'andrew' ? 'brian' : 'andrew'));
+      const fallbackV = idx === 0
+        ? normDefault
+        : (MALE_VOICES.has(normDefault) ? 'brian' : 'guy');
+      let v = normalizeVoiceId(member.voice, fallbackV);
+      if (usedVoices.has(v)) {
+        v = FEMALE_VOICES.has(v) ? (v === 'ava' ? 'emma' : 'ava') : (v === 'guy' ? 'brian' : 'guy');
+      }
+      usedVoices.add(v);
       const style = CHARACTER_STYLES[v] || CHARACTER_STYLES.ava;
+      const found = VOICE_CATALOG.find((x) => x.id === v);
       return {
-        name: String(member.name || (idx === 0 ? 'Chloe' : 'Marcus')).slice(0, 16),
+        name: String(member.name || (found ? found.defaultName : (idx === 0 ? 'Chloe' : 'Marcus'))).slice(0, 16),
         voice: v,
+        gender: FEMALE_VOICES.has(v) ? 'female' : 'male',
         ...style
       };
     });
@@ -294,13 +363,15 @@
     const setting = detectSetting(raw);
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
+    const normVoice = normalizeVoiceId(voice, 'ava');
+    const soloMeta = VOICE_CATALOG.find((x) => x.id === normVoice);
     const cast = isDialogue
       ? (twoGuys
-          ? [{ name: 'Marcus', voice: 'andrew' }, { name: 'Devon', voice: 'brian' }]
+          ? [{ name: 'Marcus', voice: 'guy' }, { name: 'Devon', voice: 'brian' }]
           : twoWomen
           ? [{ name: 'Chloe', voice: 'ava' }, { name: 'Hannah', voice: 'emma' }]
-          : [{ name: 'Chloe', voice: 'ava' }, { name: 'Marcus', voice: 'andrew' }])
-      : [{ name: voice === 'andrew' ? 'Marcus' : 'Chloe', voice }];
+          : [{ name: 'Chloe', voice: 'ava' }, { name: 'Marcus', voice: 'guy' }])
+      : [{ name: soloMeta ? soloMeta.defaultName : 'Chloe', voice: normVoice }];
 
     const demoSteps = [
       `Open ${brand} in seconds`,
@@ -384,6 +455,15 @@
     createCommercialPlan,
     sanitizeSpokenLine,
     buildLocalFallback,
-    normalizePlan
+    normalizePlan,
+    normalizeVoiceId,
+    VOICE_CATALOG,
+    HAIR_STYLES,
+    OUTFIT_STYLES,
+    ACCESSORIES,
+    SKIN_SWATCHES,
+    HAIR_SWATCHES,
+    OUTFIT_SWATCHES,
+    CHARACTER_STYLES
   };
 })(window);
