@@ -258,35 +258,38 @@
   const CARS = [
     {
       id: 'coupe',
-      name: 'Street Coupe',
-      desc: 'Nimble city getaway car. Crisp 90° cornering.',
+      model: 'prius',
+      name: 'Toyota Prius',
+      desc: 'Stealthy hybrid hatchback getaway. Quiet, nimble & blends right in.',
       cost: 0,
-      color: '#2563eb',
-      stripe: '#93c5fd',
-      emoji: '🚗',
+      color: '#cbd5e1',
+      stripe: '#38bdf8',
+      emoji: '🚙',
       speedBonus: 0,
       nitroBonus: 0,
       handlingBonus: 0,
     },
     {
       id: 'muscle',
-      name: 'Crimson V8 Muscle',
-      desc: 'Heavy torque with wide, smoky 90° handbrake slides.',
+      model: 'mustang',
+      name: 'V8 Mustang GT',
+      desc: 'Classic crimson pony car with twin stripes & smoky 90° V8 drifts.',
       cost: 450,
       color: '#dc2626',
-      stripe: '#fef08a',
-      emoji: '🏎️',
+      stripe: '#fef9c3',
+      emoji: '🐎',
       speedBonus: 48,
       nitroBonus: 18,
       handlingBonus: 0.16,
     },
     {
       id: 'rally',
-      name: 'Cyber Rally Turbo',
-      desc: 'Lightning turn-in and super fast drift boost charge.',
+      model: 'rally',
+      name: 'WRX Rally Turbo',
+      desc: 'Widebody WRC street weapon with hood scoop, rally pods & razor drift grip.',
       cost: 1100,
-      color: '#06b6d4',
-      stripe: '#f0abfc',
+      color: '#0284c7',
+      stripe: '#facc15',
       emoji: '⚡',
       speedBonus: 92,
       nitroBonus: 36,
@@ -294,12 +297,13 @@
     },
     {
       id: 'supercar',
-      name: 'Apex Gold Hypercar',
-      desc: 'Built to shred downtown 90° corners and outrun SWAT.',
+      model: 'f1',
+      name: 'Apex F1 Racer',
+      desc: 'Open-wheel Formula 1 monster built to shred downtown 90° corners.',
       cost: 2400,
       color: '#f59e0b',
-      stripe: '#ffffff',
-      emoji: '🔥',
+      stripe: '#ef4444',
+      emoji: '🏎️',
       speedBonus: 145,
       nitroBonus: 55,
       handlingBonus: 0.55,
@@ -1061,7 +1065,7 @@
       card.className = `car-card${equipped ? ' equipped' : ''}`;
       card.innerHTML = `
         <div class="car-left">
-          <div class="car-swatch" style="background:${c.color};">${c.emoji}</div>
+          <canvas class="car-preview-canvas" width="96" height="58" aria-label="${c.name} preview"></canvas>
           <div class="car-info">
             <h4>${c.name}</h4>
             <p>${c.desc}</p>
@@ -1071,6 +1075,27 @@
           ${equipped ? 'EQUIPPED' : owned ? 'SELECT' : `$${c.cost.toLocaleString()}`}
         </button>
       `;
+
+      // Render crisp live top-down preview of this exact car model!
+      const pCanvas = card.querySelector('.car-preview-canvas');
+      if (pCanvas) {
+        const pCtx = pCanvas.getContext('2d');
+        pCtx.fillStyle = '#0f172a';
+        pCtx.fillRect(0, 0, 96, 58);
+        drawVehicleModel(pCtx, 48, 29, {
+          model: c.model,
+          length: c.model === 'f1' ? 74 : 66,
+          width: c.model === 'f1' ? 38 : 36,
+          color: c.color,
+          stripe: c.stripe,
+          heading: 0,
+          headlights: false,
+          isPlayer: false,
+          doorOpen: 0,
+          nitro: false,
+          crewCount: 0,
+        });
+      }
       const btn = card.querySelector('button');
       btn.addEventListener('click', () => {
         if (equipped) return;
@@ -1263,6 +1288,7 @@
       nitro: stats.maxNitro,
       maxNitro: stats.maxNitro,
       usingNitro: false,
+      model: car.model,
       color: car.color,
       stripe: car.stripe,
       bounce: 0,
@@ -2223,8 +2249,9 @@
         ctx.translate(player.x, player.y);
         ctx.scale(bounceScale, bounceScale);
         drawCar(0, 0, {
-          length: 64,
-          width: 36,
+          model: player.model,
+          length: player.model === 'f1' ? 74 : 66,
+          width: player.model === 'f1' ? 38 : 36,
           color: player.color,
           stripe: player.stripe,
           heading: player.heading,
@@ -2841,101 +2868,513 @@
 
   // Draws car oriented along +X (heading = 0 points East/right)
   function drawCar(x, y, opts) {
-    const { length, width, color, stripe, heading, headlights, isPlayer, doorOpen, nitro, crewCount } = opts;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(heading || 0);
+    drawVehicleModel(ctx, x, y, opts);
+  }
+
+  function drawVehicleModel(c, x, y, opts) {
+    const {
+      model = 'sedan',
+      length = 64,
+      width = 36,
+      color = '#94a3b8',
+      stripe = null,
+      heading = 0,
+      headlights = false,
+      isPlayer = false,
+      doorOpen = 0,
+      nitro = false,
+      crewCount = 0,
+    } = opts;
+
+    c.save();
+    c.translate(x, y);
+    c.rotate(heading || 0);
 
     // Headlight cone pointing along +X
     if (headlights) {
-      const beam = ctx.createLinearGradient(length / 2, 0, length / 2 + 105, 0);
-      beam.addColorStop(0, 'rgba(254, 249, 195, 0.34)');
+      const beam = c.createLinearGradient(length / 2, 0, length / 2 + 108, 0);
+      beam.addColorStop(0, model === 'rally' ? 'rgba(254, 249, 195, 0.44)' : 'rgba(254, 249, 195, 0.34)');
       beam.addColorStop(1, 'rgba(254, 249, 195, 0)');
-      ctx.fillStyle = beam;
-      ctx.beginPath();
-      ctx.moveTo(length / 2, -width * 0.42);
-      ctx.lineTo(length / 2 + 105, -width * 0.95);
-      ctx.lineTo(length / 2 + 105, width * 0.95);
-      ctx.lineTo(length / 2, width * 0.42);
-      ctx.closePath();
-      ctx.fill();
+      c.fillStyle = beam;
+      c.beginPath();
+      c.moveTo(length / 2 - 2, -width * 0.42);
+      c.lineTo(length / 2 + 108, -width * 0.98);
+      c.lineTo(length / 2 + 108, width * 0.98);
+      c.lineTo(length / 2 - 2, width * 0.42);
+      c.closePath();
+      c.fill();
     }
 
-    // Shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.48)';
-    roundRect(ctx, -length / 2 + 4, -width / 2 + 4, length, width, 9);
-    ctx.fill();
+    if (model === 'f1') {
+      drawF1Model(c, length, width, color, stripe, isPlayer, nitro, crewCount);
+    } else if (model === 'mustang') {
+      drawMustangModel(c, length, width, color, stripe, isPlayer, doorOpen, nitro, crewCount);
+    } else if (model === 'rally') {
+      drawRallyModel(c, length, width, color, stripe, isPlayer, doorOpen, nitro, crewCount);
+    } else if (model === 'prius') {
+      drawPriusModel(c, length, width, color, stripe, isPlayer, doorOpen, nitro, crewCount);
+    } else {
+      drawSedanModel(c, length, width, color, stripe);
+    }
 
-    // Open passenger door animation during pickup
+    c.restore();
+  }
+
+  function drawCrewPips(c, cx, crewCount) {
+    if (crewCount <= 0) return;
+    for (let i = 0; i < crewCount; i++) {
+      c.fillStyle = CREW_PROFILES[i].color;
+      c.beginPath();
+      c.arc(cx, -8 + i * 8, 3.1, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = 'rgba(0,0,0,0.6)';
+      c.lineWidth = 1;
+      c.stroke();
+    }
+  }
+
+  function drawTwinNitro(c, rearX, spread, fl) {
+    c.fillStyle = '#38bdf8';
+    c.beginPath();
+    c.moveTo(rearX, -spread - 3.5);
+    c.lineTo(rearX - fl, -spread);
+    c.lineTo(rearX, -spread + 3.5);
+    c.moveTo(rearX, spread - 3.5);
+    c.lineTo(rearX - fl, spread);
+    c.lineTo(rearX, spread + 3.5);
+    c.fill();
+    c.fillStyle = '#fef08a';
+    c.beginPath();
+    c.moveTo(rearX, -spread - 1.5);
+    c.lineTo(rearX - fl * 0.55, -spread);
+    c.lineTo(rearX, -spread + 1.5);
+    c.moveTo(rearX, spread - 1.5);
+    c.lineTo(rearX - fl * 0.55, spread);
+    c.lineTo(rearX, spread + 1.5);
+    c.fill();
+  }
+
+  // ===== MODEL 1: TOYOTA PRIUS (Aerodynamic Hybrid Hatchback) =====
+  function drawPriusModel(c, len, w, color, accent, isPlayer, doorOpen, nitro, crewCount) {
+    // Soft shadow
+    c.fillStyle = 'rgba(0,0,0,0.45)';
+    roundRect(c, -len / 2 + 4, -w / 2 + 4, len - 2, w - 2, 12);
+    c.fill();
+
+    // Open passenger door during crew boarding
     if (doorOpen > 0.05) {
-      ctx.save();
-      ctx.translate(4, width / 2);
-      ctx.rotate(0.85 * doorOpen);
-      ctx.fillStyle = color;
-      ctx.fillRect(-20, 0, 20, 5);
-      ctx.restore();
+      c.save();
+      c.translate(4, w / 2 - 1);
+      c.rotate(0.85 * doorOpen);
+      c.fillStyle = color;
+      c.fillRect(-20, 0, 20, 5);
+      c.restore();
     }
 
-    // Tires
-    ctx.fillStyle = '#090d16';
-    ctx.fillRect(length * 0.16, -width / 2 - 3, 14, 4);
-    ctx.fillRect(length * 0.16, width / 2 - 1, 14, 4);
-    ctx.fillRect(-length * 0.36, -width / 2 - 3, 14, 4);
-    ctx.fillRect(-length * 0.36, width / 2 - 1, 14, 4);
+    // Compact eco tires (tucked cleanly)
+    c.fillStyle = '#090d16';
+    c.fillRect(len * 0.16, -w / 2 - 2, 12, 3.5);
+    c.fillRect(len * 0.16, w / 2 - 1.5, 12, 3.5);
+    c.fillRect(-len * 0.34, -w / 2 - 2, 12, 3.5);
+    c.fillRect(-len * 0.34, w / 2 - 1.5, 12, 3.5);
 
-    // Body
-    ctx.fillStyle = color;
-    roundRect(ctx, -length / 2, -width / 2, length, width, 9);
-    ctx.fill();
+    // Wedge hatchback body (rounded front nose, curved roofline, blunt Kammback tail)
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(-len / 2 + 4, -w * 0.44);
+    c.lineTo(len * 0.22, -w * 0.48);
+    c.quadraticCurveTo(len / 2 + 2, -w * 0.42, len / 2 + 2, 0);
+    c.quadraticCurveTo(len / 2 + 2, w * 0.42, len * 0.22, w * 0.48);
+    c.lineTo(-len / 2 + 4, w * 0.44);
+    c.quadraticCurveTo(-len / 2, w * 0.42, -len / 2, 0);
+    c.quadraticCurveTo(-len / 2, -w * 0.42, -len / 2 + 4, -w * 0.44);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+    c.lineWidth = 1.5;
+    c.stroke();
 
-    // Racing stripe
-    if (stripe) {
-      ctx.fillStyle = stripe;
-      ctx.fillRect(-length / 2 + 2, -4, length - 4, 8);
+    // Huge sweeping panoramic Prius windshield
+    c.fillStyle = '#0f172a';
+    c.beginPath();
+    c.moveTo(len * 0.02, -w * 0.38);
+    c.lineTo(len * 0.29, -w * 0.32);
+    c.lineTo(len * 0.29, w * 0.32);
+    c.lineTo(len * 0.02, w * 0.38);
+    c.closePath();
+    c.fill();
+
+    // Rounded fastback roof
+    c.fillStyle = '#e2e8f0';
+    roundRect(c, -len * 0.16, -w * 0.34, len * 0.19, w * 0.68, 5);
+    c.fill();
+
+    // Signature Prius split rear hatchback glass + black aero spoiler bar across the tail!
+    c.fillStyle = '#0f172a';
+    roundRect(c, -len * 0.43, -w * 0.34, len * 0.26, w * 0.68, 4);
+    c.fill();
+    c.fillStyle = '#020617';
+    c.fillRect(-len * 0.34, -w * 0.36, 4.5, w * 0.72); // iconic Prius mid-glass spoiler bar!
+
+    // Side mirrors
+    c.fillStyle = color;
+    c.fillRect(len * 0.14, -w * 0.54, 4, 5);
+    c.fillRect(len * 0.14, w * 0.54 - 5, 4, 5);
+
+    // Hybrid blue emblem on nose + boomerang LED headlights
+    c.fillStyle = accent || '#38bdf8';
+    c.beginPath();
+    c.arc(len * 0.41, 0, 2.8, 0, Math.PI * 2);
+    c.fill();
+
+    c.fillStyle = '#fef9c3';
+    c.fillRect(len * 0.39, -w * 0.36, 6, 4.5);
+    c.fillRect(len * 0.39, w * 0.36 - 4.5, 6, 4.5);
+
+    // Vertical red Prius tail lights
+    c.fillStyle = '#ef4444';
+    c.fillRect(-len / 2 + 1, -w * 0.4, 3.5, 9);
+    c.fillRect(-len / 2 + 1, w * 0.4 - 9, 3.5, 9);
+
+    if (isPlayer) drawCrewPips(c, -len * 0.06, crewCount);
+    if (nitro) drawTwinNitro(c, -len / 2, 5, 16 + Math.random() * 12);
+  }
+
+  // ===== MODEL 2: FORD MUSTANG GT V8 (Classic Fastback Pony Car) =====
+  function drawMustangModel(c, len, w, color, stripe, isPlayer, doorOpen, nitro, crewCount) {
+    // Shadow
+    c.fillStyle = 'rgba(0,0,0,0.5)';
+    roundRect(c, -len / 2 + 4, -w / 2 + 4, len, w, 6);
+    c.fill();
+
+    if (doorOpen > 0.05) {
+      c.save();
+      c.translate(2, w / 2);
+      c.rotate(0.85 * doorOpen);
+      c.fillStyle = color;
+      c.fillRect(-20, 0, 20, 5);
+      c.restore();
     }
 
-    // Front & rear windshields
-    ctx.fillStyle = '#0f172a';
-    roundRect(ctx, length * 0.04, -width * 0.38, length * 0.22, width * 0.76, 4);
-    ctx.fill();
-    roundRect(ctx, -length * 0.28, -width * 0.34, length * 0.16, width * 0.68, 4);
-    ctx.fill();
+    // Wide muscle tires
+    c.fillStyle = '#090d16';
+    c.fillRect(len * 0.16, -w / 2 - 3.5, 15, 4.5);
+    c.fillRect(len * 0.16, w / 2 - 1, 15, 4.5);
+    c.fillRect(-len * 0.38, -w / 2 - 4, 16, 5);
+    c.fillRect(-len * 0.38, w / 2 - 1, 16, 5);
 
-    // Roof
-    ctx.fillStyle = 'rgba(255,255,255,0.13)';
-    roundRect(ctx, -length * 0.12, -width * 0.34, length * 0.16, width * 0.68, 3);
-    ctx.fill();
+    // Muscular chiseled body (flat front grille, wide flared rear haunches)
+    c.fillStyle = color;
+    roundRect(c, -len / 2, -w / 2, len, w, 6);
+    c.fill();
 
-    // 3 Crew dots visible on getaway car roof
-    if (isPlayer && crewCount > 0) {
-      for (let i = 0; i < crewCount; i++) {
-        ctx.fillStyle = CREW_PROFILES[i].color;
-        ctx.beginPath();
-        ctx.arc(-3, -8 + i * 8, 3.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    // Dual Shelby racing stripes running nose-to-tail!
+    c.fillStyle = stripe || '#fef9c3';
+    c.fillRect(-len / 2 + 1, -6.5, len - 2, 4.5);
+    c.fillRect(-len / 2 + 1, 2, len - 2, 4.5);
+
+    // Long sculpted hood with raised black V8 power-dome hood scoop!
+    c.fillStyle = '#0f172a';
+    roundRect(c, len * 0.14, -6, 13, 12, 3);
+    c.fill();
+    c.fillStyle = '#475569';
+    c.fillRect(len * 0.28, -4.5, 3, 9);
+
+    // Recessed aggressive front grille + headlights
+    c.fillStyle = '#090d16';
+    c.fillRect(len / 2 - 3, -w * 0.32, 3.5, w * 0.64);
+    c.fillStyle = '#fef08a';
+    c.fillRect(len / 2 - 4, -w * 0.44, 4, 6);
+    c.fillRect(len / 2 - 4, w * 0.44 - 6, 4, 6);
+
+    // Pushed-back Mustang cabin + fastback rear louver window
+    c.fillStyle = '#0f172a';
+    roundRect(c, -len * 0.02, -w * 0.37, len * 0.18, w * 0.74, 3);
+    c.fill();
+    c.fillStyle = color;
+    roundRect(c, -len * 0.22, -w * 0.35, len * 0.21, w * 0.7, 3);
+    c.fill();
+    // Re-apply stripes on roof
+    c.fillStyle = stripe || '#fef9c3';
+    c.fillRect(-len * 0.22, -6.5, len * 0.21, 4.5);
+    c.fillRect(-len * 0.22, 2, len * 0.21, 4.5);
+
+    // Sloped fastback rear window with dark louvers
+    c.fillStyle = '#0f172a';
+    roundRect(c, -len * 0.39, -w * 0.34, len * 0.16, w * 0.68, 3);
+    c.fill();
+    c.fillStyle = 'rgba(148,163,184,0.22)';
+    c.fillRect(-len * 0.35, -w * 0.3, 2, w * 0.6);
+    c.fillRect(-len * 0.30, -w * 0.3, 2, w * 0.6);
+
+    // Black rear ducktail spoiler
+    c.fillStyle = '#090d16';
+    c.fillRect(-len / 2 + 1, -w * 0.45, 5, w * 0.9);
+
+    // Iconic Mustang TRI-BAR taillights (3 red bars each side!)
+    c.fillStyle = '#ff2a2a';
+    for (let i = 0; i < 3; i++) {
+      c.fillRect(-len / 2 - 0.5, -w * 0.42 + i * 3.5, 3, 2.3);
+      c.fillRect(-len / 2 - 0.5, w * 0.42 - 9.5 + i * 3.5, 3, 2.3);
     }
 
-    // Taillights
-    ctx.fillStyle = '#ef4444';
-    ctx.fillRect(-length / 2, -width * 0.4, 4, 8);
-    ctx.fillRect(-length / 2, width * 0.4 - 8, 4, 8);
+    if (isPlayer) drawCrewPips(c, -len * 0.11, crewCount);
+    if (nitro) drawTwinNitro(c, -len / 2 - 1, 9, 20 + Math.random() * 14);
+  }
 
-    // Nitro exhaust flames
+  // ===== MODEL 3: WRX RALLY TURBO (Widebody WRC Rally Sedan) =====
+  function drawRallyModel(c, len, w, color, stripe, isPlayer, doorOpen, nitro, crewCount) {
+    // Shadow
+    c.fillStyle = 'rgba(0,0,0,0.48)';
+    roundRect(c, -len / 2 + 4, -w / 2 + 4, len, w, 7);
+    c.fill();
+
+    if (doorOpen > 0.05) {
+      c.save();
+      c.translate(3, w / 2);
+      c.rotate(0.85 * doorOpen);
+      c.fillStyle = color;
+      c.fillRect(-19, 0, 19, 5);
+      c.restore();
+    }
+
+    // Chunky rally tires with gold rim highlights
+    c.fillStyle = '#090d16';
+    c.fillRect(len * 0.15, -w / 2 - 3.5, 15, 4.5);
+    c.fillRect(len * 0.15, w / 2 - 1, 15, 4.5);
+    c.fillRect(-len * 0.37, -w / 2 - 3.5, 15, 4.5);
+    c.fillRect(-len * 0.37, w / 2 - 1, 15, 4.5);
+
+    // Widebody rally shell with flared wheel arches
+    c.fillStyle = color;
+    roundRect(c, -len / 2, -w / 2, len, w, 7);
+    c.fill();
+
+    // Bold WRC gold livery flashes along sides & hood!
+    c.fillStyle = stripe || '#facc15';
+    c.beginPath();
+    c.moveTo(-len * 0.35, -w * 0.48);
+    c.lineTo(len * 0.25, -w * 0.48);
+    c.lineTo(len * 0.05, -w * 0.28);
+    c.lineTo(-len * 0.25, -w * 0.28);
+    c.closePath();
+    c.fill();
+    c.beginPath();
+    c.moveTo(-len * 0.35, w * 0.48);
+    c.lineTo(len * 0.25, w * 0.48);
+    c.lineTo(len * 0.05, w * 0.28);
+    c.lineTo(-len * 0.25, w * 0.28);
+    c.closePath();
+    c.fill();
+
+    // Big WRX intercooler hood scoop
+    c.fillStyle = '#090d16';
+    roundRect(c, len * 0.18, -7, 11, 14, 3);
+    c.fill();
+    c.strokeStyle = stripe || '#facc15';
+    c.lineWidth = 1.5;
+    c.stroke();
+
+    // 4 Round Rally Light Pods mounted across front bumper!
+    c.fillStyle = '#fef9c3';
+    [-11, -4, 4, 11].forEach((ly) => {
+      c.beginPath();
+      c.arc(len / 2 + 1, ly, 3.1, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#0f172a';
+      c.lineWidth = 1;
+      c.stroke();
+    });
+
+    // Front & rear windshields + roof air scoop
+    c.fillStyle = '#0f172a';
+    roundRect(c, len * 0.01, -w * 0.38, len * 0.18, w * 0.76, 3);
+    c.fill();
+    roundRect(c, -len * 0.32, -w * 0.35, len * 0.14, w * 0.7, 3);
+    c.fill();
+
+    // Roof vent scoop
+    c.fillStyle = '#090d16';
+    roundRect(c, -len * 0.08, -4, 7, 8, 2);
+    c.fill();
+
+    // Huge WRC twin-strut rear wing!
+    c.fillStyle = '#090d16';
+    c.fillRect(-len / 2 - 2, -w * 0.49, 8, w * 0.98);
+    c.fillStyle = stripe || '#facc15';
+    c.fillRect(-len / 2 - 2, -w * 0.49, 8, 3.5);
+    c.fillRect(-len / 2 - 2, w * 0.49 - 3.5, 8, 3.5);
+
+    if (isPlayer) drawCrewPips(c, -len * 0.15, crewCount);
+    if (nitro) drawTwinNitro(c, -len / 2 - 2, 7, 20 + Math.random() * 14);
+  }
+
+  // ===== MODEL 4: APEX F1 RACER (True Open-Wheel Formula 1 Car!) =====
+  function drawF1Model(c, len, w, color, stripe, isPlayer, nitro, crewCount) {
+    // Ground shadow
+    c.fillStyle = 'rgba(0,0,0,0.46)';
+    c.beginPath();
+    c.ellipse(2, 4, len * 0.48, w * 0.38, 0, 0, Math.PI * 2);
+    c.fill();
+
+    // Carbon suspension wishbone arms connecting monocoque to all 4 exposed wheels!
+    c.strokeStyle = '#1e293b';
+    c.lineWidth = 3;
+    c.beginPath();
+    // Front wishbones
+    c.moveTo(len * 0.24, 0); c.lineTo(len * 0.22, -w * 0.48);
+    c.moveTo(len * 0.12, 0); c.lineTo(len * 0.22, -w * 0.48);
+    c.moveTo(len * 0.24, 0); c.lineTo(len * 0.22, w * 0.48);
+    c.moveTo(len * 0.12, 0); c.lineTo(len * 0.22, w * 0.48);
+    // Rear wishbones
+    c.moveTo(-len * 0.24, 0); c.lineTo(-len * 0.26, -w * 0.48);
+    c.moveTo(-len * 0.34, 0); c.lineTo(-len * 0.26, -w * 0.48);
+    c.moveTo(-len * 0.24, 0); c.lineTo(-len * 0.26, w * 0.48);
+    c.moveTo(-len * 0.34, 0); c.lineTo(-len * 0.26, w * 0.48);
+    c.stroke();
+
+    // 4 EXPOSED WIDE F1 SLICK TIRES (wider rears + Pirelli-style yellow sidewall rings!)
+    const drawSlick = (tx, ty, tw, th) => {
+      c.fillStyle = '#090d16';
+      roundRect(c, tx - tw / 2, ty - th / 2, tw, th, 3.5);
+      c.fill();
+      c.strokeStyle = '#facc15';
+      c.lineWidth = 1.2;
+      c.strokeRect(tx - tw / 2 + 2.5, ty - th / 2 + 1.5, tw - 5, th - 3);
+    };
+    drawSlick(len * 0.22, -w * 0.44, 15, 8.5);
+    drawSlick(len * 0.22, w * 0.44, 15, 8.5);
+    drawSlick(-len * 0.26, -w * 0.45, 17, 10.5);
+    drawSlick(-len * 0.26, w * 0.45, 17, 10.5);
+
+    // Wide Multi-Element Front Wing (+X nose)
+    c.fillStyle = '#0f172a';
+    roundRect(c, len * 0.37, -w * 0.5, 9, w, 2);
+    c.fill();
+    c.fillStyle = color;
+    c.fillRect(len * 0.39, -w * 0.46, 5, w * 0.92);
+    // Crimson front wing endplates
+    c.fillStyle = stripe || '#ef4444';
+    c.fillRect(len * 0.36, -w * 0.52, 11, 3.5);
+    c.fillRect(len * 0.36, w * 0.52 - 3.5, 11, 3.5);
+
+    // Sculpted F1 Monocoque + Sidepods + Narrow Pointed Nosecone
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(len * 0.46, -2.8); // pointed nosecone tip
+    c.lineTo(len * 0.46, 2.8);
+    c.lineTo(len * 0.14, 6.5);
+    c.lineTo(len * 0.06, w * 0.34); // flared sidepods
+    c.lineTo(-len * 0.14, w * 0.32);
+    c.lineTo(-len * 0.34, 6); // Coke-bottle rear taper!
+    c.lineTo(-len * 0.34, -6);
+    c.lineTo(-len * 0.14, -w * 0.32);
+    c.lineTo(len * 0.06, -w * 0.34);
+    c.lineTo(len * 0.14, -6.5);
+    c.closePath();
+    c.fill();
+
+    // Carbon fiber floor & sidepod vents
+    c.fillStyle = '#0f172a';
+    c.fillRect(-len * 0.12, -w * 0.31, 14, 3.5);
+    c.fillRect(-len * 0.12, w * 0.31 - 3.5, 14, 3.5);
+
+    // Center championship stripe along nosecone & engine cover
+    c.fillStyle = stripe || '#ef4444';
+    c.fillRect(-len * 0.3, -2.5, len * 0.72, 5);
+
+    // Open Cockpit + Carbon Halo + Racing Driver Helmet!
+    c.fillStyle = '#020617';
+    roundRect(c, -6, -5.5, 15, 11, 5);
+    c.fill();
+    // Driver Helmet
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.arc(1, 0, 4.4, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#0ea5e9'; // helmet visor
+    c.fillRect(2.8, -3, 2.5, 6);
+    // Halo safety bar
+    c.strokeStyle = '#1e293b';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(9, 0);
+    c.quadraticCurveTo(3, -6, -4, -4.5);
+    c.moveTo(9, 0);
+    c.quadraticCurveTo(3, 6, -4, 4.5);
+    c.stroke();
+
+    // Wide Carbon DRS Rear Wing
+    c.fillStyle = '#0f172a';
+    roundRect(c, -len * 0.5, -w * 0.44, 10, w * 0.88, 2);
+    c.fill();
+    c.fillStyle = color;
+    c.fillRect(-len * 0.48, -w * 0.4, 5, w * 0.8);
+    c.fillStyle = stripe || '#ef4444';
+    c.fillRect(-len * 0.51, -w * 0.46, 12, 3.5);
+    c.fillRect(-len * 0.51, w * 0.46 - 3.5, 12, 3.5);
+
+    // Blinking F1 Rear Rain Light
+    c.fillStyle = Math.sin(globalTime * 16) > 0 ? '#ff2a2a' : '#7f1d1d';
+    c.fillRect(-len * 0.51, -2.2, 3, 4.4);
+
+    // Crew indicator pips neatly behind the airbox
+    if (isPlayer) drawCrewPips(c, -len * 0.2, crewCount);
+
+    // Central F1 Turbo Jet Flame on Nitro!
     if (nitro) {
-      const fl = 16 + Math.random() * 14;
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.moveTo(-length / 2, -10);
-      ctx.lineTo(-length / 2 - fl, -6);
-      ctx.lineTo(-length / 2, -2);
-      ctx.moveTo(-length / 2, 2);
-      ctx.lineTo(-length / 2 - fl, 6);
-      ctx.lineTo(-length / 2, 10);
-      ctx.fill();
+      const fl = 24 + Math.random() * 18;
+      c.fillStyle = '#38bdf8';
+      c.beginPath();
+      c.moveTo(-len * 0.5, -5.5);
+      c.lineTo(-len * 0.5 - fl, 0);
+      c.lineTo(-len * 0.5, 5.5);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#fef08a';
+      c.beginPath();
+      c.moveTo(-len * 0.5, -2.5);
+      c.lineTo(-len * 0.5 - fl * 0.6, 0);
+      c.lineTo(-len * 0.5, 2.5);
+      c.closePath();
+      c.fill();
+    }
+  }
+
+  // ===== CIVILIAN TRAFFIC SEDAN =====
+  function drawSedanModel(c, len, w, color, stripe) {
+    c.fillStyle = 'rgba(0,0,0,0.45)';
+    roundRect(c, -len / 2 + 4, -w / 2 + 4, len, w, 8);
+    c.fill();
+
+    c.fillStyle = '#090d16';
+    c.fillRect(len * 0.16, -w / 2 - 2.5, 13, 3.5);
+    c.fillRect(len * 0.16, w / 2 - 1, 13, 3.5);
+    c.fillRect(-len * 0.35, -w / 2 - 2.5, 13, 3.5);
+    c.fillRect(-len * 0.35, w / 2 - 1, 13, 3.5);
+
+    c.fillStyle = color;
+    roundRect(c, -len / 2, -w / 2, len, w, 8);
+    c.fill();
+
+    if (stripe) {
+      c.fillStyle = stripe;
+      c.fillRect(-len / 2 + 2, -3.5, len - 4, 7);
     }
 
-    ctx.restore();
+    c.fillStyle = '#0f172a';
+    roundRect(c, len * 0.04, -w * 0.38, len * 0.22, w * 0.76, 4);
+    c.fill();
+    roundRect(c, -len * 0.28, -w * 0.34, len * 0.16, w * 0.68, 4);
+    c.fill();
+
+    c.fillStyle = 'rgba(255,255,255,0.12)';
+    roundRect(c, -len * 0.12, -w * 0.34, len * 0.16, w * 0.68, 3);
+    c.fill();
+
+    c.fillStyle = '#ef4444';
+    c.fillRect(-len / 2, -w * 0.4, 4, 8);
+    c.fillRect(-len / 2, w * 0.4 - 8, 4, 8);
   }
 
   function drawPoliceCar(cop) {
