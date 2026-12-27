@@ -58,13 +58,13 @@
   }
 
   function updateExportButtonText() {
-    const mime = QuickCreate.Composer.pickBestVideoMime();
+    const mime = QuickCreate.CharacterEngine.pickBestVideoMime();
     $('downloadVideoLabel').textContent = mime && mime.ext === 'mp4' ? 'Download MP4' : 'Download Video (.webm)';
   }
 
   function setProgress(pct, headline, sub, detail) {
     $('progressPct').textContent = `${Math.round(pct)}%`;
-    $('progressFill').style.width = `${Math.min(100, Math.max(4, pct))}%`;
+    $('progressFill').style.width = `${Math.min(100, Math.max(5, pct))}%`;
     if (headline) $('progressHeadline').textContent = headline;
     if (sub) $('progressSub').textContent = sub;
     if (detail) $('progressDetail').textContent = detail;
@@ -80,100 +80,20 @@
     $('errorBanner').classList.add('hidden');
   }
 
-  // ---- Asset Fetchers (Same-Origin Vercel API so Canvas is NEVER tainted!) ----
-  async function fetchAiScriptPlan(prompt, durationSec, aspectRatio, voice, signal) {
-    // 1. Try browser-direct free LLM first (uses visitor's own residential IP + random seed = fresh every click!)
-    try {
-      const directPlan = await QuickCreate.Director.generateAiPlanDirect({
-        prompt,
-        durationSec,
-        aspectRatio,
-        voice,
-        signal
-      });
-      if (directPlan && directPlan.scenes && directPlan.scenes.length) {
-        return directPlan;
-      }
-    } catch (err) {
-      if (err.name === 'AbortError') throw err;
-    }
-
-    // 2. Fallback to Vercel /api/quick-create AI Director with a fresh seed
-    try {
-      const res = await fetch('/api/quick-create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'script',
-          prompt,
-          durationSec,
-          aspectRatio,
-          voice,
-          seed: Math.floor(Math.random() * 999999)
-        }),
-        signal
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.plan && Array.isArray(data.plan.scenes) && data.plan.scenes.length) {
-          return data.plan;
-        }
-      }
-    } catch (err) {
-      if (err.name === 'AbortError') throw err;
-    }
-
-    // 3. Smart dialogue-aware local fallback (never echoes raw prompt verbatim)
-    return QuickCreate.Director.buildSmartFallbackPlan({ prompt, durationSec, aspectRatio, voice });
-  }
-
-  async function fetchSceneAudio(narration, voice, signal) {
+  // ---- Neural US English TTS Voiceover Fetcher ----
+  async function fetchSceneVoice(narration, voice, signal) {
     const res = await fetch('/api/quick-create', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'tts', text: narration, voice, rate: 5 }),
       signal
     });
-    if (!res.ok) throw new Error(`Voice synthesis failed (${res.status})`);
+    if (!res.ok) throw new Error(`TTS failed (${res.status})`);
     const blob = await res.blob();
     return await QuickCreate.AudioMixer.decodeMp3Blob(blob);
   }
 
-  function blobToImage(blob) {
-    return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(blob);
-      const img = new Image();
-      img.onload = () => {
-        URL.revokeObjectURL(url);
-        resolve(img);
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error('Image decode failed'));
-      };
-      img.src = url;
-    });
-  }
-
-  async function fetchSceneImage(scene, aspectRatio, seed, signal) {
-    const res = await fetch('/api/quick-create', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'image',
-        prompt: scene.imagePrompt,
-        keywords: scene.keywords,
-        aspectRatio,
-        seed
-      }),
-      signal
-    });
-    if (!res.ok) throw new Error(`Image failed (${res.status})`);
-    const blob = await res.blob();
-    return await blobToImage(blob);
-  }
-
-  // ---- Playback Engine ----
+  // ---- Canvas & Playback ----
   function syncCanvasSize() {
     const cfg = QuickCreate.RATIO_CONFIG[state.plan ? state.plan.aspectRatio : state.aspectRatio] || QuickCreate.RATIO_CONFIG['9:16'];
     const canvas = $('commercialCanvas');
@@ -185,7 +105,7 @@
   function drawAt(elapsedSec, targetCanvas) {
     if (!state.plan) return;
     const canvas = targetCanvas || $('commercialCanvas');
-    QuickCreate.Composer.renderCommercialFrame(canvas, state.plan, elapsedSec);
+    QuickCreate.CharacterEngine.renderFrame(canvas, state.plan, elapsedSec);
 
     if (!targetCanvas) {
       state.currentElapsed = elapsedSec;
@@ -234,10 +154,10 @@
     state.rafId = requestAnimationFrame(tick);
   }
 
-  // ---- Export Real HD Video (MP4/WebM) with English Voiceover + Music ----
+  // ---- Export Real HD Video (MP4/WebM) with Lip-Synced Characters + Voices + Music ----
   function exportVideoFile() {
     if (!state.plan || state.recording) return;
-    const mimeInfo = QuickCreate.Composer.pickBestVideoMime();
+    const mimeInfo = QuickCreate.CharacterEngine.pickBestVideoMime();
     if (!mimeInfo || typeof HTMLCanvasElement.prototype.captureStream !== 'function') {
       showToast('Video export is not supported in this browser — try Chrome, Safari, or Edge.');
       return;
@@ -260,12 +180,9 @@
     const vStream = hd.captureStream(30);
     const tracks = [...vStream.getVideoTracks()];
 
-    // Route real English voiceover + subtle music silently into MediaStreamDestination
     QuickCreate.AudioMixer.startPlayback(state.plan.scenes, 0, true);
     const aStream = QuickCreate.AudioMixer.getStream();
-    if (aStream) {
-      aStream.getAudioTracks().forEach((t) => tracks.push(t));
-    }
+    if (aStream) aStream.getAudioTracks().forEach((t) => tracks.push(t));
 
     const combined = new MediaStream(tracks);
     let recorder;
@@ -299,7 +216,7 @@
       a.download = `quick-create-${slug}-${state.plan.durationSec}s.${ext}`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 3000);
-      showToast(`Downloaded ${ext.toUpperCase()} commercial (${state.plan.durationSec}s)!`);
+      showToast(`Downloaded ${ext.toUpperCase()} animated ad (${formatTime(state.totalDuration)})!`);
     };
 
     const total = state.totalDuration;
@@ -326,12 +243,10 @@
     requestAnimationFrame(recTick);
   }
 
-  // ---- Main Generation Pipeline ----
-  async function generateCommercial(prompt) {
+  // ---- Main Fast Generation Pipeline (~5–8s total! Zero flaky image GPUs!) ----
+  async function generateVideo(prompt) {
     hideError();
     stopPlayback();
-
-    // Unlock Web Audio context on user click so voiceover plays cleanly right after generation!
     QuickCreate.AudioMixer.ensureContext();
 
     if (state.abortController) state.abortController.abort();
@@ -345,73 +260,56 @@
     $('progressCard').classList.remove('hidden');
 
     setProgress(
-      6,
-      'AI Director is writing your custom script & shot list...',
-      'Reading your exact prompt to craft specific dialogue, product explanation, and visual shots.',
-      'Step 1 · Script & Direction'
+      12,
+      'Writing your custom commercial script & character scenes...',
+      'Designing character cast, live product demo mockup, and natural dialogue.',
+      'Step 1 · Script & Animation Setup'
     );
 
     try {
-      const plan = await fetchAiScriptPlan(prompt, state.durationSec, state.aspectRatio, state.voice, signal);
+      const { plan } = await QuickCreate.StoryEngine.createCommercialPlan({
+        prompt,
+        durationSec: state.durationSec,
+        aspectRatio: state.aspectRatio,
+        voice: state.voice,
+        signal
+      });
       if (state.canceled || signal.aborted) return;
 
       const totalScenes = plan.scenes.length;
-      const totalTasks = totalScenes * 2;
-      let completedTasks = 0;
-
-      const modeDesc = plan.isDialogue
-        ? `2-person conversation (Ava & Andrew) across ${totalScenes} scenes.`
-        : `${totalScenes} custom real-people scenes with US English voiceover.`;
+      let doneVoices = 0;
 
       setProgress(
-        14,
-        `Directing your ${state.durationSec === 60 ? '1-minute' : state.durationSec + '-second'} commercial...`,
-        modeDesc,
-        `0 / ${totalScenes} scenes ready`
+        26,
+        `Recording ${plan.isDialogue ? '2-person English voices' : 'US English voiceover'}...`,
+        `Syncing character lip movement across ${totalScenes} animated scenes.`,
+        `0 / ${totalScenes} voices ready`
       );
 
-      const bump = (label) => {
-        completedTasks += 1;
-        const pct = 15 + (completedTasks / totalTasks) * 82;
-        setProgress(pct, label, modeDesc, `${Math.min(totalScenes, Math.floor(completedTasks / 2))} / ${totalScenes} scenes ready`);
-      };
-
-      const baseSeed = Math.floor(Math.random() * 900000);
-      const batchSize = 2;
-
-      for (let i = 0; i < totalScenes; i += batchSize) {
+      // Synthesize neural English voiceover for each scene in parallel batches of 3 (fast, ~3s per batch!)
+      for (let i = 0; i < totalScenes; i += 3) {
         if (state.canceled || signal.aborted) return;
-        const slice = plan.scenes.slice(i, i + batchSize);
-
+        const batch = plan.scenes.slice(i, i + 3);
         await Promise.all(
-          slice.map(async (scene, offset) => {
-            const idx = i + offset;
-            const sceneVoice = scene.voice || state.voice;
-            const [audioBuf, img] = await Promise.all([
-              fetchSceneAudio(scene.narration, sceneVoice, signal)
-                .then((buf) => {
-                  bump(`Recorded ${scene.speaker || 'English'} voice for scene ${idx + 1}/${totalScenes}...`);
-                  return buf;
-                })
-                .catch(() => {
-                  bump(`Scene ${idx + 1}/${totalScenes} voice fallback...`);
-                  return null;
-                }),
-              fetchSceneImage(scene, state.aspectRatio, baseSeed + idx * 37, signal)
-                .then((loadedImg) => {
-                  bump(`Generated scene ${idx + 1}/${totalScenes} visual...`);
-                  return loadedImg;
-                })
-                .catch(() => {
-                  bump(`Styled visual ${idx + 1}/${totalScenes}...`);
-                  return null;
-                })
-            ]);
-
-            scene.audioBuffer = audioBuf;
-            scene.image = img;
-            const minSpeechDur = audioBuf ? audioBuf.duration + 0.45 : scene.duration;
-            scene.actualDuration = Math.max(scene.duration, minSpeechDur);
+          batch.map(async (scene) => {
+            try {
+              const audioBuf = await fetchSceneVoice(scene.narration, scene.voice || state.voice, signal);
+              scene.audioBuffer = audioBuf;
+              scene.lipEnvelope = QuickCreate.CharacterEngine.buildLipSyncEnvelope(audioBuf);
+              scene.actualDuration = Math.max(scene.duration, audioBuf ? audioBuf.duration + 0.42 : scene.duration);
+            } catch {
+              scene.audioBuffer = null;
+              scene.lipEnvelope = null;
+              scene.actualDuration = scene.duration;
+            }
+            doneVoices += 1;
+            const pct = 28 + (doneVoices / totalScenes) * 68;
+            setProgress(
+              pct,
+              `Recorded ${scene.speaker}'s voice (${doneVoices}/${totalScenes})...`,
+              'Computing real-time 30fps lip-sync mouth frames.',
+              `${doneVoices} / ${totalScenes} scenes ready`
+            );
           })
         );
       }
@@ -424,14 +322,15 @@
       state.currentElapsed = 0;
 
       const durLabel = state.durationSec === 60 ? '1 min' : `${state.durationSec} sec`;
-      const voiceMeta = plan.isDialogue ? '2-Person Dialogue (Ava & Andrew)' : (state.voice === 'andrew' ? 'Andrew (US)' : 'Ava (US)');
-      $('resultTitle').textContent = prompt.length > 90 ? prompt.slice(0, 88) + '…' : prompt;
-      $('resultMeta').textContent = `${state.aspectRatio} · ${durLabel} (${formatTime(state.totalDuration)}) · ${voiceMeta}`;
+      const castNames = plan.cast.map((c) => c.name).join(' & ');
+      $('resultTitle').textContent = `${plan.brand} — ${plan.isDialogue ? '2-Person Dialogue' : 'Animated Commercial'}`;
+      $('resultMeta').textContent = `${state.aspectRatio} · ${durLabel} (${formatTime(state.totalDuration)}) · ${castNames}`;
+      $('settingPicker').value = plan.setting || 'studio';
       $('socialCaptionText').textContent = plan.caption;
 
       $('sceneList').innerHTML = plan.scenes.map((s, idx) => `
         <div class="scene-row">
-          <div class="scene-row-head">Scene ${idx + 1} · ${escapeHtml(s.beat)}${s.speaker ? ' · ' + escapeHtml(s.speaker) : ''} (${(s.actualDuration || s.duration).toFixed(1)}s)</div>
+          <div class="scene-row-head">Scene ${idx + 1} · ${escapeHtml(s.speaker)} (${escapeHtml(s.shot)}) · ${(s.actualDuration || s.duration).toFixed(1)}s</div>
           <p class="scene-row-text">"${escapeHtml(s.narration)}"</p>
         </div>
       `).join('');
@@ -440,29 +339,29 @@
       syncCanvasSize();
       drawAt(0);
       startPlayback(true);
-      showToast(plan.isDialogue ? `Your ${durLabel} 2-person dialogue ad is ready!` : `Your ${durLabel} English video ad is ready!`);
+      showToast(`Created your ${durLabel} animated commercial!`);
     } catch (err) {
       if (err.name === 'AbortError' || state.canceled) return;
-      showError('Could not finish creating video', err.message || 'Please try again.');
+      showError('Could not create video', err.message || 'Please try again.');
     } finally {
       state.generating = false;
       $('generateBtn').disabled = false;
-      $('generateBtnText').textContent = 'Generate Video';
+      $('generateBtnText').textContent = 'Create Video';
       $('progressCard').classList.add('hidden');
     }
   }
 
-  // ---- Bind Events ----
+  // ---- Events ----
   function bindEvents() {
     $('promptForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const prompt = $('promptInput').value.trim();
       if (!prompt) {
-        showToast('Enter a prompt describing your business first.');
+        showToast('Enter a prompt describing your ad first.');
         $('promptInput').focus();
         return;
       }
-      generateCommercial(prompt);
+      generateVideo(prompt);
     });
 
     $('promptInput').addEventListener('keydown', (e) => {
@@ -476,6 +375,11 @@
       btn.addEventListener('click', () => {
         state.aspectRatio = btn.dataset.ratio;
         $('ratioGroup').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        if (state.plan) {
+          state.plan.aspectRatio = state.aspectRatio;
+          syncCanvasSize();
+          drawAt(state.currentElapsed);
+        }
       });
     });
 
@@ -500,13 +404,19 @@
       });
     });
 
+    $('settingPicker').addEventListener('change', (e) => {
+      if (!state.plan) return;
+      state.plan.setting = e.target.value;
+      drawAt(state.currentElapsed);
+    });
+
     $('cancelBtn').addEventListener('click', () => {
       state.canceled = true;
       if (state.abortController) state.abortController.abort();
       $('progressCard').classList.add('hidden');
       $('generateBtn').disabled = false;
-      $('generateBtnText').textContent = 'Generate Video';
-      showToast('Canceled video build');
+      $('generateBtnText').textContent = 'Create Video';
+      showToast('Canceled');
     });
 
     $('playPauseBtn').addEventListener('click', () => {
@@ -522,10 +432,7 @@
     });
 
     $('downloadVideoBtn').addEventListener('click', exportVideoFile);
-
-    $('copyCaptionBtn').addEventListener('click', () => {
-      copyText($('socialCaptionText').textContent, 'social caption');
-    });
+    $('copyCaptionBtn').addEventListener('click', () => copyText($('socialCaptionText').textContent, 'social caption'));
 
     $('settingsBtn').addEventListener('click', () => $('settingsOverlay').classList.remove('hidden'));
     $('closeSettingsBtn').addEventListener('click', () => $('settingsOverlay').classList.add('hidden'));

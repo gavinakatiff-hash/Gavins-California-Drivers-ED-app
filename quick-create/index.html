@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quick Create — Single-Prompt Social Video Ads</title>
+  <title>Quick Create — Free Animated Commercial Video Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/quick-create/styles.css?v=8" />
+  <link rel="stylesheet" href="/quick-create/styles.css?v=9" />
 </head>
 <body>
   <div class="app-shell">
@@ -18,14 +18,14 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
         </div>
         <span class="brand-name">Quick Create</span>
-        <span id="modelPill" class="model-pill">Free · English Voice + Real People</span>
+        <span id="modelPill" class="model-pill">Custom Animation Engine · 100% Free</span>
       </div>
 
       <div class="topbar-actions">
         <a href="/" class="btn btn-ghost btn-sm" title="Back to gavinakatiff.com">← gavinakatiff.com</a>
         <button id="settingsBtn" class="btn btn-secondary btn-sm" type="button">
-          <span id="statusDot" class="status-dot dot-ready"></span>
-          <span id="statusLabel">Free Mode Ready</span>
+          <span class="status-dot dot-ready"></span>
+          <span>Free · Unlimited</span>
         </button>
       </div>
     </header>
@@ -33,14 +33,14 @@
     <!-- Singular Prompt Workspace -->
     <main class="main-wrap">
       <section class="hero-section">
-        <h1>One prompt. A real English video ad with people.</h1>
-        <p class="hero-sub">Describe your business or offer in a single sentence. Quick Create writes an on-prompt English commercial, records a natural human voiceover, generates real-people scenes, and builds a postable <strong>10 sec, 30 sec, or 1 min</strong> video — <strong>100% free</strong>.</p>
+        <h1>One prompt. An animated video ad with talking characters.</h1>
+        <p class="hero-sub">Describe your business or app in a single prompt — our built-in animation studio creates lip-synced talking characters, a live mockup of your product, and natural US English voices in <strong>10 sec, 30 sec, or 1 min</strong>. <strong>100% free, zero GPU limits.</strong></p>
 
         <form id="promptForm" class="singular-prompt-card">
           <textarea
             id="promptInput"
             rows="3"
-            placeholder="Describe your business ad in one prompt... e.g. Promote Roast &amp; Co, a cozy Austin coffee shop offering 25% off their first cold brew box for busy remote workers."
+            placeholder="Describe your video ad in one prompt... e.g. Two friends talking at a coffee shop about my app Quick Create where you type one prompt and it makes an animated commercial video for your business."
             required
           ></textarea>
 
@@ -58,15 +58,15 @@
                 <button type="button" class="seg-btn" data-duration="60">1 min</button>
               </div>
 
-              <div class="seg-group" id="voiceGroup" role="group" aria-label="English voice">
-                <button type="button" class="seg-btn active" data-voice="ava" title="Natural US Female Voice">Ava</button>
-                <button type="button" class="seg-btn" data-voice="andrew" title="Natural US Male Voice">Andrew</button>
+              <div class="seg-group" id="voiceGroup" role="group" aria-label="Default voice">
+                <button type="button" class="seg-btn active" data-voice="ava" title="US Female Voice (for solo ads)">Ava</button>
+                <button type="button" class="seg-btn" data-voice="andrew" title="US Male Voice (for solo ads)">Andrew</button>
               </div>
             </div>
 
             <button id="generateBtn" type="submit" class="btn btn-primary btn-generate">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-              <span id="generateBtnText">Generate Video</span>
+              <span id="generateBtnText">Create Video</span>
             </button>
           </div>
         </form>
@@ -74,10 +74,10 @@
         <!-- One-Click Example Prompts -->
         <div class="examples-row" id="exampleChips">
           <span class="examples-label">Try:</span>
-          <button type="button" class="example-pill" data-prompt="Two friends talking at a coffee shop about Quick Create, an app where you type one prompt and it makes a full social media video ad for your business in seconds.">2 Friends Talking (App Ad)</button>
-          <button type="button" class="example-pill" data-prompt="Two coworkers chatting in an office about PulseFlow, an AI app that automatically turns meeting notes into assigned tasks and saves teams 10 hours a week.">2 Coworkers (SaaS)</button>
-          <button type="button" class="example-pill" data-prompt="Promote Roast &amp; Co, a sunny Austin coffee roastery offering 25% off their first iced cold brew subscription box for busy remote workers.">Coffee Shop</button>
-          <button type="button" class="example-pill" data-prompt="Promote Ember &amp; Crumb, a neighborhood sourdough bakery in Brooklyn baking warm pistachio croissants every weekend — buy 3, get 1 free before 11am.">Local Bakery</button>
+          <button type="button" class="example-pill" data-prompt="Two friends talking at a coffee shop about Quick Create, a free app where you type one prompt and it makes an animated video ad with talking characters for your business.">2 Friends Talking (App)</button>
+          <button type="button" class="example-pill" data-prompt="Two guys talking at a gym about FitTrack, an app that uses your phone camera to count your workout reps automatically and track your personal records.">2 Guys at Gym (App)</button>
+          <button type="button" class="example-pill" data-prompt="Two coworkers chatting in an office about PulseFlow, an AI tool that turns messy meeting notes into assigned action items and saves teams 10 hours a week.">2 Coworkers (SaaS)</button>
+          <button type="button" class="example-pill" data-prompt="Promote Ember &amp; Crumb, a Brooklyn sourdough bakery making warm pistachio croissants every weekend with buy 3 get 1 free before 11am.">Local Bakery</button>
         </div>
       </section>
 
@@ -86,8 +86,8 @@
         <div class="status-top">
           <div class="spinner"></div>
           <div class="status-copy">
-            <strong id="progressHeadline">Creating your commercial video...</strong>
-            <p id="progressSub">Writing English script, recording neural voiceover, and generating real-people scenes.</p>
+            <strong id="progressHeadline">Writing your custom script...</strong>
+            <p id="progressSub">Recording natural US English voices and syncing character lip-sync.</p>
           </div>
           <span id="progressPct" class="timer-pill">0%</span>
         </div>
@@ -95,7 +95,7 @@
           <div id="progressFill" class="progress-fill"></div>
         </div>
         <div class="status-foot">
-          <span id="progressDetail" class="muted-xs">English Neural Voice · Photorealistic Real-People Scenes</span>
+          <span id="progressDetail" class="muted-xs">Custom 2D Character Studio · Microsoft Neural US English</span>
           <button id="cancelBtn" type="button" class="btn btn-ghost btn-xs">Cancel</button>
         </div>
       </section>
@@ -103,16 +103,16 @@
       <!-- Error Banner -->
       <section id="errorBanner" class="error-banner hidden" role="alert">
         <div class="error-copy">
-          <strong id="errorTitle">Something went wrong</strong>
+          <strong id="errorTitle">Could not create video</strong>
           <p id="errorMessage"></p>
         </div>
       </section>
 
-      <!-- Generated Commercial Video Result -->
-      <section id="resultSection" class="result-card hidden" aria-label="Generated video ad">
+      <!-- Generated Animated Video Result -->
+      <section id="resultSection" class="result-card hidden" aria-label="Generated animated video ad">
         <div class="result-header">
           <div>
-            <span class="ready-badge">● Ready to Post · Clear US English Audio</span>
+            <span class="ready-badge">● Ready to Post · Lip-Synced US English Audio</span>
             <h2 id="resultTitle">Your Video Ad</h2>
           </div>
           <div class="result-meta" id="resultMeta">9:16 · 10 sec</div>
@@ -124,7 +124,7 @@
             <div id="exportOverlay" class="export-overlay hidden">
               <div class="spinner"></div>
               <strong id="exportProgressLabel">Exporting Video... 0%</strong>
-              <p class="muted-xs">Encoding real-people scenes + English voiceover + music</p>
+              <p class="muted-xs">Encoding animation + English voices + background music</p>
             </div>
           </div>
         </div>
@@ -141,6 +141,14 @@
           </div>
 
           <div class="player-right">
+            <select id="settingPicker" class="inline-select" title="Change illustrated background">
+              <option value="cafe">Setting: Coffee Shop</option>
+              <option value="office">Setting: Modern Office</option>
+              <option value="gym">Setting: Fitness Gym</option>
+              <option value="bakery">Setting: Bakery</option>
+              <option value="outdoor">Setting: Outdoor Park</option>
+              <option value="studio">Setting: Brand Studio</option>
+            </select>
             <button id="downloadVideoBtn" type="button" class="btn btn-export btn-sm">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               <span id="downloadVideoLabel">Download MP4</span>
@@ -151,38 +159,38 @@
 
         <input type="range" id="timelineScrubber" min="0" max="10" step="0.05" value="0" aria-label="Video timeline" />
 
-        <!-- Scene Script Summary -->
+        <!-- Social Caption -->
         <div class="caption-preview">
           <div class="caption-label">Ready-to-paste social caption</div>
           <p id="socialCaptionText" class="caption-text"></p>
         </div>
 
         <details class="script-details">
-          <summary>View full spoken English script &amp; scenes</summary>
+          <summary>View spoken script &amp; animated shots</summary>
           <div id="sceneList" class="scene-list"></div>
         </details>
       </section>
     </main>
   </div>
 
-  <!-- Settings Modal -->
+  <!-- Info Modal -->
   <div id="settingsOverlay" class="modal-overlay hidden">
     <div class="modal" role="dialog" aria-labelledby="settingsTitle">
       <div class="modal-header">
         <div>
-          <h2 id="settingsTitle">Quick Create Settings</h2>
-          <p class="muted-sm">Free Mode uses <strong>Microsoft Neural US English Voice</strong> + <strong>FLUX.1-schnell</strong> real-people photography (no key needed) for exact 10s, 30s, and 1-minute commercials.</p>
+          <h2 id="settingsTitle">Quick Create — Custom Animation Studio</h2>
+          <p class="muted-sm">100% custom in-browser animated commercial engine — zero API keys, zero GPU queues, unlimited renders.</p>
         </div>
         <button id="closeSettingsBtn" type="button" class="icon-btn" aria-label="Close">&times;</button>
       </div>
       <div class="modal-body">
         <div class="info-box">
-          <strong>Why Free Mode works better than raw 4s video models:</strong>
+          <strong>What's built in:</strong>
           <ul>
-            <li>100% clear American English voiceover (zero gibberish)</li>
-            <li>Every scene directly follows your exact business prompt</li>
-            <li>Full <strong>10 sec</strong>, <strong>30 sec</strong>, and <strong>1 min</strong> commercial pacing</li>
-            <li>Exports directly to MP4/WebM ready for Reels, TikTok, Shorts &amp; LinkedIn</li>
+            <li><strong>Audio-driven lip-sync characters</strong> that talk back &amp; forth in 2-person dialogues (blinking, head movement, gestures)</li>
+            <li><strong>Live animated phone mockup</strong> visually showcasing your actual app/business features</li>
+            <li><strong>6 custom illustrated environments</strong> (Coffee Shop, Office, Gym, Bakery, Outdoor Park, Brand Studio)</li>
+            <li><strong>Clear US English neural voices</strong> (Ava, Andrew, Emma, Brian) &amp; exact 10 sec, 30 sec, or 1 min MP4 export</li>
           </ul>
         </div>
         <div class="modal-footer">
@@ -195,8 +203,8 @@
   <!-- Toast -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script defer src="/quick-create/js/director.js?v=8"></script>
-  <script defer src="/quick-create/js/composer.js?v=8"></script>
-  <script defer src="/quick-create/js/app.js?v=8"></script>
+  <script defer src="/quick-create/js/story-engine.js?v=9"></script>
+  <script defer src="/quick-create/js/character-engine.js?v=9"></script>
+  <script defer src="/quick-create/js/app.js?v=9"></script>
 </body>
 </html>
