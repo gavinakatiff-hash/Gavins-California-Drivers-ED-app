@@ -25,6 +25,29 @@
 
   const FREE_AD_LIMIT = 3;
   const BILLING_STORAGE_KEY = 'qc_billing_v1';
+  let ownerCookieUnlimited = false;
+  let ownerStatusPromise = null;
+
+  async function checkOwnerCookieStatus() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const justUnlocked = params.get('owner_unlocked') === '1';
+      const justLocked = params.get('owner_locked') === '1';
+      if (justUnlocked || justLocked) {
+        const cleanUrl = `${window.location.origin}${window.location.pathname}`;
+        window.history.replaceState({}, '', cleanUrl);
+      }
+      const res = await fetch('/api/quick-create?action=config', { credentials: 'same-origin', cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      ownerCookieUnlimited = Boolean(res.ok && data && data.ownerUnlimited === true);
+      updateBillingUI();
+      if (justUnlocked && ownerCookieUnlimited) {
+        showToast('Owner browser cookie active — unlimited ads unlocked!');
+      } else if (justLocked) {
+        showToast('Owner cookie cleared — back to standard visitor view.');
+      }
+    } catch { /* ignore */ }
+  }
 
   function loadBillingState() {
     const def = { freeUsed: 0, paidCredits: 0, proActiveUntil: 0, customerId: '', redeemedSessions: [] };
@@ -49,6 +72,9 @@
   }
 
   function getBillingStatus() {
+    if (ownerCookieUnlimited) {
+      return { allowed: true, mode: 'owner', remaining: Infinity, badge: 'Owner · Unlimited', isWarn: false };
+    }
     const b = loadBillingState();
     if (b.proActiveUntil > Date.now()) {
       return { allowed: true, mode: 'pro', remaining: Infinity, badge: 'Pro · Unlimited', isWarn: false };
@@ -76,6 +102,7 @@
   }
 
   function consumeOneAdCredit() {
+    if (ownerCookieUnlimited) return;
     const b = loadBillingState();
     if (b.proActiveUntil > Date.now()) return;
     if (b.freeUsed < FREE_AD_LIMIT) {
@@ -95,7 +122,9 @@
       $('billingDot').classList.toggle('dot-warn', st.isWarn);
     }
     if ($('billingSubtitle')) {
-      if (st.mode === 'pro') {
+      if (st.mode === 'owner') {
+        $('billingSubtitle').textContent = 'Owner browser cookie active — unlimited animated video ads are unlocked on this browser.';
+      } else if (st.mode === 'pro') {
         $('billingSubtitle').textContent = 'You are on Quick Create Pro — enjoy unlimited animated video ads!';
       } else if (st.mode === 'free') {
         $('billingSubtitle').textContent = `You have ${st.remaining} free ad${st.remaining === 1 ? '' : 's'} remaining. Upgrade anytime for $3/ad or $19/mo unlimited:`;
@@ -456,6 +485,9 @@
 
   // ---- Main Fast Generation Pipeline (First 3 Ads Free -> $3/ad or $19/mo Unlimited!) ----
   async function generateVideo(prompt) {
+    if (ownerStatusPromise) {
+      try { await ownerStatusPromise; } catch {}
+    }
     const access = getBillingStatus();
     if (!access.allowed) {
       openBillingModal();
@@ -1123,6 +1155,7 @@
     bindEvents();
     updateExportButtonText();
     updateBillingUI();
+    ownerStatusPromise = checkOwnerCookieStatus();
     handleStripeReturn();
   }
 

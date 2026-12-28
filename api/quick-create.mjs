@@ -15,6 +15,52 @@
 
 export const maxDuration = 60;
 
+const OWNER_COOKIE_NAME = "qc_owner_pass";
+const OWNER_TOKEN_SALT = "quick-create-owner-v1:";
+const OWNER_TOKEN_HASH = "e468d58532cb7c38751b4c1662c1d20af90502edd74e7041959a104410134270";
+
+function parseCookie(request, name) {
+  const header = request.headers.get("cookie") || "";
+  if (!header) return "";
+  for (const part of header.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx <= 0) continue;
+    if (part.slice(0, idx).trim() === name) {
+      try { return decodeURIComponent(part.slice(idx + 1).trim()); }
+      catch { return part.slice(idx + 1).trim(); }
+    }
+  }
+  return "";
+}
+
+function constantTimeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function sha256Hex(str) {
+  const bytes = new TextEncoder().encode(str);
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function isValidOwnerKey(candidate) {
+  const key = String(candidate || "").trim();
+  if (!key || key.length < 16 || key.length > 200) return false;
+  const envKey = String(process.env.QUICK_CREATE_OWNER_KEY || "").trim();
+  if (envKey && constantTimeEqual(key, envKey)) return true;
+  const hash = await sha256Hex(OWNER_TOKEN_SALT + key);
+  return constantTimeEqual(hash, OWNER_TOKEN_HASH);
+}
+
+async function hasOwnerCookie(request) {
+  const cookieVal = parseCookie(request, OWNER_COOKIE_NAME);
+  if (!cookieVal) return false;
+  return isValidOwnerKey(cookieVal);
+}
+
 const KOKORO_TTS_BASE = "https://yakhyo-kokoro-onnx.hf.space";
 const KITTEN_TTS_BASE = "https://kittenml-kittentts-demo.hf.space";
 const SUPERTONIC_BASE = "https://arjunbroepic-supertonic-3-cpu.hf.space";
@@ -439,12 +485,58 @@ export async function GET(request) {
   const url = new URL(request.url);
   const action = url.searchParams.get("action");
 
+  if (action === "owner-unlock") {
+    const key = String(url.searchParams.get("key") || "").trim();
+    if (!(await isValidOwnerKey(key))) {
+      return jsonResponse({ unlocked: false, error: "Invalid owner key" }, 403);
+    }
+    const isHttps = url.protocol === "https:";
+    const cookie = [
+      `${OWNER_COOKIE_NAME}=${encodeURIComponent(key)}`,
+      "Path=/",
+      "Max-Age=315360000",
+      "SameSite=Lax",
+      "HttpOnly",
+      isHttps ? "Secure" : "",
+    ].filter(Boolean).join("; ");
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: "/quick-create/?owner_unlocked=1",
+        "Set-Cookie": cookie,
+        "Cache-Control": "no-store, max-age=0",
+      },
+    });
+  }
+
+  if (action === "owner-lock") {
+    const isHttps = url.protocol === "https:";
+    const cookie = [
+      `${OWNER_COOKIE_NAME}=`,
+      "Path=/",
+      "Max-Age=0",
+      "SameSite=Lax",
+      "HttpOnly",
+      isHttps ? "Secure" : "",
+    ].filter(Boolean).join("; ");
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: "/quick-create/?owner_locked=1",
+        "Set-Cookie": cookie,
+        "Cache-Control": "no-store, max-age=0",
+      },
+    });
+  }
+
   if (action === "config") {
+    const ownerUnlimited = await hasOwnerCookie(request);
     return jsonResponse({
-      engine: "quick-create-custom-animation-v6.3",
+      engine: "quick-create-custom-animation-v6.4",
       freeAdsLimit: 3,
       singleAdPriceUsd: 3,
       proMonthlyPriceUsd: 19,
+      ownerUnlimited,
       stripeConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
       ttsEngine: "kokoro-82m",
       illustratedScenes: 18,
