@@ -313,7 +313,7 @@
           scene.audioBuffer = audioBuf;
           scene.lipEnvelope = QuickCreate.CharacterEngine.buildLipSyncEnvelope(audioBuf);
           // Tight natural turn-taking (~180ms gap between speakers after trimming MP3 silence!)
-          const tailPad = (plan.isDialogue && !scene.isCta) ? 0.14 : 0.24;
+          const tailPad = (plan.isDialogue && !scene.isCta) ? 0.08 : 0.2;
           scene.actualDuration = Number(Math.max(0.7, audioBuf.duration + tailPad).toFixed(2));
         } catch (err) {
           if (err.name === 'AbortError') throw err;
@@ -418,7 +418,7 @@
         if (state.plan !== plan || state.voiceEditTokens[charIdx] !== token) return;
         scene.audioBuffer = audioBuf;
         scene.lipEnvelope = QuickCreate.CharacterEngine.buildLipSyncEnvelope(audioBuf);
-        const tailPad = (plan.isDialogue && !scene.isCta) ? 0.14 : 0.24;
+        const tailPad = (plan.isDialogue && !scene.isCta) ? 0.08 : 0.2;
         scene.actualDuration = Number(Math.max(0.7, audioBuf.duration + tailPad).toFixed(2));
         if (statusEl) {
           statusEl.innerHTML = `<span class="mini-spin"></span> Re-recording ${escapeHtml(member.name)} (${i + 1}/${matchingScenes.length})...`;

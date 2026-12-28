@@ -190,9 +190,19 @@ async function callGradioAudio(baseUrl, endpoint, data, timeoutMs = 18000) {
   }
 }
 
+function smoothTextForSpeech(text) {
+  return String(text || "")
+    .replace(/\.{2,}/g, ",") // ellipses cause huge 1s+ stalls in neural TTS
+    .replace(/\s*;\s*/g, ", ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 600);
+}
+
 async function callKittenTts(text, voiceKey) {
   const voiceId = KITTEN_VOICES[voiceKey] || KITTEN_VOICES.ava;
-  return callGradioAudio(KITTEN_TTS_BASE, "synthesize", [text, "kitten-tts-2", voiceId, 1.05, "en"], 16000);
+  // 1.14x native neural duration tempo = lively, smooth, natural conversational flow
+  return callGradioAudio(KITTEN_TTS_BASE, "synthesize", [smoothTextForSpeech(text), "kitten-tts-2", voiceId, 1.14, "en"], 16000);
 }
 
 async function callSupertonicTts(text, voiceKey) {
@@ -243,7 +253,7 @@ export async function GET(request) {
   const url = new URL(request.url);
   if (url.searchParams.get("action") === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v4.3",
+      engine: "quick-create-custom-animation-v4.4",
       free: true,
       ttsEngine: "kitten-tts-2",
       voices: Object.keys(VOICE_CHAINS).filter((v) => v !== "andrew"),

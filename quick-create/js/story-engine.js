@@ -247,7 +247,7 @@
       '9. ON-SCREEN PROOF CARD ("appDemo" & "offerBadge"): Fill "appDemo" with 3 crisp, persuasive, benefit-first proof points tailored to this exact business (max 34 chars each — e.g., "Comes right to your driveway", "Spotless interior & exterior", "Booked online in 60 seconds") and a sharp "demoTitle" (max 24 chars). Set "offerBadge" to the prompt\'s promo if given, or a punchy trust badge like "Top-Rated Quality" / "Fast & Hassle-Free" / "Free to Try".',
       '10. CAMERA SHOTS: Mix shots naturally: "two-shot" (both talking), "speaker-closeup" (active speaker close-up), "phone-demo" (character beside live on-screen proof card), and "cta-finale" (final scene ONLY).',
       '11. PACING: Return EXACTLY ' + sceneCount + ' scenes totaling ' + durationSec + 's (~' + perSceneSec + 's each), ' + wordTarget + ' total spoken words.',
-      '12. SOUND LIKE REAL HUMANS, NOT AN AD VOICE: Use contractions (it\'s, you\'re, I\'ve, don\'t, didn\'t), natural rhythm, and genuine reactions ("Wait, seriously?", "Okay, no wonder.", "Alright, I\'m sold."). Each line must directly react to the line before it. Vary line length (4-19 words).',
+      '12. FLOWY, NATURAL HUMAN SPEECH: Use contractions (it\'s, you\'re, I\'ve, don\'t, didn\'t) and write smooth, connected sentences that roll effortlessly off the tongue. Avoid choppy one-word fragments, ellipses (...), or excessive commas (don\'t write "Wait, seriously? Like, really?"). Keep each scene to 1-2 flowing sentences that directly react to the previous line. Vary length naturally (5-19 words).',
       '13. NEVER SAY CHARACTER NAMES OUT LOUD AND NEVER PUT "Name:" PREFIXES IN NARRATION. Put ONLY spoken words in "narration" — no "Marcus: ...", no "Hey Chloe", no "Right, Sam?". Names belong ONLY in the cast array.',
       '14. Say the brand name 1 to 2 times naturally in the whole script (never spam it). Speak to the viewer in natural second person ("your") on recommendations and CTAs — ALWAYS say "Start your ad today" / "Book your spot", NEVER "Start my ad" or "Book my spot", and always spell "ad" (advertisement) with one "d". Plain spoken text only: no emojis, no hashtags, no ALL CAPS (except acronyms like DMV, AI), no em dashes, no stage directions or parentheses.',
       '',
@@ -278,7 +278,8 @@
       .replace(/\s*[\u2014\u2013]\s*|\s+-\s+/g, ', ')
       .replace(/&/g, ' and ')
       .replace(/["\u201C\u201D]/g, '')
-      .replace(/\u2026/g, '...')
+      .replace(/\u2026|\.{2,}/g, ',')
+      .replace(/\s*;\s*/g, ', ')
       .replace(/!{2,}/g, '!')
       .replace(/\?{2,}/g, '?');
 
@@ -587,60 +588,60 @@
         cta: 'Order Fresh Today',
         badge: offerBadge || 'Fresh Made Daily',
         steps: [hasDoes ? doesText.slice(0, 34) : 'Fresh small-batch quality', 'Real ingredients, zero shortcuts', 'Easy pickup or local order'],
-        dHook: [`Okay, where did you get that? It smells unreal.`, `Hold on, why does everyone keep raving about this spot lately?`],
-        dObj: [`Wait, is it actually worth the hype, or is it just pretty for photos?`, `Okay, be honest, is it actually that good or are you exaggerating?`],
-        dProof: [`I'm serious, one bite and you taste the difference right away. Everything's made fresh with zero shortcuts.`, `Not even close. You can tell they actually care about quality, and the prices are totally fair too.`],
-        dPayoff: [`Alright, I'm going there before they sell out today.`, `Say less, I'm definitely grabbing some this weekend.`],
+        dHook: [`Where did you get that because it smells unreal?`, `Hold on why does everyone keep raving about this spot lately?`],
+        dObj: [`Be honest though, is it actually worth the hype or just pretty for photos?`, `Wait is it actually that good or are you exaggerating?`],
+        dProof: [`I'm serious, one bite and you taste the difference right away because everything's made fresh with zero shortcuts.`, `Not even close, you can tell they really care about quality and the prices are totally fair too.`],
+        dPayoff: [`Alright I'm heading over there before they sell out today.`, `Say less, I'm definitely grabbing some this weekend.`],
         sHook: [`If you haven't tried ${hasBrand ? brand : 'this place'} yet, you are seriously missing out.`]
       },
       service: {
         cta: 'Book in 60 Sec',
         badge: offerBadge || '5-Star Local Pros',
         steps: [hasDoes ? doesText.slice(0, 34) : 'Pro results, zero hassle', 'Fast, reliable scheduling', 'Guaranteed attention to detail'],
-        dHook: [`Wait, how did you get that looking brand new without losing your whole weekend?`, `Hold on, who did you call for that? Because that looks way cleaner than anywhere else.`],
-        dObj: [`Yeah, but let me guess, it cost a fortune and took forever to book?`, `Wait, what's the catch? Good service usually has a three-week waitlist.`],
-        dProof: [`That's the crazy part. Booking took under a minute, they showed up right on time, and the attention to detail was next level.`, `Zero catch. Fair upfront pricing, super dependable crew, and they leave everything spotless.`],
-        dPayoff: [`Okay, that saves me hours of headache. Send me their info right now.`, `Honestly, finding people you can actually trust is rare. I'm booking them this week.`],
+        dHook: [`How did you get that looking brand new without losing your whole weekend?`, `Who did you call for that because it looks way cleaner than anywhere else?`],
+        dObj: [`Let me guess though, it cost a fortune and took forever to book?`, `What's the catch because good service usually has a three-week waitlist?`],
+        dProof: [`That's the crazy part, booking took under a minute and they showed up right on time with next-level attention to detail.`, `Zero catch, it's fair upfront pricing with a super dependable crew that leaves everything spotless.`],
+        dPayoff: [`That saves me hours of headache, send me their info right now.`, `Finding people you can actually trust is rare so I'm booking them this week.`],
         sHook: [`Stop wasting your whole weekend dealing with unreliable companies.`]
       },
       fitness: {
         cta: 'Start Training Today',
         badge: offerBadge || 'Real Measurable Results',
         steps: [hasDoes ? doesText.slice(0, 34) : 'Smarter, faster progress', 'Built for real schedules', 'Consistent results you can see'],
-        dHook: [`Okay, what changed? You've been way more consistent and it's actually showing.`, `Wait, how are you hitting new personal records every single week lately?`],
-        dObj: [`I don't know, I've tried fitness stuff before and I always burn out after two weeks.`, `Wait, isn't that only for hardcore gym people with two hours a day?`],
-        dProof: [`Not at all. It fits straight into a busy schedule, keeps you locked in without guesswork, and you see real progress fast.`, `That's why I actually stuck with it. Zero fluff, clear guidance, and every session actually counts.`],
-        dPayoff: [`Alright, that's exactly what I've been needing. I'm trying it today.`, `Okay, you officially convinced me. Send me the link.`],
-        sHook: [`If you're tired of putting in the work and barely seeing results, look at what actually fixed it for me.`]
+        dHook: [`What changed lately because you've been way more consistent and it's actually showing?`, `How are you hitting new personal records every single week lately?`],
+        dObj: [`I've tried fitness stuff before and I always burn out after two weeks.`, `Isn't that only for hardcore gym people with two hours a day?`],
+        dProof: [`Not at all, it fits straight into a busy schedule and keeps you locked in so you see real progress fast.`, `That's why I actually stuck with it because there's zero fluff and every session really counts.`],
+        dPayoff: [`That's exactly what I've been needing so I'm trying it today.`, `You officially convinced me, send me the link right now.`],
+        sHook: [`If you're tired of putting in the work and barely seeing results, look at what fixed it for me.`]
       },
       edu: {
         cta: 'Start Learning Free',
         badge: offerBadge || 'Pass With Confidence',
         steps: [hasDoes ? doesText.slice(0, 34) : 'Clear, bite-sized prep', 'Focuses on what really matters', 'Walk in 100% confident'],
-        dHook: [`Wait, you already passed on your first try? How did you study so fast?`, `Hold on, you went from stressed out to totally confident in a couple days?`],
-        dObj: [`Wait, isn't it just another boring wall of text you forget five minutes later?`, `Really? Most study tools waste hours on stuff that isn't even on the real test.`],
-        dProof: [`Not this one. It breaks everything down clearly, drills the exact areas you miss, and makes it stick without the stress.`, `Zero boring filler. Every single minute actually prepares you for the real thing.`],
-        dPayoff: [`No wonder you breezed right through it. I need that before my test.`, `Okay, that would save me so much stress. I'm signing up right now.`],
+        dHook: [`Wait you already passed on your first try? How did you study so fast?`, `How did you go from stressed out to totally confident in just a couple days?`],
+        dObj: [`Isn't it just another boring wall of text you forget five minutes later?`, `Most study tools waste hours on stuff that isn't even on the real test.`],
+        dProof: [`Not this one, it breaks everything down clearly and drills the exact areas you miss so it actually sticks.`, `Zero boring filler, every single minute prepares you directly for the real thing.`],
+        dPayoff: [`No wonder you breezed right through it, I definitely need that before my test.`, `That would save me so much stress so I'm signing up right now.`],
         sHook: [`Passing doesn't have to take weeks of boring cramming when you prep the smart way.`]
       },
       app: {
         cta: 'Try It Free',
         badge: offerBadge || 'Fast · Effortless · Proven',
         steps: [hasDoes ? doesText.slice(0, 34) : 'Done in seconds, not hours', 'Zero steep learning curve', 'Pro-grade output every time'],
-        dHook: [`Hold on, you finished all of that in ten minutes? How?`, `Wait, how are you cranking out work that looks this sharp so fast?`],
-        dObj: [`Okay, what's the catch? Tools like that are usually clunky or cost a fortune.`, `Wait, seriously? Don't you need a whole tutorial just to set it up?`],
-        dProof: [`Not at all. You jump straight in, get clean, polished results in seconds, and it saves hours every single week.`, `Zero setup headache. It does the heavy lifting automatically so everything comes out looking pro.`],
-        dPayoff: [`That alone would save me half my week. Send me the link right now.`, `Okay, that's a complete no-brainer. I'm switching today.`],
+        dHook: [`Hold on how did you finish all of that in ten minutes?`, `How are you cranking out work that looks this sharp so fast?`],
+        dObj: [`What's the catch because tools like that are usually clunky or cost a fortune?`, `Don't you need a whole tutorial just to get something like that set up?`],
+        dProof: [`Not at all, you jump straight in and get polished results in seconds while saving hours every week.`, `Zero setup headache, it does the heavy lifting automatically so everything comes out looking pro.`],
+        dPayoff: [`That alone would save me half my week, send me the link right now.`, `That's a complete no-brainer so I'm switching today.`],
         sHook: [`Why spend hours doing this the hard way when you can get better results in a fraction of the time?`]
       },
       general: {
         cta: 'Check It Out',
         badge: offerBadge || 'Trusted Quality',
         steps: [hasDoes ? doesText.slice(0, 34) : 'Built for standout results', 'Fast, reliable, zero stress', 'Customers keep coming back'],
-        dHook: [`Wait, where did you find that? That's way nicer than anything else I've seen.`, `Hold on, how did that turn out so well without all the usual hassle?`],
-        dObj: [`Okay, be honest, what's the catch? Usually quality like that costs way too much.`, `Wait, is it actually worth switching from what everyone else uses?`],
-        dProof: [`Zero catch. The quality speaks for itself, the pricing makes total sense, and they actually deliver what they promise.`, `Hands down yes. Once you experience how smooth and reliable they are, you don't go back.`],
-        dPayoff: [`Alright, I'm sold. Send me their link right now.`, `Okay, no wonder everyone keeps recommending them. I'm checking them out today.`],
+        dHook: [`Where did you find that because it's way nicer than anything else I've seen?`, `How did that turn out so well without all the usual hassle?`],
+        dObj: [`Be honest though, what's the catch because quality like that usually costs way too much?`, `Is it actually worth switching from what everyone else uses?`],
+        dProof: [`Zero catch, the quality speaks for itself with fair pricing and they actually deliver what they promise.`, `Hands down yes, once you see how smooth and reliable they are you never go back.`],
+        dPayoff: [`Alright I'm sold, send me their link right now.`, `No wonder everyone keeps recommending them, I'm checking them out today.`],
         sHook: [`Once you see the difference real quality makes, it's hard to settle for anything less.`]
       }
     };

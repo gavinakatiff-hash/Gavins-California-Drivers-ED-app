@@ -75,7 +75,7 @@
     return smooth;
   }
 
-  const VOICE_LEAD_IN = 0.04; // Snappy 40ms cut-in for lively natural conversation
+  const VOICE_LEAD_IN = 0.02; // Instant 20ms pickup for seamless conversational flow
   const FEMALE_VOICES = new Set(['ava', 'emma', 'jenny', 'aria', 'michelle']);
 
   function sampleVoiceEnergy(scene, localTime) {
@@ -2221,14 +2221,14 @@
       const sr = audioBuffer.sampleRate;
       const chCount = audioBuffer.numberOfChannels || 1;
       const len = audioBuffer.length;
-      const threshold = 0.007; // Sensitive enough to preserve soft opening 's', 'h', 'f', 'th' consonants!
+      const edgeThresh = 0.007; // Sensitive enough to preserve soft opening 's', 'h', 'f', 'th' consonants
       let start = 0;
       let end = len - 1;
 
       outerStart:
       for (let i = 0; i < len; i += 16) {
         for (let c = 0; c < chCount; c++) {
-          if (Math.abs(audioBuffer.getChannelData(c)[i]) > threshold) {
+          if (Math.abs(audioBuffer.getChannelData(c)[i]) > edgeThresh) {
             start = i;
             break outerStart;
           }
@@ -2238,24 +2238,94 @@
       outerEnd:
       for (let i = len - 1; i >= start; i -= 16) {
         for (let c = 0; c < chCount; c++) {
-          if (Math.abs(audioBuffer.getChannelData(c)[i]) > threshold) {
+          if (Math.abs(audioBuffer.getChannelData(c)[i]) > edgeThresh) {
             end = i;
             break outerEnd;
           }
         }
       }
 
-      // Keep crisp 55ms lead-in and 80ms breath tail — strips dead padding without clipping soft consonants!
-      const trimStart = Math.max(0, start - Math.floor(sr * 0.055));
-      const trimEnd = Math.min(len, end + Math.floor(sr * 0.08));
-      const newLen = trimEnd - trimStart;
-      if (newLen < Math.floor(sr * 0.18) || newLen >= len - Math.floor(sr * 0.06)) return audioBuffer;
+      // 1. Trim leading & trailing dead silence cleanly (keep crisp 45ms lead-in + 55ms breath tail)
+      const trimStart = Math.max(0, start - Math.floor(sr * 0.045));
+      const trimEnd = Math.min(len, end + Math.floor(sr * 0.055));
+      if (trimEnd - trimStart < Math.floor(sr * 0.18)) return audioBuffer;
 
-      const trimmed = this.ctx.createBuffer(chCount, newLen, sr);
-      for (let c = 0; c < chCount; c++) {
-        trimmed.copyToChannel(audioBuffer.getChannelData(c).subarray(trimStart, trimEnd), c);
+      // 2. Compress awkward mid-speech dead pauses (>135ms) down to a natural 110ms breath with 12ms crossfade!
+      const win = Math.max(64, Math.floor(sr * 0.01)); // 10ms analysis windows
+      const midThresh = 0.012;
+      const maxSilentWins = 14; // >140ms triggers compression
+      const keepSilentSamples = Math.floor(sr * 0.11); // keep natural 110ms breath
+      const fadeSamples = Math.max(32, Math.floor(sr * 0.012)); // 12ms click-free crossfade
+
+      const segments = [];
+      let segStart = trimStart;
+      let silRunStart = -1;
+      let silWins = 0;
+
+      for (let pos = trimStart; pos < trimEnd; pos += win) {
+        const wEnd = Math.min(trimEnd, pos + win);
+        let peak = 0;
+        for (let c = 0; c < chCount; c++) {
+          const ch = audioBuffer.getChannelData(c);
+          for (let i = pos; i < wEnd; i += 4) {
+            const v = Math.abs(ch[i]);
+            if (v > peak) peak = v;
+          }
+        }
+        if (peak < midThresh) {
+          if (silRunStart === -1) silRunStart = pos;
+          silWins += 1;
+        } else {
+          if (silRunStart !== -1 && silWins >= maxSilentWins) {
+            const gapLen = pos - silRunStart;
+            if (gapLen > keepSilentSamples + fadeSamples * 2) {
+              const halfKeep = Math.floor(keepSilentSamples / 2);
+              const cutA = Math.min(pos, silRunStart + halfKeep);
+              const cutB = Math.max(cutA, pos - (keepSilentSamples - halfKeep));
+              if (cutA > segStart) segments.push([segStart, cutA]);
+              segStart = cutB;
+            }
+          }
+          silRunStart = -1;
+          silWins = 0;
+        }
       }
-      return trimmed;
+      if (trimEnd > segStart) segments.push([segStart, trimEnd]);
+
+      // Compute final stitched sample length (accounting for crossfade overlaps between segments)
+      let outLen = 0;
+      for (let s = 0; s < segments.length; s++) {
+        const segLen = segments[s][1] - segments[s][0];
+        outLen += s === 0 ? segLen : Math.max(0, segLen - Math.min(fadeSamples, segLen));
+      }
+      if (outLen < Math.floor(sr * 0.18)) return audioBuffer;
+
+      const outBuf = this.ctx.createBuffer(chCount, outLen, sr);
+      for (let c = 0; c < chCount; c++) {
+        const src = audioBuffer.getChannelData(c);
+        const dst = outBuf.getChannelData(c);
+        let writePos = 0;
+        for (let s = 0; s < segments.length; s++) {
+          const [a, b] = segments[s];
+          const segLen = b - a;
+          if (s === 0) {
+            dst.set(src.subarray(a, b), 0);
+            writePos = segLen;
+          } else {
+            const ov = Math.min(fadeSamples, segLen, writePos);
+            const ovStart = writePos - ov;
+            for (let k = 0; k < ov; k++) {
+              const t = k / ov;
+              dst[ovStart + k] = dst[ovStart + k] * (1 - t) + src[a + k] * t;
+            }
+            if (segLen > ov) {
+              dst.set(src.subarray(a + ov, b), writePos);
+              writePos += segLen - ov;
+            }
+          }
+        }
+      }
+      return outBuf;
     }
 
     async decodeMp3Blob(blob) {
