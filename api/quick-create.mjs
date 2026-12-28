@@ -253,7 +253,7 @@ export async function GET(request) {
   const url = new URL(request.url);
   if (url.searchParams.get("action") === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v4.10",
+      engine: "quick-create-custom-animation-v4.11",
       free: true,
       ttsEngine: "kitten-tts-2",
       voices: Object.keys(VOICE_CHAINS).filter((v) => v !== "andrew"),

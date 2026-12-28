@@ -5,7 +5,8 @@
 
   const RATIO_CONFIG = {
     '9:16': { previewW: 540, previewH: 960, exportW: 720, exportH: 1280, cssClass: 'ratio-9-16' },
-    '1:1': { previewW: 720, previewH: 720, exportW: 900, exportH: 900, cssClass: 'ratio-1-1' },
+    '4:5':  { previewW: 540, previewH: 675, exportW: 720, exportH: 900,  cssClass: 'ratio-4-5' },
+    '1:1':  { previewW: 720, previewH: 720, exportW: 900, exportH: 900,  cssClass: 'ratio-1-1' },
     '16:9': { previewW: 960, previewH: 540, exportW: 1280, exportH: 720, cssClass: 'ratio-16-9' }
   };
 
@@ -932,7 +933,8 @@
   function drawForegroundTable(ctx, w, h, setting, accent, elapsed, scale) {
     if (setting === 'outdoor' || setting === 'street') return;
     ctx.save();
-    const tableY = h * 0.75;
+    const isTallReels = h > w * 1.45;
+    const tableY = isTallReels ? h * 0.725 : h * 0.75;
 
     if (setting === 'cafe') {
       // Rich wood-grain cafe table
@@ -2118,11 +2120,13 @@
     const chunkWords = words.slice(chunkIdx * chunkSize, (chunkIdx + 1) * chunkSize);
     const localHighlight = activeWordIdx - chunkIdx * chunkSize;
 
-    const fontSize = Math.round(23 * scale);
+    const isTallReels = h > w * 1.45;
+    const fontSize = Math.round((isTallReels ? 21 : 23) * scale);
     ctx.save();
     ctx.font = `800 ${fontSize}px "Inter", sans-serif`;
 
-    const maxLineW = w * 0.84;
+    // Keep captions comfortably inside Instagram Reels / TikTok safe width (clears right-side Like/Comment buttons!)
+    const maxLineW = w * (isTallReels ? 0.74 : 0.84);
     const spaceW = ctx.measureText(' ').width;
     const lines = [];
     let cur = [], curW = 0;
@@ -2140,14 +2144,16 @@
     });
     if (cur.length) lines.push(cur);
 
-    const lineH = Math.round(fontSize * 1.36);
-    const padY = Math.round(13 * scale);
-    const padX = Math.round(18 * scale);
+    const lineH = Math.round(fontSize * 1.34);
+    const padY = Math.round(11 * scale);
+    const padX = Math.round(16 * scale);
     const boxH = lines.length * lineH + padY * 2;
     const widest = lines.reduce((m, ln) => Math.max(m, ln.reduce((s, x) => s + x.w, 0) + spaceW * (ln.length - 1)), 0);
-    const boxW = Math.min(w * 0.9, widest + padX * 2);
+    const boxW = Math.min(w * (isTallReels ? 0.82 : 0.9), widest + padX * 2);
     const bx = (w - boxW) / 2;
-    const by = h - Math.round((h > w ? 104 : 46) * scale) - boxH;
+    // Lift captions above Instagram Reels' bottom ~22% overlay (username, description, audio bar)!
+    const bottomSafe = isTallReels ? Math.round(h * 0.215) : Math.round((h > w ? 52 : 44) * scale);
+    const by = h - bottomSafe - boxH;
 
     if (plan.isDialogue && scene.speaker) {
       ctx.save();
@@ -2196,6 +2202,7 @@
     const h = canvas.height;
     const scale = Math.min(w, h) / 540;
     const isVert = h > w * 1.15;
+    const isTallReels = h > w * 1.45;
     const scenes = plan.scenes || [];
 
     let acc = 0, activeIdx = 0, localTime = 0;
@@ -2221,30 +2228,39 @@
     // 1. Background Environment
     drawEnvironment(ctx, w, h, plan.setting, plan.accent, elapsedSec, scale);
 
-    // 2. Grounded Characters at ONE Steady, Balanced Camera Distance Across the Entire Ad!
+    // 2. Grounded Characters at ONE Steady, Balanced Camera Distance (100% Inside IG Reels & 4:5 Safe Zones!)
     const cast = plan.cast || [];
     const activeChar = cast[scene.speakerIdx] || cast[0];
     const shot = scene.shot || 'two-shot';
     const isOpenScene = plan.setting === 'outdoor' || plan.setting === 'street';
-    const charY = isOpenScene
-      ? h * (isVert ? 0.59 : 0.58)
-      : h * (isVert ? 0.65 : 0.63);
-    const steadyScale = scale * (isOpenScene
-      ? (isVert ? 0.90 : 0.96)
-      : (isVert ? 1.02 : 1.08));
+    const charY = isTallReels
+      ? h * (isOpenScene ? 0.56 : 0.61)
+      : isVert
+      ? h * (isOpenScene ? 0.57 : 0.63)
+      : h * (isOpenScene ? 0.58 : 0.63);
+    const steadyScale = scale * (isTallReels
+      ? (isOpenScene ? 0.80 : 0.90)
+      : isVert
+      ? (isOpenScene ? 0.86 : 0.98)
+      : (isOpenScene ? 0.96 : 1.08));
+    // Nudge 2-person cast slightly inward on 9:16 Reels so right-side Like/Comment buttons never cover Person 2
+    const leftX = w * (isTallReels ? 0.29 : 0.27);
+    const rightX = w * (isTallReels ? 0.71 : 0.73);
     const lookFront = shot === 'cta-finale' || shot === 'speaker-closeup' || !plan.isDialogue;
 
     if (shot === 'phone-demo') {
       if (isVert) {
-        drawLiveProductMockup(ctx, w * 0.5, h * (isOpenScene ? 0.26 : 0.28), scale * (isOpenScene ? 0.78 : 0.84), plan, scene.demoStepIdx, localTime);
+        const phoneY = isTallReels ? h * 0.335 : h * 0.29;
+        const phoneScale = scale * (isTallReels ? 0.68 : 0.64);
+        drawLiveProductMockup(ctx, w * 0.5, phoneY, phoneScale, plan, scene.demoStepIdx, localTime);
         if (plan.isDialogue && cast.length >= 2) {
           drawCharacter(ctx, {
-            x: w * 0.27, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isOpenScene,
+            x: leftX, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isOpenScene,
             character: cast[0], isSpeaking: scene.speakerIdx === 0, voiceEnergy: scene.speakerIdx === 0 ? voiceEnergy : 0,
             emotion: scene.speakerIdx === 0 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: false
           });
           drawCharacter(ctx, {
-            x: w * 0.73, y: charY, scale: steadyScale, facing: -1, showGroundShadow: isOpenScene,
+            x: rightX, y: charY, scale: steadyScale, facing: -1, showGroundShadow: isOpenScene,
             character: cast[1], isSpeaking: scene.speakerIdx === 1, voiceEnergy: scene.speakerIdx === 1 ? voiceEnergy : 0,
             emotion: scene.speakerIdx === 1 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 2, lookAtCamera: false
           });
@@ -2264,13 +2280,13 @@
     } else if (plan.isDialogue && cast.length >= 2) {
       // Steady 2-Person Conversation Framing (exact same distance & position across intro, middle, closeups & CTA finale!)
       drawCharacter(ctx, {
-        x: w * 0.27, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isOpenScene,
+        x: leftX, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isOpenScene,
         character: cast[0], isSpeaking: scene.speakerIdx === 0, voiceEnergy: scene.speakerIdx === 0 ? voiceEnergy : 0,
         emotion: shot === 'cta-finale' ? 'excited' : (scene.speakerIdx === 0 ? scene.emotion : 'curious'),
         elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: lookFront
       });
       drawCharacter(ctx, {
-        x: w * 0.73, y: charY, scale: steadyScale, facing: -1, showGroundShadow: isOpenScene,
+        x: rightX, y: charY, scale: steadyScale, facing: -1, showGroundShadow: isOpenScene,
         character: cast[1], isSpeaking: scene.speakerIdx === 1, voiceEnergy: scene.speakerIdx === 1 ? voiceEnergy : 0,
         emotion: shot === 'cta-finale' ? 'excited' : (scene.speakerIdx === 1 ? scene.emotion : 'curious'),
         elapsed: elapsedSec, localTime, charSeed: 2, lookAtCamera: lookFront
@@ -2288,15 +2304,15 @@
     // 3. Foreground Table / Desk / Props (locked at exact same height from frame 1 to end!)
     drawForegroundTable(ctx, w, h, plan.setting, plan.accent, elapsedSec, scale);
 
-    // 4. CTA Card (drawn cleanly above foreground in cta-finale)
+    // 4. CTA Card (drawn cleanly inside Instagram Reels & 4:5 safe zone!)
     if (shot === 'cta-finale') {
       const enter = easeOutBack(localTime / 0.48);
-      const cardY = h * (isVert ? 0.24 : 0.25);
+      const cardY = isTallReels ? h * 0.305 : h * (isVert ? 0.27 : 0.25);
       ctx.save();
       ctx.translate(w / 2, cardY);
       ctx.scale(enter, enter);
 
-      const cardW = Math.min(w * 0.84, 420 * scale);
+      const cardW = Math.min(w * (isTallReels ? 0.78 : 0.84), 410 * scale);
       const hasBadge = Boolean(plan.offerBadge && plan.offerBadge.trim());
       const cardH = Math.round((hasBadge ? 172 : 148) * scale);
       roundRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 20 * scale);
@@ -2344,31 +2360,33 @@
       ctx.restore();
     }
 
-    // 5. Top Progress Segments + Brand Pill
-    const pad = Math.round(18 * scale);
+    // 5. Top Progress Segments + Brand Pill (positioned inside IG Reels top safe zone so never hidden by Reels header!)
+    const pad = Math.round((isTallReels ? 32 : 18) * scale);
+    const topSafeY = isTallReels ? Math.round(h * 0.115) : Math.round(14 * scale);
     const gap = Math.round(5 * scale);
     const segW = (w - pad * 2 - gap * (scenes.length - 1)) / scenes.length;
     const barH = Math.max(3, Math.round(3.5 * scale));
     scenes.forEach((_, idx) => {
       const sx = pad + idx * (segW + gap);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-      roundRect(ctx, sx, Math.round(14 * scale), segW, barH, barH / 2);
+      roundRect(ctx, sx, topSafeY, segW, barH, barH / 2);
       ctx.fill();
       const fill = idx < activeIdx ? 1 : idx === activeIdx ? sceneProgress : 0;
       if (fill > 0) {
         ctx.fillStyle = idx === activeIdx ? plan.accent : '#ffffff';
-        roundRect(ctx, sx, Math.round(14 * scale), segW * fill, barH, barH / 2);
+        roundRect(ctx, sx, topSafeY, segW * fill, barH, barH / 2);
         ctx.fill();
       }
     });
 
     ctx.save();
     const bLabel = (plan.brand || 'QUICK CREATE').toUpperCase();
-    ctx.font = `700 ${Math.round(14 * scale)}px "Space Grotesk", sans-serif`;
+    ctx.font = `700 ${Math.round(13.5 * scale)}px "Space Grotesk", sans-serif`;
     const maxPillW = w - pad * 2;
     const bw = Math.min(maxPillW, ctx.measureText(bLabel).width + 24 * scale);
-    const bh = Math.round(30 * scale);
-    roundRect(ctx, pad, Math.round(28 * scale), bw, bh, bh / 2);
+    const bh = Math.round(28 * scale);
+    const pillY = topSafeY + Math.round(12 * scale);
+    roundRect(ctx, pad, pillY, bw, bh, bh / 2);
     ctx.fillStyle = 'rgba(9, 10, 15, 0.72)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
@@ -2377,7 +2395,7 @@
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(bLabel, pad + bw / 2, Math.round(28 * scale) + bh / 2 + 0.5, bw - 18 * scale);
+    ctx.fillText(bLabel, pad + bw / 2, pillY + bh / 2 + 0.5, bw - 18 * scale);
     ctx.restore();
 
     // 6. Captions
