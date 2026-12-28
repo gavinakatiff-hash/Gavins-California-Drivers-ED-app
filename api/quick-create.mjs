@@ -441,10 +441,10 @@ export async function GET(request) {
 
   if (action === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v6.0",
+      engine: "quick-create-custom-animation-v6.1",
       freeAdsLimit: 3,
-      singleAdPriceUsd: 2,
-      proMonthlyPriceUsd: 30,
+      singleAdPriceUsd: 3,
+      proMonthlyPriceUsd: 19,
       stripeConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
       ttsEngine: "kokoro-82m",
       illustratedScenes: 18,
@@ -682,14 +682,14 @@ export async function POST(request) {
       return jsonResponse({ error: "AI script backup unavailable" }, 502);
     }
 
-    // 3. Stripe Checkout ($2/ad one-time credit OR $30/month Unlimited Pro subscription)
+    // 3. Stripe Checkout ($3/ad one-time credit OR $19/month Unlimited Pro subscription)
     if (body.action === "checkout") {
       const plan = body.plan === "pro" ? "pro" : "single";
       const stripeKey = process.env.STRIPE_SECRET_KEY;
       if (!stripeKey) {
         return jsonResponse({
           needsStripeSetup: true,
-          error: "Stripe Checkout is almost ready — add STRIPE_SECRET_KEY in Vercel Project Settings -> Environment Variables to enable live $2/ad and $30/mo payments.",
+          error: "Stripe Checkout is almost ready — add STRIPE_SECRET_KEY in Vercel Project Settings -> Environment Variables to enable live $3/ad and $19/mo payments.",
         }, 503);
       }
       let baseReturn = "https://www.gavinakatiff.com/quick-create/";
@@ -708,12 +708,12 @@ export async function POST(request) {
       params.set("line_items[0][quantity]", "1");
       params.set("line_items[0][price_data][currency]", "usd");
       if (plan === "pro") {
-        params.set("line_items[0][price_data][unit_amount]", "3000");
+        params.set("line_items[0][price_data][unit_amount]", "1900");
         params.set("line_items[0][price_data][recurring][interval]", "month");
         params.set("line_items[0][price_data][product_data][name]", "Quick Create Pro — Unlimited Monthly Ads");
         params.set("line_items[0][price_data][product_data][description]", "Unlimited animated commercial videos every month, 18 scenes, 10 voices, custom character builder & HD MP4 export.");
       } else {
-        params.set("line_items[0][price_data][unit_amount]", "200");
+        params.set("line_items[0][price_data][unit_amount]", "300");
         params.set("line_items[0][price_data][product_data][name]", "Quick Create — 1 Animated Ad Credit");
         params.set("line_items[0][price_data][product_data][description]", "Create 1 complete lip-synced animated commercial video (10s, 30s, or 1 min) with HD MP4 export.");
       }

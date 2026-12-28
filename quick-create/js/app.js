@@ -98,11 +98,11 @@
       if (st.mode === 'pro') {
         $('billingSubtitle').textContent = 'You are on Quick Create Pro — enjoy unlimited animated video ads!';
       } else if (st.mode === 'free') {
-        $('billingSubtitle').textContent = `You have ${st.remaining} free ad${st.remaining === 1 ? '' : 's'} remaining. Upgrade anytime for $2/ad or $30/mo unlimited:`;
+        $('billingSubtitle').textContent = `You have ${st.remaining} free ad${st.remaining === 1 ? '' : 's'} remaining. Upgrade anytime for $3/ad or $19/mo unlimited:`;
       } else if (st.mode === 'credit') {
         $('billingSubtitle').textContent = `You have ${st.remaining} paid ad credit${st.remaining === 1 ? '' : 's'} ready. Add more or switch to Unlimited Pro:`;
       } else {
-        $('billingSubtitle').textContent = 'You have used your 3 free ads. Pay $2 for one ad or unlock unlimited ads for $30/month:';
+        $('billingSubtitle').textContent = 'You have used your 3 free ads. Pay $3 for one ad or unlock unlimited ads for $19/month:';
       }
     }
   }
@@ -454,7 +454,7 @@
     requestAnimationFrame(recTick);
   }
 
-  // ---- Main Fast Generation Pipeline (First 3 Ads Free -> $2/ad or $30/mo Unlimited!) ----
+  // ---- Main Fast Generation Pipeline (First 3 Ads Free -> $3/ad or $19/mo Unlimited!) ----
   async function generateVideo(prompt) {
     const access = getBillingStatus();
     if (!access.allowed) {
