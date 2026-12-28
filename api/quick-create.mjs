@@ -441,8 +441,11 @@ export async function GET(request) {
 
   if (action === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v5.13",
-      free: true,
+      engine: "quick-create-custom-animation-v6.0",
+      freeAdsLimit: 3,
+      singleAdPriceUsd: 2,
+      proMonthlyPriceUsd: 30,
+      stripeConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
       ttsEngine: "kokoro-82m",
       illustratedScenes: 18,
       seatedCharacters: true,
@@ -450,6 +453,40 @@ export async function GET(request) {
       musicBeats: ["upbeat", "lofi", "hiphop", "acoustic", "tropical", "cinematic", "none"],
       voices: Object.keys(VOICE_CHAINS).filter((v) => v !== "andrew"),
     });
+  }
+
+  if (action === "verify-session") {
+    const sessionId = String(url.searchParams.get("session_id") || "").trim();
+    if (!/^cs_(?:test|live)_[A-Za-z0-9_]+$/.test(sessionId)) {
+      return jsonResponse({ verified: false, error: "Invalid Stripe session ID" }, 400);
+    }
+    const stripeKey = process.env.STRIPE_SECRET_KEY;
+    if (!stripeKey) {
+      return jsonResponse({ verified: false, needsStripeSetup: true, error: "Stripe is not configured on this server." }, 503);
+    }
+    try {
+      const r = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, {
+        headers: { Authorization: `Bearer ${stripeKey}` },
+      });
+      const data = await r.json();
+      if (!r.ok) {
+        return jsonResponse({ verified: false, error: (data.error && data.error.message) || "Could not verify checkout session" }, 400);
+      }
+      const isPaid = data.payment_status === "paid" || (data.mode === "subscription" && data.status === "complete");
+      if (!isPaid) {
+        return jsonResponse({ verified: false, error: "Payment has not completed yet." }, 402);
+      }
+      const plan = (data.metadata && data.metadata.plan) || (data.mode === "subscription" ? "pro" : "single");
+      return jsonResponse({
+        verified: true,
+        plan,
+        sessionId: data.id,
+        customerId: typeof data.customer === "string" ? data.customer : "",
+        expiresAt: plan === "pro" ? (Date.now() + 32 * 24 * 60 * 60 * 1000) : 0,
+      });
+    } catch (err) {
+      return jsonResponse({ verified: false, error: err.message || "Stripe verification failed" }, 502);
+    }
   }
 
   if (action === "bg-search") {
@@ -599,7 +636,7 @@ export async function POST(request) {
         "Return ONLY valid JSON (no markdown fences) matching:",
         '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Name') + '","hookHeadline":"3-5 punchy uppercase words for first 3s","setting":"gondola|park-bench|car|beach|airplane|restaurant|salon|garage|space|library|cafe|gym|office|bakery|outdoor|home|street|studio","customBackground":"2-4 word place ONLY if prompt names a location outside the 18 built-ins else empty","musicVibe":"upbeat|lofi|hiphop|acoustic|tropical|cinematic|none","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":' + (isDialogueHint ? 'true' : 'false') + ',"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific advantage 1","Specific advantage 2","Specific advantage 3"]},"scenes":[{"beat":"label","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"' + (isDialogueHint ? 'two-shot' : 'speaker-closeup') + '|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"natural spoken US English"}]}',
         "Rules: 1) SCROLL-STOPPING FIRST 3-5 SECONDS (SCENE 1): Scene 1 MUST grab attention in the first 4-6 words with a sharp insider curiosity gap, counterintuitive truth, or costly-mistake callout (9-15 spoken words so it lands in 3-5s; NEVER slow warm-ups like 'After years of...' or 'If you have ever...'). Set hookHeadline to 3-5 punchy uppercase words (max 32 chars) for Scene 1. " +
-          "2) EDUCATED INDUSTRY-VETERAN AUTHORITY & ELEVATED PERSUASIVE VOCABULARY (MANDATORY): Sound like a knowledgeable specialist who has spent years in this exact space — calm, articulate, observant, and deeply persuasive. NEVER use weak or flat words like 'cheap', 'nice', 'good', 'decent', or 'pretty good'; instead use high-conviction phrasing like 'exceptionally better than the competitors', 'remarkably affordable', 'unbeatable value', 'far superior', 'effortlessly outclasses', and 'decisively outperforms' — backed by 1-2 accurate domain-specific details (real craftsmanship, materials, workflow efficiency, consistency). NEVER use juvenile slang ('say less', 'bro', 'dude', 'unreal', 'no brainer'). " +
+          "2) NATURAL, HUMAN, EDUCATED PERSUASION (MANDATORY): Sound like a real, articulate, experienced person talking naturally out loud — NEVER like a stiff brochure or robotic sales script with pasted-in buzzwords! NEVER use clunky phrases like 'effortlessly outclasses', 'decisively outperforms', 'unbeatable value', 'far superior craftsmanship', or 'engineered to be', and NEVER use juvenile slang ('say less', 'bro', 'dude'). Instead, weave clear, persuasive value and side-by-side comparisons naturally into fluid everyday conversation (backed by 1-2 real domain details so viewers genuinely trust why this beats standard competitors). " +
           (isDialogueHint
             ? "2) 2-PERSON DIALOGUE: Set isDialogue=true, provide 2 characters in cast with distinct voices, alternate speakerIdx 0 and 1, and keep strict continuity so nobody reacts to something not yet mentioned. "
             : "2) STRICT SOLO FIRST-PERSON POV: Set isDialogue=false, 1 character in cast, speakerIdx=0 on every scene. Talk straight to the camera in first person ('I' / 'we' talking to 'you'). NEVER speak in third person ('he', 'she', or own name) and NEVER reply as if an invisible second person spoke. ") +
@@ -643,6 +680,57 @@ export async function POST(request) {
         }
       }
       return jsonResponse({ error: "AI script backup unavailable" }, 502);
+    }
+
+    // 3. Stripe Checkout ($2/ad one-time credit OR $30/month Unlimited Pro subscription)
+    if (body.action === "checkout") {
+      const plan = body.plan === "pro" ? "pro" : "single";
+      const stripeKey = process.env.STRIPE_SECRET_KEY;
+      if (!stripeKey) {
+        return jsonResponse({
+          needsStripeSetup: true,
+          error: "Stripe Checkout is almost ready — add STRIPE_SECRET_KEY in Vercel Project Settings -> Environment Variables to enable live $2/ad and $30/mo payments.",
+        }, 503);
+      }
+      let baseReturn = "https://www.gavinakatiff.com/quick-create/";
+      try {
+        const parsed = new URL(String(body.returnUrl || ""));
+        if (parsed.protocol === "https:" || parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") {
+          baseReturn = `${parsed.origin}${parsed.pathname}`;
+        }
+      } catch { /* keep default */ }
+
+      const params = new URLSearchParams();
+      params.set("mode", plan === "pro" ? "subscription" : "payment");
+      params.set("success_url", `${baseReturn}?qc_checkout=success&session_id={CHECKOUT_SESSION_ID}`);
+      params.set("cancel_url", `${baseReturn}?qc_checkout=canceled`);
+      params.set("metadata[plan]", plan);
+      params.set("line_items[0][quantity]", "1");
+      params.set("line_items[0][price_data][currency]", "usd");
+      if (plan === "pro") {
+        params.set("line_items[0][price_data][unit_amount]", "3000");
+        params.set("line_items[0][price_data][recurring][interval]", "month");
+        params.set("line_items[0][price_data][product_data][name]", "Quick Create Pro — Unlimited Monthly Ads");
+        params.set("line_items[0][price_data][product_data][description]", "Unlimited animated commercial videos every month, 18 scenes, 10 voices, custom character builder & HD MP4 export.");
+      } else {
+        params.set("line_items[0][price_data][unit_amount]", "200");
+        params.set("line_items[0][price_data][product_data][name]", "Quick Create — 1 Animated Ad Credit");
+        params.set("line_items[0][price_data][product_data][description]", "Create 1 complete lip-synced animated commercial video (10s, 30s, or 1 min) with HD MP4 export.");
+      }
+
+      const r = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${stripeKey}`,
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: params.toString(),
+      });
+      const data = await r.json();
+      if (!r.ok || !data.url) {
+        return jsonResponse({ error: (data.error && data.error.message) || "Could not start Stripe checkout" }, 502);
+      }
+      return jsonResponse({ url: data.url, sessionId: data.id }, 200);
     }
 
     return jsonResponse({ error: "Unsupported action" }, 400);

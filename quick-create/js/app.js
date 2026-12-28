@@ -23,6 +23,191 @@
 
   const $ = (id) => document.getElementById(id);
 
+  const FREE_AD_LIMIT = 3;
+  const BILLING_STORAGE_KEY = 'qc_billing_v1';
+
+  function loadBillingState() {
+    const def = { freeUsed: 0, paidCredits: 0, proActiveUntil: 0, customerId: '', redeemedSessions: [] };
+    try {
+      const raw = localStorage.getItem(BILLING_STORAGE_KEY);
+      if (!raw) return def;
+      const parsed = JSON.parse(raw);
+      return {
+        freeUsed: Math.max(0, Number(parsed.freeUsed) || 0),
+        paidCredits: Math.max(0, Number(parsed.paidCredits) || 0),
+        proActiveUntil: Math.max(0, Number(parsed.proActiveUntil) || 0),
+        customerId: String(parsed.customerId || ''),
+        redeemedSessions: Array.isArray(parsed.redeemedSessions) ? parsed.redeemedSessions.slice(-40) : []
+      };
+    } catch {
+      return def;
+    }
+  }
+
+  function saveBillingState(b) {
+    try { localStorage.setItem(BILLING_STORAGE_KEY, JSON.stringify(b)); } catch {}
+  }
+
+  function getBillingStatus() {
+    const b = loadBillingState();
+    if (b.proActiveUntil > Date.now()) {
+      return { allowed: true, mode: 'pro', remaining: Infinity, badge: 'Pro · Unlimited', isWarn: false };
+    }
+    const freeLeft = Math.max(0, FREE_AD_LIMIT - b.freeUsed);
+    if (freeLeft > 0) {
+      return {
+        allowed: true,
+        mode: 'free',
+        remaining: freeLeft,
+        badge: `${freeLeft} Free Ad${freeLeft === 1 ? '' : 's'} Left`,
+        isWarn: freeLeft === 1
+      };
+    }
+    if (b.paidCredits > 0) {
+      return {
+        allowed: true,
+        mode: 'credit',
+        remaining: b.paidCredits,
+        badge: `${b.paidCredits} Ad Credit${b.paidCredits === 1 ? '' : 's'}`,
+        isWarn: false
+      };
+    }
+    return { allowed: false, mode: 'paywall', remaining: 0, badge: '0 Free Left · Upgrade', isWarn: true };
+  }
+
+  function consumeOneAdCredit() {
+    const b = loadBillingState();
+    if (b.proActiveUntil > Date.now()) return;
+    if (b.freeUsed < FREE_AD_LIMIT) {
+      b.freeUsed += 1;
+    } else if (b.paidCredits > 0) {
+      b.paidCredits -= 1;
+    }
+    saveBillingState(b);
+    updateBillingUI();
+  }
+
+  function updateBillingUI() {
+    const st = getBillingStatus();
+    if ($('billingBadgeText')) $('billingBadgeText').textContent = st.badge;
+    if ($('billingDot')) {
+      $('billingDot').classList.toggle('dot-ready', !st.isWarn);
+      $('billingDot').classList.toggle('dot-warn', st.isWarn);
+    }
+    if ($('billingSubtitle')) {
+      if (st.mode === 'pro') {
+        $('billingSubtitle').textContent = 'You are on Quick Create Pro — enjoy unlimited animated video ads!';
+      } else if (st.mode === 'free') {
+        $('billingSubtitle').textContent = `You have ${st.remaining} free ad${st.remaining === 1 ? '' : 's'} remaining. Upgrade anytime for $2/ad or $30/mo unlimited:`;
+      } else if (st.mode === 'credit') {
+        $('billingSubtitle').textContent = `You have ${st.remaining} paid ad credit${st.remaining === 1 ? '' : 's'} ready. Add more or switch to Unlimited Pro:`;
+      } else {
+        $('billingSubtitle').textContent = 'You have used your 3 free ads. Pay $2 for one ad or unlock unlimited ads for $30/month:';
+      }
+    }
+  }
+
+  function openBillingModal(noticeMsg) {
+    updateBillingUI();
+    const notice = $('billingNotice');
+    if (notice) {
+      if (noticeMsg) {
+        notice.textContent = noticeMsg;
+        notice.classList.remove('hidden');
+      } else {
+        notice.classList.add('hidden');
+        notice.textContent = '';
+      }
+    }
+    if ($('billingOverlay')) $('billingOverlay').classList.remove('hidden');
+  }
+
+  function closeBillingModal() {
+    if ($('billingOverlay')) $('billingOverlay').classList.add('hidden');
+  }
+
+  async function startStripeCheckout(plan, btn) {
+    const notice = $('billingNotice');
+    if (notice) notice.classList.add('hidden');
+    const prevTxt = btn ? btn.textContent : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Opening Stripe...';
+    }
+    try {
+      const res = await fetch('/api/quick-create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'checkout', plan, returnUrl: window.location.href })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.url) {
+        window.location.href = data.url;
+        return;
+      }
+      if (notice) {
+        notice.textContent = data.error || 'Could not start Stripe checkout. Please try again.';
+        notice.classList.remove('hidden');
+      } else {
+        showToast(data.error || 'Checkout unavailable right now.');
+      }
+    } catch (err) {
+      if (notice) {
+        notice.textContent = 'Network error starting checkout. Please try again.';
+        notice.classList.remove('hidden');
+      }
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = prevTxt;
+      }
+    }
+  }
+
+  async function handleStripeReturn() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const status = params.get('qc_checkout');
+      const sessionId = params.get('session_id');
+      if (!status) return;
+
+      const cleanUrl = `${window.location.origin}${window.location.pathname}`;
+      window.history.replaceState({}, '', cleanUrl);
+
+      if (status === 'canceled') {
+        showToast('Checkout canceled — no charge was made.');
+        return;
+      }
+      if (status === 'success' && sessionId) {
+        const b = loadBillingState();
+        if (b.redeemedSessions.includes(sessionId)) {
+          updateBillingUI();
+          return;
+        }
+        showToast('Verifying your payment...');
+        const res = await fetch(`/api/quick-create?action=verify-session&session_id=${encodeURIComponent(sessionId)}`);
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.verified) {
+          b.redeemedSessions.push(sessionId);
+          if (data.customerId) b.customerId = data.customerId;
+          if (data.plan === 'pro') {
+            b.proActiveUntil = Math.max(b.proActiveUntil, Number(data.expiresAt) || (Date.now() + 32 * 24 * 60 * 60 * 1000));
+            saveBillingState(b);
+            updateBillingUI();
+            showToast('Welcome to Quick Create Pro! Unlimited ads unlocked.');
+          } else {
+            b.paidCredits += 1;
+            saveBillingState(b);
+            updateBillingUI();
+            showToast('Payment confirmed! +1 Ad Credit added to your account.');
+          }
+        } else {
+          showToast(data.error || 'Could not verify payment session.');
+        }
+      }
+    } catch { /* ignore */ }
+  }
+
   function showToast(msg) {
     const t = $('toast');
     t.textContent = msg;
@@ -269,8 +454,14 @@
     requestAnimationFrame(recTick);
   }
 
-  // ---- Main Fast Generation Pipeline (~5–8s total! Zero flaky image GPUs!) ----
+  // ---- Main Fast Generation Pipeline (First 3 Ads Free -> $2/ad or $30/mo Unlimited!) ----
   async function generateVideo(prompt) {
+    const access = getBillingStatus();
+    if (!access.allowed) {
+      openBillingModal();
+      return;
+    }
+
     hideError();
     stopPlayback();
     QuickCreate.AudioMixer.ensureContext();
@@ -342,6 +533,9 @@
       }
 
       if (state.canceled || signal.aborted) return;
+
+      // Only count this ad toward the 3 free ads / paid credit once creation succeeds!
+      consumeOneAdCredit();
 
       state.plan = plan;
       state.currentElapsed = 0;
@@ -903,6 +1097,20 @@
     $('downloadVideoBtn').addEventListener('click', exportVideoFile);
     $('copyCaptionBtn').addEventListener('click', () => copyText($('socialCaptionText').textContent, 'social caption'));
 
+    if ($('billingBtn')) $('billingBtn').addEventListener('click', () => openBillingModal());
+    if ($('closeBillingBtn')) $('closeBillingBtn').addEventListener('click', closeBillingModal);
+    if ($('billingOverlay')) {
+      $('billingOverlay').addEventListener('click', (e) => {
+        if (e.target === $('billingOverlay')) closeBillingModal();
+      });
+    }
+    if ($('buySingleAdBtn')) {
+      $('buySingleAdBtn').addEventListener('click', (e) => startStripeCheckout('single', e.currentTarget));
+    }
+    if ($('buyProSubBtn')) {
+      $('buyProSubBtn').addEventListener('click', (e) => startStripeCheckout('pro', e.currentTarget));
+    }
+
     $('settingsBtn').addEventListener('click', () => $('settingsOverlay').classList.remove('hidden'));
     $('closeSettingsBtn').addEventListener('click', () => $('settingsOverlay').classList.add('hidden'));
     $('doneSettingsBtn').addEventListener('click', () => $('settingsOverlay').classList.add('hidden'));
@@ -914,6 +1122,8 @@
   function init() {
     bindEvents();
     updateExportButtonText();
+    updateBillingUI();
+    handleStripeReturn();
   }
 
   document.addEventListener('DOMContentLoaded', init);
