@@ -744,6 +744,37 @@ html, body {
   line-height: 1.45;
 }
 
+.billing-restore-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.billing-restore-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.billing-restore-row input[type="email"] {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  padding: 8px 11px;
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.billing-restore-row input[type="email"]:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
 .dot-warn { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
 
 .toast {

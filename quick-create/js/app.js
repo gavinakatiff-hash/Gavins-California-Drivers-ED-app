@@ -50,7 +50,7 @@
   }
 
   function loadBillingState() {
-    const def = { freeUsed: 0, paidCredits: 0, proActiveUntil: 0, customerId: '', redeemedSessions: [] };
+    const def = { freeUsed: 0, paidCredits: 0, proActiveUntil: 0, customerId: '', customerEmail: '', redeemedSessions: [] };
     try {
       const raw = localStorage.getItem(BILLING_STORAGE_KEY);
       if (!raw) return def;
@@ -60,6 +60,7 @@
         paidCredits: Math.max(0, Number(parsed.paidCredits) || 0),
         proActiveUntil: Math.max(0, Number(parsed.proActiveUntil) || 0),
         customerId: String(parsed.customerId || ''),
+        customerEmail: String(parsed.customerEmail || ''),
         redeemedSessions: Array.isArray(parsed.redeemedSessions) ? parsed.redeemedSessions.slice(-40) : []
       };
     } catch {
@@ -133,6 +134,11 @@
       } else {
         $('billingSubtitle').textContent = 'You have used your 3 free ads. Pay $3 for one ad or unlock unlimited ads for $19/month:';
       }
+    }
+    const b = loadBillingState();
+    if ($('manageSubWrap')) {
+      const canManage = st.mode === 'pro' && Boolean(b.customerId || b.customerEmail);
+      $('manageSubWrap').classList.toggle('hidden', !canManage);
     }
   }
 
@@ -219,6 +225,7 @@
         if (res.ok && data.verified) {
           b.redeemedSessions.push(sessionId);
           if (data.customerId) b.customerId = data.customerId;
+          if (data.customerEmail) b.customerEmail = data.customerEmail;
           if (data.plan === 'pro') {
             b.proActiveUntil = Math.max(b.proActiveUntil, Number(data.expiresAt) || (Date.now() + 32 * 24 * 60 * 60 * 1000));
             saveBillingState(b);
@@ -235,6 +242,104 @@
         }
       }
     } catch { /* ignore */ }
+  }
+
+  async function restoreStripePro(emailOverride, silent = false) {
+    const input = $('restoreEmailInput');
+    const btn = $('restorePurchaseBtn');
+    const notice = $('billingNotice');
+    const email = String(emailOverride || (input && input.value) || '').trim().toLowerCase();
+    if (!email) {
+      if (!silent && notice) {
+        notice.textContent = 'Enter the email address you used at Stripe checkout.';
+        notice.classList.remove('hidden');
+      }
+      return false;
+    }
+    if (!silent && btn) {
+      btn.disabled = true;
+      btn.textContent = 'Checking...';
+    }
+    try {
+      const res = await fetch('/api/quick-create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'restore-purchase', email })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.restored && data.plan === 'pro') {
+        const b = loadBillingState();
+        b.proActiveUntil = Math.max(b.proActiveUntil, Number(data.expiresAt) || (Date.now() + 32 * 24 * 60 * 60 * 1000));
+        if (data.customerId) b.customerId = data.customerId;
+        b.customerEmail = data.customerEmail || email;
+        saveBillingState(b);
+        updateBillingUI();
+        if (!silent) {
+          if (notice) notice.classList.add('hidden');
+          closeBillingModal();
+          showToast('Quick Create Pro restored! Unlimited ads unlocked.');
+        }
+        return true;
+      }
+      if (!silent && notice) {
+        notice.textContent = data.error || 'No active Quick Create Pro subscription found for that email.';
+        notice.classList.remove('hidden');
+      }
+      return false;
+    } catch {
+      if (!silent && notice) {
+        notice.textContent = 'Could not reach Stripe right now. Please try again.';
+        notice.classList.remove('hidden');
+      }
+      return false;
+    } finally {
+      if (!silent && btn) {
+        btn.disabled = false;
+        btn.textContent = 'Restore Pro';
+      }
+    }
+  }
+
+  async function openStripeCustomerPortal(btn) {
+    const b = loadBillingState();
+    const notice = $('billingNotice');
+    if (notice) notice.classList.add('hidden');
+    const prevTxt = btn ? btn.textContent : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Opening Portal...';
+    }
+    try {
+      const res = await fetch('/api/quick-create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'customer-portal',
+          customerId: b.customerId,
+          email: b.customerEmail,
+          returnUrl: `${window.location.origin}${window.location.pathname}`
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) {
+        if (notice) {
+          notice.textContent = data.error || 'Could not open Stripe billing portal.';
+          notice.classList.remove('hidden');
+        }
+        return;
+      }
+      window.location.href = data.url;
+    } catch {
+      if (notice) {
+        notice.textContent = 'Network error opening Stripe billing portal.';
+        notice.classList.remove('hidden');
+      }
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = prevTxt;
+      }
+    }
   }
 
   function showToast(msg) {
@@ -1142,6 +1247,20 @@
     if ($('buyProSubBtn')) {
       $('buyProSubBtn').addEventListener('click', (e) => startStripeCheckout('pro', e.currentTarget));
     }
+    if ($('restorePurchaseBtn')) {
+      $('restorePurchaseBtn').addEventListener('click', () => restoreStripePro());
+    }
+    if ($('restoreEmailInput')) {
+      $('restoreEmailInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          restoreStripePro();
+        }
+      });
+    }
+    if ($('manageSubBtn')) {
+      $('manageSubBtn').addEventListener('click', (e) => openStripeCustomerPortal(e.currentTarget));
+    }
 
     $('settingsBtn').addEventListener('click', () => $('settingsOverlay').classList.remove('hidden'));
     $('closeSettingsBtn').addEventListener('click', () => $('settingsOverlay').classList.add('hidden'));
@@ -1157,6 +1276,10 @@
     updateBillingUI();
     ownerStatusPromise = checkOwnerCookieStatus();
     handleStripeReturn();
+    const b = loadBillingState();
+    if (b.customerEmail && b.proActiveUntil > 0 && b.proActiveUntil < Date.now() + 3 * 24 * 60 * 60 * 1000) {
+      restoreStripePro(b.customerEmail, true);
+    }
   }
 
   document.addEventListener('DOMContentLoaded', init);

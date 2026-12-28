@@ -531,13 +531,16 @@ export async function GET(request) {
 
   if (action === "config") {
     const ownerUnlimited = await hasOwnerCookie(request);
+    const sk = String(process.env.STRIPE_SECRET_KEY || "").trim();
+    const stripeMode = !sk ? "unconfigured" : (sk.startsWith("sk_live_") ? "live" : "test");
     return jsonResponse({
-      engine: "quick-create-custom-animation-v6.4",
+      engine: "quick-create-custom-animation-v6.5",
       freeAdsLimit: 3,
       singleAdPriceUsd: 3,
       proMonthlyPriceUsd: 19,
       ownerUnlimited,
-      stripeConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
+      stripeConfigured: Boolean(sk),
+      stripeMode,
       ttsEngine: "kokoro-82m",
       illustratedScenes: 18,
       seatedCharacters: true,
@@ -557,7 +560,7 @@ export async function GET(request) {
       return jsonResponse({ verified: false, needsStripeSetup: true, error: "Stripe is not configured on this server." }, 503);
     }
     try {
-      const r = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, {
+      const r = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}?expand[]=subscription`, {
         headers: { Authorization: `Bearer ${stripeKey}` },
       });
       const data = await r.json();
@@ -569,12 +572,18 @@ export async function GET(request) {
         return jsonResponse({ verified: false, error: "Payment has not completed yet." }, 402);
       }
       const plan = (data.metadata && data.metadata.plan) || (data.mode === "subscription" ? "pro" : "single");
+      const sub = data.subscription && typeof data.subscription === "object" ? data.subscription : null;
+      const periodEndMs = sub && Number(sub.current_period_end)
+        ? (Number(sub.current_period_end) * 1000 + 24 * 60 * 60 * 1000)
+        : (Date.now() + 32 * 24 * 60 * 60 * 1000);
+      const customerEmail = String((data.customer_details && data.customer_details.email) || data.customer_email || "").trim().toLowerCase();
       return jsonResponse({
         verified: true,
         plan,
         sessionId: data.id,
         customerId: typeof data.customer === "string" ? data.customer : "",
-        expiresAt: plan === "pro" ? (Date.now() + 32 * 24 * 60 * 60 * 1000) : 0,
+        customerEmail,
+        expiresAt: plan === "pro" ? periodEndMs : 0,
       });
     } catch (err) {
       return jsonResponse({ verified: false, error: err.message || "Stripe verification failed" }, 502);
@@ -796,18 +805,34 @@ export async function POST(request) {
       params.set("mode", plan === "pro" ? "subscription" : "payment");
       params.set("success_url", `${baseReturn}?qc_checkout=success&session_id={CHECKOUT_SESSION_ID}`);
       params.set("cancel_url", `${baseReturn}?qc_checkout=canceled`);
+      params.set("allow_promotion_codes", "true");
+      params.set("metadata[app]", "quick-create");
       params.set("metadata[plan]", plan);
       params.set("line_items[0][quantity]", "1");
-      params.set("line_items[0][price_data][currency]", "usd");
       if (plan === "pro") {
-        params.set("line_items[0][price_data][unit_amount]", "1900");
-        params.set("line_items[0][price_data][recurring][interval]", "month");
-        params.set("line_items[0][price_data][product_data][name]", "Quick Create Pro — Unlimited Monthly Ads");
-        params.set("line_items[0][price_data][product_data][description]", "Unlimited animated commercial videos every month, 18 scenes, 10 voices, custom character builder & HD MP4 export.");
+        params.set("subscription_data[metadata][app]", "quick-create");
+        params.set("subscription_data[metadata][plan]", "pro");
+        const proPriceId = String(process.env.STRIPE_PRO_PRICE_ID || "").trim();
+        if (proPriceId) {
+          params.set("line_items[0][price]", proPriceId);
+        } else {
+          params.set("line_items[0][price_data][currency]", "usd");
+          params.set("line_items[0][price_data][unit_amount]", "1900");
+          params.set("line_items[0][price_data][recurring][interval]", "month");
+          params.set("line_items[0][price_data][product_data][name]", "Quick Create Pro — Unlimited Monthly Ads");
+          params.set("line_items[0][price_data][product_data][description]", "Unlimited animated commercial videos every month, 18 scenes, 10 voices, custom character builder & HD MP4 export.");
+        }
       } else {
-        params.set("line_items[0][price_data][unit_amount]", "300");
-        params.set("line_items[0][price_data][product_data][name]", "Quick Create — 1 Animated Ad Credit");
-        params.set("line_items[0][price_data][product_data][description]", "Create 1 complete lip-synced animated commercial video (10s, 30s, or 1 min) with HD MP4 export.");
+        params.set("customer_creation", "always");
+        const singlePriceId = String(process.env.STRIPE_SINGLE_PRICE_ID || "").trim();
+        if (singlePriceId) {
+          params.set("line_items[0][price]", singlePriceId);
+        } else {
+          params.set("line_items[0][price_data][currency]", "usd");
+          params.set("line_items[0][price_data][unit_amount]", "300");
+          params.set("line_items[0][price_data][product_data][name]", "Quick Create — 1 Animated Ad Credit");
+          params.set("line_items[0][price_data][product_data][description]", "Create 1 complete lip-synced animated commercial video (10s, 30s, or 1 min) with HD MP4 export.");
+        }
       }
 
       const r = await fetch("https://api.stripe.com/v1/checkout/sessions", {
@@ -823,6 +848,96 @@ export async function POST(request) {
         return jsonResponse({ error: (data.error && data.error.message) || "Could not start Stripe checkout" }, 502);
       }
       return jsonResponse({ url: data.url, sessionId: data.id }, 200);
+    }
+
+    // 4. Restore active Quick Create Pro subscription on any browser/device by buyer email
+    if (body.action === "restore-purchase") {
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return jsonResponse({ restored: false, error: "Please enter a valid email address." }, 400);
+      }
+      const stripeKey = process.env.STRIPE_SECRET_KEY;
+      if (!stripeKey) {
+        return jsonResponse({ restored: false, needsStripeSetup: true, error: "Stripe is not configured on this server yet." }, 503);
+      }
+      const custRes = await fetch(`https://api.stripe.com/v1/customers?email=${encodeURIComponent(email)}&limit=5`, {
+        headers: { Authorization: `Bearer ${stripeKey}` },
+      });
+      const custData = await custRes.json();
+      if (!custRes.ok) {
+        return jsonResponse({ restored: false, error: (custData.error && custData.error.message) || "Could not look up Stripe customer" }, 502);
+      }
+      const customers = Array.isArray(custData.data) ? custData.data : [];
+      for (const cust of customers) {
+        const subRes = await fetch(`https://api.stripe.com/v1/subscriptions?customer=${encodeURIComponent(cust.id)}&status=all&limit=10`, {
+          headers: { Authorization: `Bearer ${stripeKey}` },
+        });
+        const subData = await subRes.json();
+        const subs = Array.isArray(subData.data) ? subData.data : [];
+        for (const sub of subs) {
+          if (sub.status !== "active" && sub.status !== "trialing") continue;
+          const isQcSub = (sub.metadata && sub.metadata.app === "quick-create") ||
+            (sub.items && Array.isArray(sub.items.data) && sub.items.data.some((it) => it.price && Number(it.price.unit_amount) === 1900));
+          if (!isQcSub) continue;
+          const periodEndMs = Number(sub.current_period_end)
+            ? (Number(sub.current_period_end) * 1000 + 24 * 60 * 60 * 1000)
+            : (Date.now() + 32 * 24 * 60 * 60 * 1000);
+          return jsonResponse({
+            restored: true,
+            plan: "pro",
+            customerId: cust.id,
+            customerEmail: email,
+            expiresAt: periodEndMs,
+          }, 200);
+        }
+      }
+      return jsonResponse({ restored: false, error: "No active Quick Create Pro subscription found for that email." }, 404);
+    }
+
+    // 5. Stripe Customer Billing Portal (let Pro subscribers manage card or cancel anytime)
+    if (body.action === "customer-portal") {
+      const stripeKey = process.env.STRIPE_SECRET_KEY;
+      if (!stripeKey) {
+        return jsonResponse({ needsStripeSetup: true, error: "Stripe is not configured on this server yet." }, 503);
+      }
+      let customerId = String(body.customerId || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!/^cus_[A-Za-z0-9]+$/.test(customerId) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        const custRes = await fetch(`https://api.stripe.com/v1/customers?email=${encodeURIComponent(email)}&limit=1`, {
+          headers: { Authorization: `Bearer ${stripeKey}` },
+        });
+        const custData = await custRes.json();
+        if (custRes.ok && Array.isArray(custData.data) && custData.data[0]) {
+          customerId = custData.data[0].id;
+        }
+      }
+      if (!/^cus_[A-Za-z0-9]+$/.test(customerId)) {
+        return jsonResponse({ error: "No Stripe customer found yet — restore with your billing email first." }, 400);
+      }
+      let returnUrl = "https://www.gavinakatiff.com/quick-create/";
+      try {
+        const parsed = new URL(String(body.returnUrl || ""));
+        if (parsed.protocol === "https:" || parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") {
+          returnUrl = `${parsed.origin}${parsed.pathname}`;
+        }
+      } catch { /* keep default */ }
+
+      const pParams = new URLSearchParams();
+      pParams.set("customer", customerId);
+      pParams.set("return_url", returnUrl);
+      const r = await fetch("https://api.stripe.com/v1/billing_portal/sessions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${stripeKey}`,
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: pParams.toString(),
+      });
+      const data = await r.json();
+      if (!r.ok || !data.url) {
+        return jsonResponse({ error: (data.error && data.error.message) || "Could not open Stripe billing portal (enable Customer Portal in Stripe Dashboard -> Settings -> Billing)." }, 502);
+      }
+      return jsonResponse({ url: data.url }, 200);
     }
 
     return jsonResponse({ error: "Unsupported action" }, 400);
