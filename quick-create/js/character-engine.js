@@ -927,11 +927,13 @@
     ctx.restore();
   }
 
-  // Foreground table / desk / studio mics drawn IN FRONT OF lower waist so characters feel genuinely grounded in the place!
+  // Foreground table / desk / studio mics drawn IN FRONT OF lower waist so characters stay consistently behind the counter on EVERY shot!
+  // Open places (outdoor, street) have no counter so characters always stay out in the open.
   function drawForegroundTable(ctx, w, h, setting, accent, elapsed, scale, isCloseup) {
-    if (isCloseup || setting === 'outdoor' || setting === 'street') return;
+    if (setting === 'outdoor' || setting === 'street') return;
     ctx.save();
-    const tableY = h * 0.75;
+    const tableY = isCloseup ? h * 0.80 : h * 0.75;
+    if (isCloseup) scale = scale * 1.12;
 
     if (setting === 'cafe') {
       // Rich wood-grain cafe table
