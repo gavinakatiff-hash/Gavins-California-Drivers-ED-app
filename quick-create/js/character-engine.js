@@ -4264,10 +4264,12 @@
     const speechProgress = clamp01((localTime - VOICE_LEAD_IN) / voiceDur);
     const voiceEnergy = sampleVoiceEnergy(scene, localTime);
 
-    // Pre-compute top HUD bottom edge so phone mockup & CTA card NEVER overlap the brand pill OR any character's face!
-    const pad = Math.round((isTallReels ? 32 : 20) * scale);
-    const topSafeY = isTallReels ? Math.round(h * 0.205) : isVert ? Math.round(h * 0.045) : Math.round(14 * scale);
+    // Keep the top progress bar & brand pill sleek and tight near the top edge on ALL formats (9:16, 4:5, 1:1, 16:9)
+    const pad = Math.round(18 * scale);
+    const topSafeY = isTallReels ? Math.round(24 * scale) : Math.round(14 * scale);
     const pillBottom = topSafeY + Math.round(44 * scale);
+    // Keep interactive cards/phone/hook banner in the comfortable upper-center viewing band on tall 9:16 Reels
+    const contentTopY = isTallReels ? Math.max(pillBottom + 14 * scale, Math.round(h * 0.145)) : (pillBottom + 8 * scale);
 
     // Subtle opening 0.95s pattern-interrupt zoom-settle (1.045 -> 1.0) so the first second immediately catches the eye!
     const introZoom = elapsedSec < 0.95 ? (1 + 0.045 * (1 - easeOutCubic(elapsedSec / 0.95))) : 1;
@@ -4319,10 +4321,10 @@
 
     if (shot === 'phone-demo') {
       if (isVert) {
-        // Vertical (9:16 Reels & 4:5 Post): fit phone strictly inside the open space ABOVE headTopY & BELOW brand pill!
-        const availH = Math.max(90 * scale, (headTopY - 10 * scale) - (pillBottom + 6 * scale));
-        const phoneScale = Math.min(scale * 0.54, availH / 370);
-        const phoneY = (pillBottom + 6 * scale + headTopY - 10 * scale) / 2;
+        // Vertical (9:16 Reels & 4:5 Post): fit phone strictly inside the open space ABOVE headTopY & BELOW top HUD!
+        const availH = Math.max(90 * scale, (headTopY - 12 * scale) - contentTopY);
+        const phoneScale = Math.min(scale * 0.56, availH / 370);
+        const phoneY = (contentTopY + headTopY - 12 * scale) / 2;
         drawLiveProductMockup(ctx, w * 0.5, phoneY, phoneScale, plan, scene.demoStepIdx, localTime);
         if (plan.isDialogue && cast.length >= 2) {
           drawCharacter(ctx, {
@@ -4425,14 +4427,14 @@
 
         // Place strictly clear of character faces & brand pill across ALL 4 ratios!
         let banX = w / 2;
-        let banY = (pillBottom + 8 * scale + headTopY - 12 * scale) / 2;
+        let banY = (contentTopY + headTopY - 12 * scale) / 2;
         if (isWide) {
           // Top-right across from brand pill — 100% clear of center/side speakers!
           banX = w - pad - banW / 2;
           banY = topSafeY + Math.round(26 * scale);
         } else {
-          // Clamp strictly above headTopY - 12*scale and below pillBottom + 6*scale
-          banY = Math.min(headTopY - 12 * scale - banH / 2, Math.max(pillBottom + 8 * scale + banH / 2, banY));
+          // Clamp strictly above headTopY - 12*scale and below contentTopY
+          banY = Math.min(headTopY - 12 * scale - banH / 2, Math.max(contentTopY + banH / 2, banY));
         }
 
         ctx.translate(banX, banY);
@@ -4469,9 +4471,9 @@
       let cardFit = 1;
 
       if (isVert) {
-        // Strictly inside the open vertical space between brand pill bottom & character headTopY!
-        const topLim = pillBottom + 8 * scale;
-        const botLim = headTopY - 10 * scale;
+        // Strictly inside the open vertical space between top HUD & character headTopY!
+        const topLim = contentTopY;
+        const botLim = headTopY - 12 * scale;
         const availH = Math.max(88 * scale, botLim - topLim);
         cardFit = Math.min(1, availH / rawCardH);
         cardY = (topLim + botLim) / 2;

@@ -441,7 +441,7 @@ export async function GET(request) {
 
   if (action === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v6.1",
+      engine: "quick-create-custom-animation-v6.2",
       freeAdsLimit: 3,
       singleAdPriceUsd: 3,
       proMonthlyPriceUsd: 19,
