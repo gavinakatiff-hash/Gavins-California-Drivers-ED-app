@@ -17,7 +17,8 @@
     rafId: null,
     playAnchorPerf: 0,
     playAnchorElapsed: 0,
-    currentElapsed: 0
+    currentElapsed: 0,
+    voiceEditTokens: {}
   };
 
   const $ = (id) => document.getElementById(id);
@@ -152,12 +153,13 @@
     await QuickCreate.AudioMixer.startPlayback(state.plan.scenes, state.currentElapsed, false);
     if (!state.playing) return;
 
-    state.playAnchorPerf = performance.now();
+    // Match the 50ms Web Audio lookahead offset so lip-sync & captions lock tightly to spoken audio
+    state.playAnchorPerf = performance.now() + 50;
     state.playAnchorElapsed = state.currentElapsed;
 
     function tick(now) {
       if (!state.playing) return;
-      const elapsed = state.playAnchorElapsed + (now - state.playAnchorPerf) / 1000;
+      const elapsed = Math.max(0, state.playAnchorElapsed + (now - state.playAnchorPerf) / 1000);
       if (elapsed >= state.totalDuration) {
         drawAt(state.totalDuration);
         stopPlayback();
@@ -195,8 +197,6 @@
 
     const vStream = hd.captureStream(30);
     const tracks = [...vStream.getVideoTracks()];
-
-    await QuickCreate.AudioMixer.startPlayback(state.plan.scenes, 0, true);
     const aStream = QuickCreate.AudioMixer.getStream();
     if (aStream) aStream.getAudioTracks().forEach((t) => tracks.push(t));
 
@@ -237,10 +237,11 @@
 
     const total = state.totalDuration;
     recorder.start(250);
-    const startPerf = performance.now();
+    await QuickCreate.AudioMixer.startPlayback(state.plan.scenes, 0, true);
+    const startPerf = performance.now() + 50;
 
     function recTick(now) {
-      const elapsed = (now - startPerf) / 1000;
+      const elapsed = Math.max(0, (now - startPerf) / 1000);
       const pct = Math.min(100, Math.round((elapsed / total) * 100));
       $('exportProgressLabel').textContent = `Exporting ${mimeInfo.label}... ${pct}%`;
 
@@ -343,7 +344,11 @@
       drawAt(0);
       startPlayback(true);
       const durLabel = state.durationSec === 60 ? '1 min' : `${state.durationSec} sec`;
-      showToast(`Created your ${durLabel} animated commercial!`);
+      if (missingAudioCount > 0) {
+        showToast(`Created your ${durLabel} ad (${missingAudioCount} line missed audio — switch that voice below to retry).`);
+      } else {
+        showToast(`Created your ${durLabel} animated commercial!`);
+      }
     } catch (err) {
       if (err.name === 'AbortError' || state.canceled) return;
       showError('Could not create video', err.message || 'Please try again.');
@@ -383,6 +388,9 @@
   async function rerecordCharacterVoice(charIdx, newVoice, statusEl, selectEl) {
     if (!state.plan || !state.plan.cast[charIdx]) return;
     const plan = state.plan;
+    const token = (state.voiceEditTokens[charIdx] || 0) + 1;
+    state.voiceEditTokens[charIdx] = token;
+
     const member = plan.cast[charIdx];
     const SE = QuickCreate.StoryEngine;
     const voiceMeta = SE.VOICE_CATALOG.find((v) => v.id === newVoice);
@@ -404,8 +412,10 @@
 
     try {
       for (let i = 0; i < matchingScenes.length; i++) {
+        if (state.plan !== plan || state.voiceEditTokens[charIdx] !== token) return;
         const scene = matchingScenes[i];
         const audioBuf = await fetchSceneVoice(scene.narration, newVoice);
+        if (state.plan !== plan || state.voiceEditTokens[charIdx] !== token) return;
         scene.audioBuffer = audioBuf;
         scene.lipEnvelope = QuickCreate.CharacterEngine.buildLipSyncEnvelope(audioBuf);
         const tailPad = (plan.isDialogue && !scene.isCta) ? 0.14 : 0.24;
@@ -414,17 +424,22 @@
           statusEl.innerHTML = `<span class="mini-spin"></span> Re-recording ${escapeHtml(member.name)} (${i + 1}/${matchingScenes.length})...`;
         }
       }
+      if (state.plan !== plan || state.voiceEditTokens[charIdx] !== token) return;
       refreshPlanUI();
       drawAt(0);
       startPlayback(true);
       showToast(`Updated ${member.name}'s voice to ${voiceMeta ? voiceMeta.label.split(' — ')[0] : newVoice}`);
     } catch (err) {
-      showToast('Could not switch voice right now — try again');
+      if (state.plan === plan && state.voiceEditTokens[charIdx] === token) {
+        showToast('Could not switch voice right now — try again');
+      }
     } finally {
-      if (selectEl) selectEl.disabled = false;
-      if (statusEl) {
-        statusEl.classList.add('hidden');
-        statusEl.textContent = '';
+      if (state.plan === plan && state.voiceEditTokens[charIdx] === token) {
+        if (selectEl) selectEl.disabled = false;
+        if (statusEl) {
+          statusEl.classList.add('hidden');
+          statusEl.textContent = '';
+        }
       }
     }
   }

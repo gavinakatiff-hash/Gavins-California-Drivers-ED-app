@@ -159,7 +159,19 @@
   }
 
   // Strictly extract ONLY a real product-action clause (never meta-prompt instructions!)
-  const META_CLAUSE_RE = /\b(video|commercial|ad|ads|scene|scenes|prompt|prompts|character|characters|voice|voices|robotic|foreign|accent|talking|chatting|conversation|dialogue|script|people|ppl|friends|guys|girls|coworkers|seconds?|minutes?|longer|shorter|faster|slower|pause|pauses|hair|outfit|outfits|sound|sounds|look like|looks like|make sure|should be|have it|keep it|don't make|sitting|standing)\b/i;
+  const META_CLAUSE_RE = /\b(make a video|make an ad|this video|this ad|the video|the ad|commercial|scene|scenes|character|characters|voice|voices|robotic|foreign|accent|talking|chatting|conversation|dialogue|script|people|ppl|friends|guys|girls|coworkers|\d+\s*(?:sec|second|min|minute)s?|longer|shorter|faster|slower|pause|pauses|hair|outfit|outfits|sound|sounds|look like|looks like|make sure|should be|have it|keep it|don't make|sitting|standing)\b/i;
+
+  // Convert prompt-side first-person ("helps me make my ad") into natural viewer-facing second-person ("helps you make your ad")
+  function convertPromptPerspective(clause) {
+    return String(clause || '')
+      .replace(/\bmy\b/gi, (m) => (m[0] === 'M' ? 'Your' : 'your'))
+      .replace(/\bmine\b/gi, (m) => (m[0] === 'M' ? 'Yours' : 'yours'))
+      .replace(/\bmyself\b/gi, 'yourself')
+      .replace(/\b(helps?|lets?|allows?|saves?|gives?|teaches?|shows?|guides?|trains?|coaches?|keeps?|gets?|brings?|for|to)\s+me\b/gi, '$1 you')
+      .replace(/\bI'm\b/g, "you're")
+      .replace(/\bI've\b/g, "you've")
+      .replace(/\bI\s+(need|want|use|get|save|make|build|create|run|have)\b/g, 'you $1');
+  }
 
   function extractProductPitch(prompt) {
     const raw = String(prompt || '').trim();
@@ -175,7 +187,7 @@
       clause = clause.slice(0, 82).replace(/\s+\S*$/, '').replace(/[,;:\s]+$/, '');
     }
     if (clause.length < 10 || META_CLAUSE_RE.test(clause)) return '';
-    return clause;
+    return convertPromptPerspective(clause);
   }
 
   function detectBusinessCategory(prompt) {
@@ -237,7 +249,7 @@
       '11. PACING: Return EXACTLY ' + sceneCount + ' scenes totaling ' + durationSec + 's (~' + perSceneSec + 's each), ' + wordTarget + ' total spoken words.',
       '12. SOUND LIKE REAL HUMANS, NOT AN AD VOICE: Use contractions (it\'s, you\'re, I\'ve, don\'t, didn\'t), natural rhythm, and genuine reactions ("Wait, seriously?", "Okay, no wonder.", "Alright, I\'m sold."). Each line must directly react to the line before it. Vary line length (4-19 words).',
       '13. NEVER SAY CHARACTER NAMES OUT LOUD AND NEVER PUT "Name:" PREFIXES IN NARRATION. Put ONLY spoken words in "narration" — no "Marcus: ...", no "Hey Chloe", no "Right, Sam?". Names belong ONLY in the cast array.',
-      '14. Say the brand name 1 to 2 times naturally in the whole script (never spam it). Plain spoken text only: no emojis, no hashtags, no ALL CAPS (except acronyms like DMV, AI), no em dashes, no stage directions or parentheses.',
+      '14. Say the brand name 1 to 2 times naturally in the whole script (never spam it). Speak to the viewer in natural second person ("your") on recommendations and CTAs — ALWAYS say "Start your ad today" / "Book your spot", NEVER "Start my ad" or "Book my spot", and always spell "ad" (advertisement) with one "d". Plain spoken text only: no emojis, no hashtags, no ALL CAPS (except acronyms like DMV, AI), no em dashes, no stage directions or parentheses.',
       '',
       'JSON SCHEMA:',
       '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Brand/App Name') + '","setting":"cafe|gym|office|bakery|outdoor|home|street|studio","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":true/false,"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"short beat","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"two-shot|speaker-closeup|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"Exact natural spoken English line"}]}'
@@ -315,6 +327,15 @@
       .replace(/,\s*$/, '')
       .replace(/\s+/g, ' ')
       .trim();
+
+    // Fix imperative viewer-directed pronoun slips copied from user prompts ("Start my ad today" -> "Start your ad today")
+    // Note: never touches first-person statements like "I'm booking my..." or "I need to start my..."
+    s = s.replace(/(^|[.!?]\s+|\band\s+)(go\s+|just\s+|come\s+|seriously,\s*)?(start|book|get|try|build|create|launch|grow|make|order|claim|upgrade|clean|fix|schedule|grab|unlock|pass|scale|level up)\s+my\b/gi,
+      (m, lead, adv, verb) => lead + (adv || '') + verb + ' your');
+
+    // Fix common ad/add spelling slip ("your add today" -> "your ad today")
+    s = s.replace(/\b(your|my|an|the|first|next|video|business|free|custom|animated)\s+add\b/gi, '$1 ad');
+    s = s.replace(/\b(your|my|video|business|free|custom|animated)\s+adds\b/gi, '$1 ads');
 
     // Fix screaming ALL-CAPS words (keep real acronyms up to 4 letters like DMV, AI, SAT)
     s = s.replace(/\b[A-Z]{5,}\b/g, (w) => w.toLowerCase());

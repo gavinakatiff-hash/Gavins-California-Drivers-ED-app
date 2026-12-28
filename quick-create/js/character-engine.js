@@ -1773,7 +1773,7 @@
     ctx.fillStyle = '#ffffff';
     ctx.font = `700 ${Math.round(14 * scale)}px "Space Grotesk", sans-serif`;
     ctx.textAlign = 'left';
-    ctx.fillText((plan.brand || 'App').slice(0, 16), -sw / 2 + 48 * scale, topY + 13 * scale);
+    ctx.fillText((plan.brand || 'App').slice(0, 22), -sw / 2 + 48 * scale, topY + 13 * scale, sw - 64 * scale);
 
     // Demo Title Banner
     const bannerY = topY + 38 * scale;
@@ -1787,7 +1787,7 @@
     ctx.fillStyle = '#ffffff';
     ctx.font = `700 ${Math.round(12.5 * scale)}px "Inter", sans-serif`;
     ctx.textAlign = 'center';
-    ctx.fillText((plan.appDemo && plan.appDemo.demoTitle) || plan.brand, 0, bannerY + 23 * scale);
+    ctx.fillText((plan.appDemo && plan.appDemo.demoTitle) || plan.brand, 0, bannerY + 23 * scale, sw - 42 * scale);
 
     // 3 Concrete Animated Feature / Step Cards (wrapped cleanly to 2 lines)
     const steps = (plan.appDemo && plan.appDemo.steps) || ['Fast setup', 'Smart workflow', 'Instant results'];
@@ -1853,7 +1853,7 @@
     ctx.fillStyle = '#ffffff';
     ctx.font = `700 ${Math.round(12 * scale)}px "Space Grotesk", sans-serif`;
     ctx.textAlign = 'center';
-    ctx.fillText(plan.cta || 'Get Started', 0, pCtaY + 16.5 * scale);
+    ctx.fillText(plan.cta || 'Get Started', 0, pCtaY + 16.5 * scale, sw - 52 * scale);
 
     ctx.restore();
   }
@@ -1863,11 +1863,21 @@
     const words = String(scene.narration || '').trim().split(/\s+/).filter(Boolean);
     if (!words.length) return;
 
+    // Speaker highlight colors: guarantee clear visual contrast between Person 1 and Person 2
     const voiceColors = {
       ava: '#f472b6', emma: '#c084fc', jenny: '#fb7185', aria: '#e879f9', michelle: '#34d399',
       guy: '#38bdf8', andrew: '#38bdf8', brian: '#fbbf24', christopher: '#60a5fa', eric: '#fb923c', steffan: '#a78bfa'
     };
-    const highlightColor = plan.isDialogue ? (voiceColors[scene.voice] || plan.accent) : plan.accent;
+    let highlightColor = plan.accent;
+    if (plan.isDialogue) {
+      const c0 = (plan.cast && plan.cast[0] && voiceColors[plan.cast[0].voice]) || '#f472b6';
+      const c1 = (plan.cast && plan.cast[1] && voiceColors[plan.cast[1].voice]) || '#38bdf8';
+      if (c0 === c1) {
+        highlightColor = scene.speakerIdx === 0 ? '#f472b6' : '#38bdf8';
+      } else {
+        highlightColor = scene.speakerIdx === 0 ? c0 : c1;
+      }
+    }
 
     const chunkSize = 6;
     const totalChunks = Math.ceil(words.length / chunkSize);
@@ -2086,14 +2096,14 @@
         ctx.fillStyle = '#e0e7ff';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(badgeText, 0, -cardH / 2 + 28 * scale);
+        ctx.fillText(badgeText, 0, -cardH / 2 + 28 * scale, bdw - 14 * scale);
       }
 
       ctx.fillStyle = '#ffffff';
       ctx.font = `800 ${Math.round(28 * scale)}px "Space Grotesk", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(plan.brand, 0, (hasBadge ? -12 : -24) * scale);
+      ctx.fillText(plan.brand, 0, (hasBadge ? -12 : -24) * scale, cardW - 36 * scale);
 
       const pulse = 1 + 0.025 * Math.sin(elapsedSec * 5.5);
       ctx.save();
@@ -2101,13 +2111,14 @@
       ctx.scale(pulse, pulse);
       const ctaText = (plan.cta || 'Try It Now') + '  →';
       ctx.font = `800 ${Math.round(19 * scale)}px "Space Grotesk", sans-serif`;
-      const bw = Math.max(185 * scale, ctx.measureText(ctaText).width + 44 * scale);
+      const maxBtnW = cardW - 32 * scale;
+      const bw = Math.min(maxBtnW, Math.max(185 * scale, ctx.measureText(ctaText).width + 44 * scale));
       const bh = Math.round(46 * scale);
       roundRect(ctx, -bw / 2, -bh / 2, bw, bh, bh / 2);
       ctx.fillStyle = plan.accent;
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(ctaText, 0, 1);
+      ctx.fillText(ctaText, 0, 1, bw - 24 * scale);
       ctx.restore();
 
       ctx.restore();
@@ -2134,7 +2145,8 @@
     ctx.save();
     const bLabel = (plan.brand || 'QUICK CREATE').toUpperCase();
     ctx.font = `700 ${Math.round(14 * scale)}px "Space Grotesk", sans-serif`;
-    const bw = ctx.measureText(bLabel).width + 24 * scale;
+    const maxPillW = w - pad * 2;
+    const bw = Math.min(maxPillW, ctx.measureText(bLabel).width + 24 * scale);
     const bh = Math.round(30 * scale);
     roundRect(ctx, pad, Math.round(28 * scale), bw, bh, bh / 2);
     ctx.fillStyle = 'rgba(9, 10, 15, 0.72)';
@@ -2145,7 +2157,7 @@
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(bLabel, pad + bw / 2, Math.round(28 * scale) + bh / 2 + 0.5);
+    ctx.fillText(bLabel, pad + bw / 2, Math.round(28 * scale) + bh / 2 + 0.5, bw - 18 * scale);
     ctx.restore();
 
     // 6. Captions
@@ -2209,7 +2221,7 @@
       const sr = audioBuffer.sampleRate;
       const chCount = audioBuffer.numberOfChannels || 1;
       const len = audioBuffer.length;
-      const threshold = 0.012;
+      const threshold = 0.007; // Sensitive enough to preserve soft opening 's', 'h', 'f', 'th' consonants!
       let start = 0;
       let end = len - 1;
 
@@ -2233,9 +2245,9 @@
         }
       }
 
-      // Keep crisp 30ms lead-in and 55ms breath tail — strips ~600-850ms of dead Edge-TTS MP3 silence!
-      const trimStart = Math.max(0, start - Math.floor(sr * 0.03));
-      const trimEnd = Math.min(len, end + Math.floor(sr * 0.055));
+      // Keep crisp 55ms lead-in and 80ms breath tail — strips dead padding without clipping soft consonants!
+      const trimStart = Math.max(0, start - Math.floor(sr * 0.055));
+      const trimEnd = Math.min(len, end + Math.floor(sr * 0.08));
       const newLen = trimEnd - trimStart;
       if (newLen < Math.floor(sr * 0.18) || newLen >= len - Math.floor(sr * 0.06)) return audioBuffer;
 
