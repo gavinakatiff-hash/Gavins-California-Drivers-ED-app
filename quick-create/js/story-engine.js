@@ -89,20 +89,20 @@
   const BOTTOM_SWATCHES = ['#284266', '#1e293b', '#a89070', '#64748b', '#0ea5e9', '#dc2626', '#15803d', '#f1f5f9'];
 
   const DIALOGUE_ANGLES = [
-    '3-SECOND INSIDER SECRET HOOK: Open Scene 1 immediately with a sharp, counterintuitive industry truth in the first 5 words ("Ninety percent of people overlook one detail..." / "Most brands charge extra for the exact shortcut that ruins this...") so viewers HAVE to stay for the reveal.',
-    'COSTLY MISTAKE PATTERN-INTERRUPT: Open Scene 1 by calling out the specific expensive mistake most buyers make in this space — no slow warm-up — then have Speaker B explain the smarter standard.',
-    'SPOT-THE-DIFFERENCE CURIOSITY GAP: Open Scene 1 pointing directly at a visible difference ("Look closely at that finish, because once you spot it, you can\'t unsee it") that pulls viewers straight into Scene 2.',
-    'CONTRARIAN VETERAN CALLOUT: Open Scene 1 flipping conventional wisdom in this field ("The biggest name in this space isn\'t actually the best, and here\'s why") with calm, undeniable domain proof.',
-    'HIDDEN SHORTCUT EXPOSE: Open Scene 1 revealing the quiet corner most competitors cut behind the scenes, then show how this business solved it properly.',
-    'THE 5-SECOND EXPERT TEST: Open Scene 1 sharing the single fast test seasoned pros use to judge quality in this field, making the viewer curious how this business passes it.'
+    'BEFORE-YOU-PAY-AGAIN HOOK: Open Scene 1 stopping the viewer right before they waste money or time on the usual option ("Wait — before you spend another dollar on...", "Why is anyone still paying for...") so they immediately lean in for the smarter alternative.',
+    'CAUGHT-THE-DIFFERENCE HOOK: Open Scene 1 reacting naturally to a real, visible result ("Hold on, how did you finish that in five minutes when it usually takes all afternoon?") — zero fluff, pure curiosity.',
+    'HONEST REGRET / WISH-I-KNEW HOOK: Open Scene 1 admitting a real costly mistake ("I wasted months and way too much money on the usual brands before I caught this one difference...") making the viewer immediately curious what they missed.',
+    'QUIET INDUSTRY TRUTH HOOK: Open Scene 1 exposing the exact shortcut competitors rely on ("Most places charge you full price while cutting the one corner that actually makes it last...") so the viewer wants to know who actually does it right.',
+    'WAIT-HOW-IS-THAT-POSSIBLE HOOK: Open Scene 1 with genuine, grounded disbelief at the speed, price, or quality ("Wait, you got that quality without the crazy waitlist or markup? How?") pulling straight into Scene 2.',
+    '5-SECOND BUYER WARNING HOOK: Open Scene 1 like a knowledgeable friend warning you right before you buy ("If you\'re about to buy from a big chain, give me five seconds — this will save you a ton of regret.").'
   ];
 
   const SOLO_ANGLES = [
-    '3-SECOND INSIDER SECRET (SOLO): Open Scene 1 with an instant curiosity gap in the first 5 words ("There\'s one detail every pro checks in five seconds that most buyers miss...") — zero slow preamble — then reveal why this business nails it.',
-    'CONTRARIAN TRUTH INTERRUPT (SOLO): Open Scene 1 challenging what everyone normally buys ("Most people overpay for the exact shortcuts that ruin results in this space...") with calm, seasoned authority.',
-    'COSTLY HABIT CALLOUT (SOLO): Open Scene 1 calling out the hidden waste in the standard way ("If you\'re still doing this the standard way, you\'re losing hours every week to one fixable flaw...") pulling viewers straight into the proof.',
-    'THE VETERAN LITMUS TEST (SOLO): Open Scene 1 with a sharp benchmark ("You can tell in ten seconds whether a company actually knows its craft or just markets well...") then prove why this one wins.',
-    'SIDE-BY-SIDE REALITY CHECK (SOLO): Open Scene 1 with a bold, credible contrast ("Once you compare how this is built against standard options, going back makes zero sense...") backed by concrete specifics.'
+    'BEFORE-YOU-SPEND-ANOTHER-DOLLAR (SOLO): Open Scene 1 stopping the viewer mid-scroll with real personal stakes ("Before you spend another dollar on the usual option, look at the one thing most companies hope you never check...").',
+    'STOP-WASTING-TIME-AND-MONEY (SOLO): Open Scene 1 calling out the exact exhausting habit tied to this topic ("If you\'re still losing hours every week doing this the hard way, let me show you why I finally stopped...").',
+    'WISH-I-KNEW-SOONER CONFESSION (SOLO): Open Scene 1 with honest, relatable credibility ("I wasted way too much money on big-name brands before I realized why this actually holds up twice as long...").',
+    'INSIDER WARNING TO A FRIEND (SOLO): Open Scene 1 speaking like a seasoned pro pulling the viewer aside ("Most people pick the wrong option here because they look at the label instead of the one detail that actually matters...").',
+    'SIDE-BY-SIDE PROOF CHALLENGE (SOLO): Open Scene 1 creating an instant visual test ("Put what you normally use next to this for ten seconds and you\'ll see right away why I never went back...").'
   ];
 
   const DIALOGUE_PROMPT_RE = /\b(2\s*(?:ppl|people|friends|guys|girls|men|women|coworkers|buddies)|two\s*(?:people|friends|guys|girls|men|women|coworkers)|talking|chatting|conversation|dialogue|interview|skit|podcast)\b/i;
@@ -544,7 +544,7 @@
       'Turn the user request into a deeply credible, persuasive, 100% prompt-faithful American English commercial script in STRICT JSON (no markdown fences).',
       '',
       'AUTHORITY, SCROLL-STOPPING 3-5 SECOND HOOK & COMPARATIVE PERSUASION RULES:',
-      '1. MAGNETIC FIRST 3-5 SECONDS (SCENE 1 IS EVERYTHING): Scene 1 MUST stop the viewer from scrolling within the FIRST 4-6 WORDS using a sharp insider curiosity gap, counterintuitive truth, or costly-mistake callout (keep Scene 1 tight: 9-15 spoken words so it lands in 3-5 seconds!). NEVER start Scene 1 with a slow warm-up ("After years of...", "When you spend time...", "If you\'ve ever...", "Have you ever wondered...", "Hey guys"). Open an irresistible curiosity loop that forces the viewer to keep watching Scene 2 for the answer! Also provide "hookHeadline" (3-5 punchy uppercase words, max 32 chars, e.g. "THE DETAIL MOST BUYERS MISS" or "WHY STANDARD OPTIONS FALL SHORT") to flash on screen during Scene 1.',
+      '1. IRRESISTIBLE, HIGH-CONVICTION FIRST 3-5 SECONDS (SCENE 1 IS EVERYTHING): Make Scene 1 genuinely impossible to scroll past! Hook the viewer within the FIRST 4 WORDS using REAL PERSONAL STAKES (wasted money, lost hours, or a specific costly mistake tied directly to THIS exact business/product — NEVER generic phrasing like "in this space" or slow warm-ups like "After years of...", "Have you ever...", "Hey guys"). Keep Scene 1 punchy (10-16 words, ~3.5-4.5s) and leave an open curiosity loop that forces them to keep watching Scene 2 to see the answer! Set "hookHeadline" to 3-5 bold, curiosity-triggering uppercase words (max 32 chars, e.g. "BEFORE YOU OVERPAY AGAIN", "STOP DOING THIS THE HARD WAY", "WHAT BIG BRANDS WON\'T TELL YOU").',
       '2. SOUND EDUCATED & EXPERIENCED IN THIS EXACT SPACE (MANDATORY): Write as someone who has worked in or studied this industry for years — calm, articulate, observant, and genuinely knowledgeable. Weave in 1-2 accurate, domain-specific insights relevant to the prompt\'s topic (e.g. real craft, materials, workflow efficiency, consistency, maintenance, formulation, or process details) explained clearly in plain spoken English so the viewer immediately trusts their expertise.',
       '3. PROVE WHY THIS BEATS THE ALTERNATIVE NATURALLY (MANDATORY): Clearly explain WHY this business is a much smarter choice than what people normally settle for (competitors cutting corners, slow waiting rooms, overpriced subscriptions, stale chain stores) using concrete, everyday reasoning.',
       '4. NATURAL, HUMAN PERSUASION — ZERO ROBOTIC BUZZWORDS (CRITICAL): Sound like a real, articulate, experienced human speaking naturally out loud — NEVER like a corporate brochure or a script with pasted-in sales phrases! NEVER drop stiff, unnatural clichés like "effortlessly outclasses", "decisively outperforms", "unbeatable value", "far superior craftsmanship", "engineered to be", or "remarkably affordable". Instead, weave confidence and stronger value organically into smooth, everyday spoken sentences (for example, explaining clearly why you get way more quality for your money than with big-name competitors, without sounding scripted or cheap). Read every line mentally out loud: if a real person wouldn\'t actually say it in conversation, rewrite it.',
@@ -955,78 +955,78 @@
           : [{ name: 'Chloe', voice: 'ava' }, { name: 'Marcus', voice: 'guy' }])
       : [{ name: soloMeta ? soloMeta.defaultName : 'Chloe', voice: normVoice }];
 
-    // Natural, fluid, educated human persuasion (organic reasoning & confident comparisons — ZERO stiff brochure phrasing!)
+    // Natural, fluid, educated human persuasion with high-stakes 3-5s hooks (ZERO stiff brochure phrasing!)
     const CAT_COPY = {
       food: {
         cta: 'Order Fresh Today',
         badge: offerBadge || 'Fresh Small-Batch Craft',
-        hookHeadline: 'THE SHORTCUT MOST CHAINS HIDE',
+        hookHeadline: 'BEFORE YOU BUY FROM A CHAIN',
         steps: [hasDoes ? doesText.slice(0, 34) : 'Made fresh from scratch daily', 'Whole ingredients, never frozen', 'Better quality for your money'],
-        dHook: [`Most chain spots bake dough that's been sitting frozen for weeks, and the second you try this, you taste the difference.`, `There's one quick thing chefs always notice about fresh food, and almost every big chain fails it.`],
+        dHook: [`Before you spend six dollars at a chain shop today, do you know how long that pastry sat in a freezer?`, `Wait, take one bite of this — you'll immediately realize why I stopped buying from every big chain.`],
         dObj: [`A lot of places claim they make things fresh though, so what actually makes this spot worth going out of your way for?`, `Usually when food is this good, either the portions are tiny or you end up paying way too much.`],
         dProof: [`They actually prepare everything from scratch every morning instead of reheating frozen batches, and somehow it still costs less than the big chains.`, `You can taste real ingredients in every bite because they don't cut corners just to boost their margins.`],
         dPayoff: [`Getting real freshness without paying boutique prices makes it an easy choice over any chain.`, `Once you taste food made properly like that, going back to the usual places just isn't worth it.`],
-        sHook: [`Most chain kitchens are serving you food that was frozen weeks ago, and once you taste the real thing, it isn't even close.`],
+        sHook: [`Before you spend another dollar at a big chain, listen closely: most of what they serve was baked and frozen weeks ago.`],
         sProof: [`Instead of reheating mass produced batches and charging you extra for it, ${hasBrand ? brand : 'this kitchen'} makes everything fresh from scratch with real ingredients at a genuinely fair price.`]
       },
       service: {
         cta: 'Book in 60 Sec',
         badge: offerBadge || 'Trusted Local Pros',
-        hookHeadline: 'WHY MOST CREWS CUT CORNERS',
+        hookHeadline: 'STOP OVERPAYING RUSHED CREWS',
         steps: [hasDoes ? doesText.slice(0, 34) : 'Done right the first time', 'Upfront pricing, zero surprises', 'Shows up on time every visit'],
-        dHook: [`Look at how clean that turned out. Most crews rush through the exact step that actually makes the work last.`, `If you've hired enough companies over the years, you can tell in five seconds when someone actually takes pride in their work.`],
+        dHook: [`Before you hire another company and lose your whole weekend, look closely at how clean this finish actually is.`, `Wait, how did you get it looking brand new without paying double or sitting on a three week waitlist?`],
         dObj: [`Usually when a crew is that thorough, though, you're stuck on a three week waitlist or hit with surprise fees at the end.`, `How do they stay that consistent without charging twice what everyone else does?`],
         dProof: [`Most companies overbook their day and cut corners to catch up, whereas they give you a clear price up front, show up on time, and finish every detail properly.`, `You're getting way better workmanship for your money than the bigger companies give you, without any of the usual headaches.`],
         dPayoff: [`Finding a team you don't have to double check afterward is worth its weight in gold, I'm calling them next.`, `Honest pricing and work that actually holds up puts them way ahead of everyone else in town.`],
-        sHook: [`Most service companies make their money by rushing through your appointment, and you can spot the difference right away when a team actually does it right.`],
+        sHook: [`Before you spend another dime on a company that rushes your appointment, give me five seconds — this will save you a massive headache.`],
         sProof: [`Instead of overbooking and tacking on surprise fees like traditional shops, they quote you clearly up front, show up on schedule, and leave everything looking spotless.`]
       },
       fitness: {
         cta: 'Start Training Today',
         badge: offerBadge || 'Built For Real Progress',
-        hookHeadline: 'WHY MOST ROUTINES STALL OUT',
+        hookHeadline: 'WHY YOUR WORKOUTS STALLED',
         steps: [hasDoes ? doesText.slice(0, 34) : 'Structured weekly progression', 'Adapts to busy schedules', 'Tracks what actually works'],
-        dHook: [`Most people stall at the gym because of one simple flaw that almost every big fitness app completely overlooks.`, `Your numbers have been climbing every single week while everyone else on generic apps is still stuck in the same spot.`],
+        dHook: [`Stop guessing your workouts every week — there's one simple reason your numbers have been stuck for months.`, `Wait, you're working out less than before and still hitting new records every single week? What changed?`],
         dObj: [`Aren't most workout apps just recycled templates that fall apart the second your week gets busy?`, `What makes this actually work better than all the popular training apps people already pay for?`],
         dProof: [`Instead of dumping random workouts on you, it tracks your real progression and adjusts around your schedule so you're never wasting sets.`, `You get way better results in less time, and you aren't paying a fortune every month for features you never touch.`],
         dPayoff: [`Having a clear plan that actually adapts to real life makes staying consistent so much easier.`, `That makes way more sense than guessing my way through workouts every week.`],
-        sHook: [`If your workouts have stalled out, it's probably not your effort, it's that generic plans were never built around real progression.`],
+        sHook: [`Stop blaming your willpower for stalled workouts — almost every generic fitness plan skips the one thing that actually drives progress.`],
         sProof: [`Instead of throwing random high volume routines at you like most apps, this tracks what's actually moving your numbers and fits smoothly into a busy week.`]
       },
       edu: {
         cta: 'Start Learning Free',
         badge: offerBadge || 'Smarter Exam Prep',
-        hookHeadline: 'STOP REREADING DRY HANDBOOKS',
+        hookHeadline: 'STOP STUDYING THE WRONG WAY',
         steps: [hasDoes ? doesText.slice(0, 34) : 'Focuses on real exam topics', 'Active recall over rereading', 'Pass faster with confidence'],
-        dHook: [`Rereading a thick handbook is actually one of the slowest ways to study, and there's a much smarter way to pass.`, `You passed on your very first try in half the time, what did you use instead of the standard study guide?`],
+        dHook: [`Stop rereading that hundred page handbook — eighty percent of what you're highlighting won't even be on the test.`, `Wait, you passed on your very first try in two days while everyone else is still cramming? How?`],
         dObj: [`Most prep sites still drown you in hundreds of filler questions that don't even match the real exam.`, `What actually makes this better than the regular guides everyone else uses?`],
         dProof: [`It cuts out all the fluff and drills you specifically on the exact concepts you keep missing, so everything actually sticks.`, `You learn twice as fast without burning out on boring chapters, and you walk into test day completely calm.`],
         dPayoff: [`Spending twenty focused minutes instead of hours rereading pages makes way more sense.`, `I wish I'd known about this before I wasted all that time on flashcards.`],
-        sHook: [`Most people spend eighty percent of their study time rereading chapters that barely even show up on the real test.`],
+        sHook: [`Before you waste another evening cramming a boring handbook, hear this: eighty percent of what you're reading barely shows up on the real exam.`],
         sProof: [`Instead of burying you in dry walls of text like traditional guides, this zeroes in on your weak spots so you retain what matters in a fraction of the time.`]
       },
       app: {
         cta: 'Try It Free',
         badge: offerBadge || 'Minutes, Not Hours',
-        hookHeadline: 'THE WORKFLOW FLAW COSTING HOURS',
+        hookHeadline: 'STOP PAYING FOR BLOATED TOOLS',
         steps: [hasDoes ? doesText.slice(0, 34) : 'Finished in minutes, not hours', 'Replaces pricey subscriptions', 'Zero steep learning curve'],
-        dHook: [`Most teams quietly lose four hours a week to one tedious step that really shouldn't take five minutes.`, `Wait, you put that whole thing together in minutes without juggling three expensive subscriptions?`],
+        dHook: [`Stop spending half your afternoon fighting clunky software — watch how fast you can actually get this done.`, `Wait, you finished that entire project in five minutes without paying for three pricey subscriptions?`],
         dObj: [`Tools that promise to save time usually lock the good features behind a huge monthly bill or take weeks to learn.`, `How does it actually stack up against the bigger platforms everyone usually defaults to?`],
         dProof: [`Older platforms pile on clunky menus and steep monthly fees, whereas here you jump straight in and get cleaner work done in a fraction of the time.`, `You're getting way more capability for your money without spending half your afternoon fighting software.`],
         dPayoff: [`Getting hours of my week back while paying less than the big platforms is an easy switch.`, `Once you see how much smoother that runs, going back to older tools just feels slow.`],
-        sHook: [`Most software in this space charges you every single month to do manual busywork that should already be done for you.`],
+        sHook: [`Before you pay another monthly bill for bloated software that eats up your whole afternoon, let me show you what replaced it for me.`],
         sProof: [`Instead of forcing you through clunky menus and bloated subscriptions like legacy platforms, this handles the heavy lifting in minutes and keeps the results sharp.`]
       },
       general: {
         cta: 'See It Yourself',
         badge: offerBadge || 'Built To Last',
-        hookHeadline: 'ONE DETAIL MOST BUYERS MISS',
+        hookHeadline: 'WATCH THIS BEFORE YOU BUY',
         steps: [hasDoes ? doesText.slice(0, 34) : 'Noticeably higher quality', 'Built without hidden shortcuts', 'Far better value for your money'],
-        dHook: [`There's one simple thing experienced buyers check in five seconds, and almost every big brand fails it.`, `Most major brands coast on their name while quietly cutting the exact corners that actually matter.`],
+        dHook: [`Before you spend another dollar on a big name brand, check this one detail most companies hope you never notice.`, `I wasted hundreds on the usual brands before someone showed me this, and honestly, it's not even close.`],
         dObj: [`That's always what I wonder though: is it genuinely better made, or just smarter advertising?`, `What actually makes them stand out from the familiar options everyone already buys?`],
         dProof: [`Once you compare them side by side, it's not even close. The build quality holds up longer, the follow through is reliable, and you aren't paying an inflated brand markup.`, `They actually fixed the weak spots other companies ignore, which is why people who try them rarely go back.`],
         dPayoff: [`Getting noticeably better quality without paying a ridiculous markup makes choosing them pretty straightforward.`, `When you look at how well it's actually put together, it really is in a different league.`],
-        sHook: [`Most big names in this space charge you extra while quietly cutting the exact corners that make something last.`],
+        sHook: [`Before you buy from the same big brand everyone defaults to, give me five seconds — I wish someone had shown me this before I wasted my money.`],
         sProof: [`When you compare it side by side with standard competitors, ${hasBrand ? brand : 'this option'} simply gives you better quality, smoother service, and way more value for your money.`]
       }
     };
