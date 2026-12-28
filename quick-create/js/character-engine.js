@@ -4674,7 +4674,7 @@
       const sr = audioBuffer.sampleRate;
       const chCount = audioBuffer.numberOfChannels || 1;
       const len = audioBuffer.length;
-      const edgeThresh = 0.006; // Sensitive enough to preserve soft opening 's', 'h', 'f', 'th' consonants
+      const edgeThresh = 0.005; // Ultra-sensitive so soft opening 's', 'h', 'f', 'th', 'p' consonants are NEVER clipped!
       let start = 0;
       let end = len - 1;
 
@@ -4698,17 +4698,17 @@
         }
       }
 
-      // 1. Trim leading & trailing dead silence cleanly with generous cushions (60ms lead-in + 120ms natural tail — ZERO abrupt cutoffs!)
-      const trimStart = Math.max(0, start - Math.floor(sr * 0.06));
-      const trimEnd = Math.min(len, end + Math.floor(sr * 0.12));
+      // 1. Trim leading & trailing dead silence cleanly with generous cushions (70ms lead-in + 135ms natural tail — ZERO abrupt cutoffs!)
+      const trimStart = Math.max(0, start - Math.floor(sr * 0.07));
+      const trimEnd = Math.min(len, end + Math.floor(sr * 0.135));
       if (trimEnd - trimStart < Math.floor(sr * 0.18)) return audioBuffer;
 
-      // 2. Gently compress ONLY truly dead awkward pauses (>=340ms of silence) to a natural 170ms breath
+      // 2. Gently compress ONLY truly dead awkward pauses (>=420ms of silence) to a natural 180ms breath
       //    using a smooth 28ms half-cosine crossfade — NEVER cuts off soft syllables or consonants!
       const win = Math.max(64, Math.floor(sr * 0.01)); // 10ms analysis windows
-      const midThresh = 0.006;
-      const maxSilentWins = 34; // >=340ms dead silence triggers gentle compression
-      const keepSilentSamples = Math.floor(sr * 0.17); // natural 170ms conversational breath
+      const midThresh = 0.005;
+      const maxSilentWins = 42; // >=420ms dead silence triggers gentle compression
+      const keepSilentSamples = Math.floor(sr * 0.18); // natural 180ms conversational breath
       const fadeSamples = Math.max(64, Math.floor(sr * 0.028)); // 28ms silky half-cosine crossfade
 
       const segments = [];

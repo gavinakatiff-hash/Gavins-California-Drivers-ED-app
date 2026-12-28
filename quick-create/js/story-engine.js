@@ -88,20 +88,20 @@
   const BOTTOM_SWATCHES = ['#284266', '#1e293b', '#a89070', '#64748b', '#0ea5e9', '#dc2626', '#15803d', '#f1f5f9'];
 
   const DIALOGUE_ANGLES = [
-    'RESULT-FIRST ENVY HOOK: Open with Speaker A genuinely blown away by an undeniable result Speaker B just got — then reveal the business as the secret.',
-    'SKEPTIC-TO-BELIEVER ARC: Open with the #1 annoying headache of the old way, have one person act skeptical ("What is the catch?"), and win them over with concrete proof.',
-    'CAUGHT-IN-THE-ACT DISCOVERY: Open mid-moment as one person sees the other getting an effortless win right in front of them, leading straight into how this business delivers.',
-    'BEFORE-VS-AFTER CONTRAST: Contrast how slow, frustrating, or overpriced the old way is against how noticeably better this business makes it.',
-    'INSIDER RECOMMENDATION: Open like a friend letting you in on the best-kept secret they wish they had found months ago, backed by concrete specifics.',
-    'OBJECTION-BUSTER: Open with a bold, believable result from this business, immediately voice the #1 customer doubt (cost, time, or quality), and knock it down naturally.'
+    'US-VS-THEM SUPERIORITY HOOK: Open with Speaker A shocked at how much better Speaker B\'s result is than the usual competitor/old way — then break down the exact reasons this business beats every other option.',
+    'WHY-I-DITCHED-THE-OLD-WAY ARC: Open by calling out the #1 rip-off or headache people tolerate with normal options, have one person act skeptical ("How is this any different?"), and win them over with concrete side-by-side proof.',
+    'SIDE-BY-SIDE VALUE COMPARISON: Contrast what typical competitors charge or waste time on against what this business includes automatically — making switching feel like an obvious no-brainer.',
+    'CAUGHT-IN-THE-ACT UPGRADE: Open mid-moment as one person sees the other getting a noticeably faster, cleaner, or higher-quality result than the usual method, then explain why this business wins hands down.',
+    'INSIDER SWITCH STORY: Open like a friend admitting they wasted way too much time/money on mediocre alternatives before switching here — backed by 2 concrete reasons why this one blows the others away.',
+    'OBJECTION-BUSTER & PROOF: Open with a bold, believable outcome, immediately voice the #1 reason people hesitate to switch (price, quality, or hassle), and prove why this beats what they currently use.'
   ];
 
   const SOLO_ANGLES = [
-    'HONEST CREATOR CONFESSION: Talk straight to the camera in first person ("I used to waste..." -> "until I switched to...") like a real person recommending something they genuinely love.',
-    'DIRECT PROBLEM CALLOUT: Call out the viewer\'s #1 daily frustration directly ("If you\'re still dealing with...") and immediately show how this business solves it cleanly.',
-    'SKEPTIC-TURNED-FAN (SOLO): Admit you were skeptical at first ("I honestly didn\'t expect much until I tried it myself"), then walk through the exact proof that won you over.',
-    'BEFORE-VS-AFTER STORY: Contrast your frustrating old routine against how smooth and high-quality life feels after switching to this business, talking directly to "you".',
-    'QUICK INSIDER WALKTHROUGH: Speak like a helpful friend sharing a hidden gem ("Let me put you onto something that actually delivers") with concrete results and zero fluff.'
+    'WHY-I-SWITCHED CONFESSION: Talk straight to the camera in first person ("I used to settle for..." -> "until I realized why this is way better...") giving concrete reasons it beats typical alternatives.',
+    'STOP-SETTLING DIRECT CALLOUT: Call out what\'s broken about the standard option viewers currently use ("Most places make you wait / overcharge / cut corners...") and immediately prove how this business does it better.',
+    'SIDE-BY-SIDE REALITY CHECK (SOLO): Compare the slow, overpriced, or frustrating normal way against this business\'s specific advantages (speed, craftsmanship, convenience, honest pricing) talking directly to "you".',
+    'SKEPTIC-TURNED-BELIEVER (SOLO): Admit you thought it was just like every other option at first, then lay out the exact concrete differences that proved it\'s in a league of its own.',
+    'SMART-BUYER WALKTHROUGH: Speak like a sharp friend saving the viewer from wasting money on worse options — highlighting 2 specific reasons this business delivers way more value.'
   ];
 
   const DIALOGUE_PROMPT_RE = /\b(2\s*(?:ppl|people|friends|guys|girls|men|women|coworkers|buddies)|two\s*(?:people|friends|guys|girls|men|women|coworkers)|talking|chatting|conversation|dialogue|interview|skit|podcast)\b/i;
@@ -430,11 +430,11 @@
       'You are an elite direct-response & viral UGC ad scriptwriter who turns businesses into must-try brands.',
       'Turn the user request into a deeply convincing, natural, 100% prompt-faithful American English animated commercial script in STRICT JSON (no markdown fences).',
       '',
-      'PERSUASION & CRAFT RULES:',
-      '1. MAKE THE BUSINESS SOUND UNDENIABLY GREAT: Position the business as the smartest, highest-quality, most reliable choice in its space through CONCRETE PROOF (visible results, time saved, effortless convenience, standout craftsmanship, or specific details from the prompt) — NEVER empty corporate hype ("revolutionary", "game-changer", "world-class", "cutting-edge", "unmatched").',
+      'PERSUASION & COMPARATIVE SUPERIORITY RULES:',
+      '1. PROVE WHY THIS BEATS THE ALTERNATIVE (MANDATORY): Do NOT just describe the business — clearly explain WHY it is smarter, faster, fresher, more reliable, or better value than what people normally settle for (e.g., vs. overpriced competitors, slow waiting rooms, clunky apps, stale chain stores, flaky contractors, or doing it the hard way yourself). Give 1-2 CONCRETE reasons (time saved, convenience, superior quality, transparent pricing) — NEVER empty corporate hype ("revolutionary", "game-changer", "world-class", "cutting-edge", "unmatched").',
       povRule,
       '3. HOOK ANGLE: ' + angle,
-      '4. ZERO WEAK FILLER: NEVER write generic lines like "it\'s honestly so easy", "I use it every day", "this new thing", "handles the rest", "looking for something better", "stop scrolling", or "made with real care". Every single line must make the viewer want THIS specific business more.',
+      '4. ZERO WEAK FILLER: NEVER write generic praise like "it\'s honestly so easy", "it\'s so good", "I use it every day", "this new thing", "handles the rest", "looking for something better", "stop scrolling", or "made with real care". Every single line must give a concrete reason why THIS business wins over the alternative.',
       '5. NEVER ECHO PROMPT DIRECTIONS: Never repeat meta-instructions aloud (no "2 people talking", "make sure it...", "in a coffee shop", "sound natural"). Talk ONLY about the real product/business.',
       '6. EXACT BRAND NAME: ' + (quotedBrand
         ? 'The user explicitly specified the exact company/product name "' + quotedBrand + '". You MUST set "brand" to "' + quotedBrand + '" verbatim and use that EXACT name whenever mentioned — NEVER rename, spell differently, or invent another company name.'
@@ -442,10 +442,10 @@
       '7. CAST & DIALOGUE: ' + (isDialogueHint
         ? 'Set isDialogue=true and create 2 characters in "cast" with distinct voices (female: ava/emma/jenny/aria/michelle; male: guy/brian/christopher/eric/steffan — e.g. "2 guys" -> guy & brian; "2 women" -> ava & emma; default 2 people -> ava & guy). Alternate speakerIdx (0 and 1) naturally across scenes!'
         : 'Set isDialogue=false, put ONLY 1 character in "cast" using voice "' + normalizeVoiceId(defaultVoice) + '", and set speakerIdx=0 for EVERY scene.'),
-      '8. ON-SCREEN PROOF CARD ("appDemo" & "offerBadge"): Fill "appDemo" with 3 crisp, persuasive, benefit-first proof points tailored to this exact business (max 34 chars each — e.g., "Comes right to your driveway", "Spotless interior & exterior", "Booked online in 60 seconds") and a sharp "demoTitle" (max 24 chars). Set "offerBadge" to the prompt\'s promo if given, or a punchy trust badge like "Top-Rated Quality" / "Fast & Hassle-Free" / "Free to Try".',
+      '8. ON-SCREEN PROOF CARD ("appDemo" & "offerBadge"): Fill "appDemo" with 3 crisp, comparative benefit-first proof points showing why this beats alternatives (max 34 chars each — e.g., "Comes to you — skip the shop", "Zero hidden fees or contracts", "Done in 60 sec, not hours") and a sharp "demoTitle" (max 24 chars). Set "offerBadge" to the prompt\'s promo if given, or a punchy trust badge like "Beats Typical Options" / "Fast & Hassle-Free" / "Free to Try".',
       '9. CAMERA SHOTS: Mix shots naturally: ' + (isDialogueHint ? '"two-shot" (both talking), "speaker-closeup", "phone-demo" (live on-screen proof card), and "cta-finale" (final scene ONLY).' : '"speaker-closeup" (direct to camera), "phone-demo" (beside live on-screen proof card), and "cta-finale" (final scene ONLY).'),
       '10. PACING: Return EXACTLY ' + sceneCount + ' scenes totaling ' + durationSec + 's (~' + perSceneSec + 's each), ' + wordTarget + ' total spoken words.',
-      '11. FLOWY, NATURAL HUMAN SPEECH: Use contractions (it\'s, you\'re, I\'ve, don\'t, didn\'t) and write smooth, connected sentences that roll effortlessly off the tongue. Avoid choppy one-word fragments, ellipses (...), or excessive commas. Keep each scene to 1-2 flowing sentences (5-19 words).',
+      '11. CLEAN, PRONUNCIATION-SAFE HUMAN SPEECH: Use natural contractions (it\'s, you\'re, I\'ve, don\'t, didn\'t) and smooth, connected sentences that roll effortlessly off the tongue. Spell out awkward symbols/abbreviations as spoken words ("twenty four seven", "five star", "sixty seconds", "versus") so the voice actor never stumbles. Avoid choppy fragments, ellipses (...), slashes, tongue-twisters, or excessive commas. Keep each scene to 1-2 flowing sentences (6-19 words).',
       '12. NEVER SAY CHARACTER NAMES OUT LOUD AND NEVER PUT "Name:" OR "Host:" PREFIXES IN NARRATION. Put ONLY spoken words in "narration" — no "Marcus: ...", no "Voiceover: ...", no "Hey Chloe", no "Right, Sam?". Names belong ONLY in the cast array.',
       '13. Say the brand name 1 to 2 times naturally in the whole script (never spam it). Speak to the viewer in natural second person ("your") on recommendations and CTAs — ALWAYS say "Start your ad today" / "Book your spot", NEVER "Start my ad" or "Book my spot", and always spell "ad" (advertisement) with one "d". Plain spoken text only: no emojis, no hashtags, no ALL CAPS (except acronyms like DMV, AI), no em dashes, no stage directions or parentheses.',
       '',
@@ -833,73 +833,73 @@
           : [{ name: 'Chloe', voice: 'ava' }, { name: 'Marcus', voice: 'guy' }])
       : [{ name: soloMeta ? soloMeta.defaultName : 'Chloe', voice: normVoice }];
 
-    // Category-tailored persuasive copy (result-first hook, realistic objection, concrete proof, strong CTA)
+    // Category-tailored comparative persuasion copy (why THIS beats the usual alternative!)
     const CAT_COPY = {
       food: {
         cta: 'Order Fresh Today',
-        badge: offerBadge || 'Fresh Made Daily',
-        steps: [hasDoes ? doesText.slice(0, 34) : 'Fresh small-batch quality', 'Real ingredients, zero shortcuts', 'Easy pickup or local order'],
-        dHook: [`Where did you get that because it smells unreal?`, `Hold on why does everyone keep raving about this spot lately?`],
-        dObj: [`Be honest though, is it actually worth the hype or just pretty for photos?`, `Wait is it actually that good or are you exaggerating?`],
-        dProof: [`I'm serious, one bite and you taste the difference right away because everything's made fresh with zero shortcuts.`, `Not even close, you can tell they really care about quality and the prices are totally fair too.`],
-        dPayoff: [`Alright I'm heading over there before they sell out today.`, `Say less, I'm definitely grabbing some this weekend.`],
-        sHook: [`If you haven't tried ${hasBrand ? brand : 'this place'} yet, you are seriously missing out.`],
-        sProof: [`One bite and you taste the difference right away because everything is made fresh with real ingredients and zero shortcuts.`]
+        badge: offerBadge || 'Beats Chain Stores',
+        steps: [hasDoes ? doesText.slice(0, 34) : 'Small-batch fresh every morning', 'Beats stale chain-store stuff', 'Real ingredients, fair prices'],
+        dHook: [`Wait where did you get that because it completely blows our usual spot out of the water?`, `Hold on why does this smell ten times fresher than every chain shop around here?`],
+        dObj: [`Be honest though, is it actually worth switching from the big chains or just overpriced hype?`, `Wait is it actually better than the usual places or just pretty for photos?`],
+        dProof: [`Not even close, most places bake frozen stuff hours earlier, while they make everything fresh from scratch at a fairer price.`, `One bite and you taste why it beats the big chains, real ingredients, zero shortcuts, and way more flavor.`],
+        dPayoff: [`Alright I'm officially done settling for stale chain food, I'm going there today.`, `Say less, I'm grabbing some before they sell out this weekend.`],
+        sHook: [`Once you compare ${hasBrand ? brand : 'this spot'} to the usual chain stores, you realize how much better fresh actually tastes.`],
+        sProof: [`While most places serve reheated frozen food at inflated prices, everything here is made fresh from scratch with real ingredients you notice on the first bite.`]
       },
       service: {
         cta: 'Book in 60 Sec',
-        badge: offerBadge || '5-Star Local Pros',
-        steps: [hasDoes ? doesText.slice(0, 34) : 'Pro results, zero hassle', 'Fast, reliable scheduling', 'Guaranteed attention to detail'],
-        dHook: [`How did you get that looking brand new without losing your whole weekend?`, `Who did you call for that because it looks way cleaner than anywhere else?`],
-        dObj: [`Let me guess though, it cost a fortune and took forever to book?`, `What's the catch because good service usually has a three-week waitlist?`],
-        dProof: [`That's the crazy part, booking took under a minute and they showed up right on time with next-level attention to detail.`, `Zero catch, it's fair upfront pricing with a super dependable crew that leaves everything spotless.`],
-        dPayoff: [`That saves me hours of headache, send me their info right now.`, `Finding people you can actually trust is rare so I'm booking them this week.`],
-        sHook: [`I used to waste my whole weekend dealing with unreliable companies until I found a better way.`],
-        sProof: [`Booking took me under a minute, they showed up right on time, and the attention to detail genuinely blew me away.`]
+        badge: offerBadge || 'Skip Waiting Rooms',
+        steps: [hasDoes ? doesText.slice(0, 34) : 'Faster than traditional shops', 'Upfront pricing, zero markups', 'Reliable pros who show on time'],
+        dHook: [`How did you get that looking brand new without wasting your entire Saturday waiting at a shop?`, `Who did you call for that because it looks way cleaner than the overpriced company I used last month?`],
+        dObj: [`Let me guess though, it costs double and has a three week waitlist like everyone else?`, `What's the catch because most companies either show up late or hit you with surprise fees?`],
+        dProof: [`That's why I switched, unlike most companies that overcharge and rush the job, they give upfront pricing and obsess over every detail.`, `Zero catch, booking took under a minute, they showed up right on time, and the quality beats every other crew I've tried.`],
+        dPayoff: [`That beats wasting my whole weekend dealing with flaky people, send me their info right now.`, `Upfront pricing and better results is a total no brainer, I'm booking them this week.`],
+        sHook: [`Why waste your whole weekend and overpay flaky companies when there's a way smarter option?`],
+        sProof: [`Unlike traditional places that make you wait weeks and add surprise fees, booking took under a minute, pricing was upfront, and the quality beat every competitor I've tried.`]
       },
       fitness: {
         cta: 'Start Training Today',
-        badge: offerBadge || 'Real Measurable Results',
-        steps: [hasDoes ? doesText.slice(0, 34) : 'Smarter, faster progress', 'Built for real schedules', 'Consistent results you can see'],
-        dHook: [`What changed lately because you've been way more consistent and it's actually showing?`, `How are you hitting new personal records every single week lately?`],
-        dObj: [`I've tried fitness stuff before and I always burn out after two weeks.`, `Isn't that only for hardcore gym people with two hours a day?`],
-        dProof: [`Not at all, it fits straight into a busy schedule and keeps you locked in so you see real progress fast.`, `That's why I actually stuck with it because there's zero fluff and every session really counts.`],
-        dPayoff: [`That's exactly what I've been needing so I'm trying it today.`, `You officially convinced me, send me the link right now.`],
-        sHook: [`If you're tired of putting in the work and barely seeing results, look at what fixed it for me.`],
-        sProof: [`I finally stuck with it because it fits straight into a busy schedule with zero fluff, and every session actually counts.`]
+        badge: offerBadge || 'Beats Generic Plans',
+        steps: [hasDoes ? doesText.slice(0, 34) : 'Tailored vs. cookie-cutter apps', 'Fits busy schedules effortlessly', 'Real progress you actually see'],
+        dHook: [`What changed lately because you're seeing way faster results than everyone doing those generic workout plans?`, `How are you hitting new personal records without living at the gym two hours a day?`],
+        dObj: [`Most fitness stuff is just recycled cookie cutter routines that leave you burned out after two weeks.`, `How is this actually any better than all the other workout apps out there?`],
+        dProof: [`Unlike generic apps that throw random exercises at you, this actually adapts to your schedule and tracks what drives real progress.`, `That's the whole difference, zero wasted sets, way smarter tracking than doing it alone, and you see results in half the time.`],
+        dPayoff: [`That beats guessing my way through workouts every week, I'm switching today.`, `You officially convinced me, send me the link right now.`],
+        sHook: [`Most people stall out because generic workout plans weren't built for real schedules, and that's why I switched.`],
+        sProof: [`Unlike cookie cutter routines that waste your time, this keeps every session focused and tracks your real progress so you see results way faster.`]
       },
       edu: {
         cta: 'Start Learning Free',
-        badge: offerBadge || 'Pass With Confidence',
-        steps: [hasDoes ? doesText.slice(0, 34) : 'Clear, bite-sized prep', 'Focuses on what really matters', 'Walk in 100% confident'],
-        dHook: [`Wait you already passed on your first try? How did you study so fast?`, `How did you go from stressed out to totally confident in just a couple days?`],
-        dObj: [`Isn't it just another boring wall of text you forget five minutes later?`, `Most study tools waste hours on stuff that isn't even on the real test.`],
-        dProof: [`Not this one, it breaks everything down clearly and drills the exact areas you miss so it actually sticks.`, `Zero boring filler, every single minute prepares you directly for the real thing.`],
-        dPayoff: [`No wonder you breezed right through it, I definitely need that before my test.`, `That would save me so much stress so I'm signing up right now.`],
-        sHook: [`Passing doesn't have to take weeks of boring cramming when you prep the smart way.`],
-        sProof: [`Instead of wasting your time on walls of text, it breaks everything down clearly and drills the exact areas that actually matter.`]
+        badge: offerBadge || 'Beats Dry Handbooks',
+        steps: [hasDoes ? doesText.slice(0, 34) : 'Drills what is on the real test', 'Way faster than thick textbooks', 'Walk in 100% confident'],
+        dHook: [`Wait you already passed on your first try without spending weeks buried in that boring handbook?`, `How did you get test ready in a couple days while everyone else is still stressing over flashcards?`],
+        dObj: [`Isn't it just another boring wall of text like all those outdated study sites?`, `Most study apps waste hours quizzing you on stuff that isn't even on the real exam.`],
+        dProof: [`That's why this beats every handbook, it skips the filler and drills the exact questions you miss until they actually stick.`, `Way better than cramming alone, every five minute session targets what actually shows up on test day.`],
+        dPayoff: [`No wonder you breezed right through it while everyone else struggled, I need that before my test.`, `That beats wasting weeks rereading boring chapters, I'm signing up right now.`],
+        sHook: [`Why spend weeks cramming boring handbooks when you can pass faster by studying only what actually shows up?`],
+        sProof: [`Unlike outdated study sites filled with fluff, this breaks everything down clearly and drills your weak spots so it sticks way faster.`]
       },
       app: {
         cta: 'Try It Free',
-        badge: offerBadge || 'Fast · Effortless · Proven',
-        steps: [hasDoes ? doesText.slice(0, 34) : 'Done in seconds, not hours', 'Zero steep learning curve', 'Pro-grade output every time'],
-        dHook: [`Hold on how did you finish all of that in ten minutes?`, `How are you cranking out work that looks this sharp so fast?`],
-        dObj: [`What's the catch because tools like that are usually clunky or cost a fortune?`, `Don't you need a whole tutorial just to get something like that set up?`],
-        dProof: [`Not at all, you jump straight in and get polished results in seconds while saving hours every week.`, `Zero setup headache, it does the heavy lifting automatically so everything comes out looking pro.`],
-        dPayoff: [`That alone would save me half my week, send me the link right now.`, `That's a complete no-brainer so I'm switching today.`],
-        sHook: [`Why spend hours doing this the hard way when you can get better results in a fraction of the time?`],
-        sProof: [`You jump straight in with zero setup headache, get polished results in seconds, and save hours every single week.`]
+        badge: offerBadge || 'Beats Clunky Tools',
+        steps: [hasDoes ? doesText.slice(0, 34) : 'Minutes instead of hours', 'Beats overpriced subscriptions', 'Zero steep learning curve'],
+        dHook: [`Hold on how did you finish all of that in ten minutes when most tools take half the afternoon?`, `Wait you didn't pay an agency or spend hours editing that yourself?`],
+        dObj: [`What's the catch because tools that actually work usually charge a massive monthly fee or take weeks to learn?`, `How is it actually better than the clunky software everyone else is stuck using?`],
+        dProof: [`Unlike bloated tools that bury you in menus and monthly fees, you jump straight in and get sharper results in a fraction of the time.`, `That's the best part, it replaces hours of manual busywork and costs way less than hiring it out.`],
+        dPayoff: [`That beats fighting clunky software every week, send me the link right now.`, `Faster results for a fraction of the cost is a complete no brainer, I'm switching today.`],
+        sHook: [`Why keep paying too much for clunky tools that eat up your whole afternoon when there's a way faster option?`],
+        sProof: [`Unlike bloated software with steep learning curves and hidden fees, you jump right in, skip the manual busywork, and get polished results in minutes.`]
       },
       general: {
         cta: 'Check It Out',
-        badge: offerBadge || 'Trusted Quality',
-        steps: [hasDoes ? doesText.slice(0, 34) : 'Built for standout results', 'Fast, reliable, zero stress', 'Customers keep coming back'],
-        dHook: [`Where did you find that because it's way nicer than anything else I've seen?`, `How did that turn out so well without all the usual hassle?`],
-        dObj: [`Be honest though, what's the catch because quality like that usually costs way too much?`, `Is it actually worth switching from what everyone else uses?`],
-        dProof: [`Zero catch, the quality speaks for itself with fair pricing and they actually deliver what they promise.`, `Hands down yes, once you see how smooth and reliable they are you never go back.`],
-        dPayoff: [`Alright I'm sold, send me their link right now.`, `No wonder everyone keeps recommending them, I'm checking them out today.`],
-        sHook: [`Once you see the difference real quality makes, it's hard to settle for anything less.`],
-        sProof: [`I know you might wonder what the catch is, but the quality genuinely speaks for itself with fair pricing and zero hassle.`]
+        badge: offerBadge || 'Clearly Better Value',
+        steps: [hasDoes ? doesText.slice(0, 34) : 'Outperforms standard options', 'Better quality, fairer price', 'Fast, reliable, zero stress'],
+        dHook: [`Where did you get that because it looks way better made than the big name brands everyone buys?`, `How did that turn out so much smoother than the usual option we always used?`],
+        dObj: [`Be honest though, is it actually worth switching from what everyone else already uses?`, `What actually makes them better than all the other options out there?`],
+        dProof: [`Night and day difference, where other brands cut corners and charge extra, they deliver noticeably higher quality at an honest price.`, `Once you compare them side by side you see it right away, faster turnaround, better craftsmanship, and zero headaches.`],
+        dPayoff: [`Alright I'm done overpaying for mediocre options, send me their link right now.`, `No wonder everyone who tries them switches for good, I'm checking them out today.`],
+        sHook: [`Most people keep overpaying for mediocre options only because they haven't compared them side by side with something better.`],
+        sProof: [`Unlike big brands that cut corners and tack on extra fees, you get noticeably higher quality, faster service, and fairer pricing from day one.`]
       }
     };
 

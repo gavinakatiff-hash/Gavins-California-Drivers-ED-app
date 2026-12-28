@@ -229,33 +229,107 @@ async function callGradioAudio(baseUrl, endpoint, data, timeoutMs = 18000) {
   }
 }
 
+// Deep phonemizer-friendly text normalizer: eliminates Kokoro-82M / neural TTS pronunciation hiccups!
 function smoothTextForSpeech(text) {
-  return String(text || "")
-    .replace(/\.{2,}/g, ",") // ellipses cause huge 1s+ stalls in neural TTS
+  let s = String(text || "")
+    // 1. Normalize smart quotes, apostrophes & dashes so G2P never splits contractions ("don’t" -> "don t")
+    .replace(/[\u2018\u2019\u2032]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\u2026|\.{2,}/g, ",")
+    .replace(/\s*[\u2014\u2013]\s*|\s+-\s+/g, ", ")
     .replace(/\s*;\s*/g, ", ")
+    .replace(/&/g, " and ")
+    // 2. Common symbols, times, currencies & ratios that neural phonemizers misread
+    .replace(/\b24\s*\/\s*7\b/g, "twenty four seven")
+    .replace(/\b(\d+)\s*x\b/gi, "$1 times")
+    .replace(/\$(\d+(?:\.\d{1,2})?)/g, (_, n) => `${n} dollars`)
+    .replace(/(\d+)\s*%/g, "$1 percent")
+    .replace(/\b(\d{1,2})\s*am\b/gi, "$1 A.M.")
+    .replace(/\b(\d{1,2})\s*pm\b/gi, "$1 P.M.")
+    .replace(/\b(\d+)\s*secs?\b/gi, "$1 seconds")
+    .replace(/\b(\d+)\s*mins?\b/gi, "$1 minutes")
+    .replace(/\b(\d+)\s*hrs?\b/gi, "$1 hours")
+    .replace(/\b(\d+)s\b/g, (m, n) => (Number(n) >= 10 && Number(n) <= 90 && Number(n) % 10 === 0 ? `${n} seconds` : m))
+    // 3. Common abbreviations & acronyms that Kokoro can mispronounce ("AI" -> "eye", "vs" -> "viss", "SaaS" -> "sahs")
+    .replace(/\bvs\.?\b/gi, "versus")
+    .replace(/\betc\.?\b/gi, "and more")
+    .replace(/\bw\/\b/gi, "with ")
+    .replace(/\bAI\b/g, "A.I.")
+    .replace(/\bDIY\b/g, "D.I.Y.")
+    .replace(/\bDMV\b/g, "D.M.V.")
+    .replace(/\bUGC\b/g, "U.G.C.")
+    .replace(/\bROI\b/g, "R.O.I.")
+    .replace(/\bSEO\b/g, "S.E.O.")
+    .replace(/\bFAQ\b/g, "F.A.Q.")
+    .replace(/\bVIP\b/g, "V.I.P.")
+    .replace(/\bSaaS\b/gi, "software")
+    // 4. Split CamelCase brand names for clean pronunciation ("FitTrack" -> "Fit Track", "QuickCreate" -> "Quick Create")
+    //    while preserving normal words and acronyms
+    .replace(/\b([A-Z][a-z]{2,})([A-Z][a-z]{2,})\b/g, "$1 $2")
+    // 5. Replace mid-word hyphens that cause robotic syllable breaks ("five-star" -> "five star", "stress-free" -> "stress free")
+    .replace(/([A-Za-z0-9])-([A-Za-z])/g, "$1 $2")
+    // 6. Clean duplicate punctuation & stray quotes
+    .replace(/["`*_~]/g, "")
+    .replace(/,{2,}/g, ",")
+    .replace(/,\s*([.!?])/g, "$1")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 600);
+
+  if (s && !/[.!?]$/.test(s)) s += ".";
+  return s;
+}
+
+function isAudioLengthPlausible(bytes, contentType, text) {
+  // Reject clipped/truncated TTS outputs (e.g. a 0.3s glitch for a 15-word sentence)
+  const wordCount = String(text || "").trim().split(/\s+/).filter(Boolean).length;
+  if (contentType === "audio/wav") {
+    // 24kHz 16-bit mono WAV = 48,000 bytes/sec; even fast speech is >= 0.16s/word (~7,500 bytes/word)
+    const minWavBytes = Math.max(8000, wordCount * 5200);
+    return bytes.byteLength >= minWavBytes;
+  }
+  const minMp3Bytes = Math.max(2200, wordCount * 420);
+  return bytes.byteLength >= minMp3Bytes;
 }
 
 async function callKokoroTts(text, voiceKey) {
   const voiceId = KOKORO_VOICES[voiceKey] || KOKORO_VOICES.ava;
-  return callGradioAudio(KOKORO_TTS_BASE, "speak", [smoothTextForSpeech(text), voiceId, 1.04, "wav"], 18000);
+  const clean = smoothTextForSpeech(text);
+  // Pure 1.0x native duration speed (prevents Kokoro-82M from rushing or clipping short words/syllables!)
+  const res = await callGradioAudio(KOKORO_TTS_BASE, "speak", [clean, voiceId, 1.0, "wav"], 18000);
+  if (!isAudioLengthPlausible(res.bytes, res.contentType, clean)) {
+    throw new Error(`Kokoro audio unusually short (${res.bytes.byteLength} bytes for "${clean.slice(0, 30)}")`);
+  }
+  return res;
 }
 
 async function callKittenTts(text, voiceKey) {
   const voiceId = KITTEN_VOICES[voiceKey] || KITTEN_VOICES.ava;
-  // Keep pure 1.0x native speed to avoid neural time-compression robotic artifacts
-  return callGradioAudio(KITTEN_TTS_BASE, "synthesize", [smoothTextForSpeech(text), "kitten-tts-2", voiceId, 1.0, "en"], 16000);
+  const clean = smoothTextForSpeech(text);
+  const res = await callGradioAudio(KITTEN_TTS_BASE, "synthesize", [clean, "kitten-tts-2", voiceId, 1.0, "en"], 16000);
+  if (!isAudioLengthPlausible(res.bytes, res.contentType, clean)) {
+    throw new Error(`Kitten audio unusually short (${res.bytes.byteLength} bytes)`);
+  }
+  return res;
 }
 
 async function callSupertonicTts(text, voiceKey) {
   const voiceId = SUPERTONIC_VOICES[voiceKey] || SUPERTONIC_VOICES.ava;
-  return callGradioAudio(SUPERTONIC_BASE, "generate_speech", [smoothTextForSpeech(text), voiceId, "English"], 22000);
+  const clean = smoothTextForSpeech(text);
+  const res = await callGradioAudio(SUPERTONIC_BASE, "generate_speech", [clean, voiceId, "English"], 22000);
+  if (!isAudioLengthPlausible(res.bytes, res.contentType, clean)) {
+    throw new Error(`Supertonic audio unusually short (${res.bytes.byteLength} bytes)`);
+  }
+  return res;
 }
 
 async function callEdgeTtsOnce(text, voice, rate) {
-  return callGradioAudio(EDGE_TTS_BASE, "tts_interface", [text, voice, rate, 0], 14000);
+  const clean = smoothTextForSpeech(text);
+  const res = await callGradioAudio(EDGE_TTS_BASE, "tts_interface", [clean, voice, rate, 0], 14000);
+  if (!isAudioLengthPlausible(res.bytes, res.contentType, clean)) {
+    throw new Error(`Edge audio unusually short (${res.bytes.byteLength} bytes)`);
+  }
+  return res;
 }
 
 function splitChunksForGoogleTts(text, maxLen = 175) {
@@ -367,7 +441,7 @@ export async function GET(request) {
 
   if (action === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v5.7",
+      engine: "quick-create-custom-animation-v5.8",
       free: true,
       ttsEngine: "kokoro-82m",
       illustratedScenes: 18,
@@ -521,16 +595,16 @@ export async function POST(request) {
         : /\b(2\s*(?:ppl|people|friends|guys|girls|men|women|coworkers|buddies)|two\s*(?:people|friends|guys|girls|men|women|coworkers)|talking|chatting|conversation|dialogue|interview|skit|podcast)\b/i.test(prompt);
 
       const sys = [
-        "You are an elite direct-response & viral UGC commercial scriptwriter who makes businesses sound undeniably worth trying.",
+        "You are an elite direct-response & viral UGC commercial scriptwriter who makes businesses clearly outperform their alternatives.",
         "Return ONLY valid JSON (no markdown fences) matching:",
-        '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Name') + '","setting":"gondola|park-bench|car|beach|airplane|restaurant|salon|garage|space|library|cafe|gym|office|bakery|outdoor|home|street|studio","customBackground":"2-4 word place ONLY if prompt names a location outside the 18 built-ins else empty","musicVibe":"upbeat|lofi|hiphop|acoustic|tropical|cinematic|none","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":' + (isDialogueHint ? 'true' : 'false') + ',"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"label","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"' + (isDialogueHint ? 'two-shot' : 'speaker-closeup') + '|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"natural spoken US English"}]}',
-        "Rules: Make the business sound genuinely impressive through CONCRETE PROOF (visible results, time saved, effortless quality, contrast vs the annoying old way) — NEVER empty hype or weak filler. " +
+        '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Name') + '","setting":"gondola|park-bench|car|beach|airplane|restaurant|salon|garage|space|library|cafe|gym|office|bakery|outdoor|home|street|studio","customBackground":"2-4 word place ONLY if prompt names a location outside the 18 built-ins else empty","musicVibe":"upbeat|lofi|hiphop|acoustic|tropical|cinematic|none","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":' + (isDialogueHint ? 'true' : 'false') + ',"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific advantage 1","Specific advantage 2","Specific advantage 3"]},"scenes":[{"beat":"label","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"' + (isDialogueHint ? 'two-shot' : 'speaker-closeup') + '|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"natural spoken US English"}]}',
+        "Rules: 1) EXPLICIT COMPARATIVE ADVANTAGE (MANDATORY): Show specifically WHY this business beats what people normally settle for (slower shops, overpriced competitors, clunky tools, stale chains, DIY headaches) using concrete proof (time saved, better quality, zero hidden fees, comes to you, lasts longer) — NEVER vague fluff or corporate buzzwords. " +
           (isDialogueHint
-            ? "2-PERSON DIALOGUE: Set isDialogue=true, provide 2 characters in cast with distinct voices, alternate speakerIdx 0 and 1, and keep strict continuity so nobody reacts to something not yet mentioned. "
-            : "STRICT SOLO FIRST-PERSON POV: Set isDialogue=false, 1 character in cast, speakerIdx=0 on every scene. Talk straight to the camera in first person ('I' / 'we' talking to 'you'). NEVER speak in third person ('he', 'she', or own name) and NEVER reply as if an invisible second person spoke. ") +
-          "NEVER echo meta-prompt instructions aloud. " +
+            ? "2) 2-PERSON DIALOGUE: Set isDialogue=true, provide 2 characters in cast with distinct voices, alternate speakerIdx 0 and 1, and keep strict continuity so nobody reacts to something not yet mentioned. "
+            : "2) STRICT SOLO FIRST-PERSON POV: Set isDialogue=false, 1 character in cast, speakerIdx=0 on every scene. Talk straight to the camera in first person ('I' / 'we' talking to 'you'). NEVER speak in third person ('he', 'she', or own name) and NEVER reply as if an invisible second person spoke. ") +
+          "3) NEVER echo meta-prompt instructions aloud. " +
           (quotedBrand ? `EXACT BRAND NAME: "${quotedBrand}" — use this exact spelling verbatim as brand and whenever spoken, never rename it. ` : "Use the exact brand/company name from the prompt verbatim — never rename it. ") +
-          "Use natural conversational contractions (it's, don't, you'll) and smooth, flowing rhythm without choppy fragments or ellipses. NEVER say character names in narration and NEVER put 'Name:' or 'Host:' prefixes inside narration. Mention the brand 1-2 times naturally. On recommendations and CTAs always address the viewer with 'your' ('Start your ad today', 'Book your spot'), never 'start my ad', and spell 'ad' with one 'd'. Return exactly " + sceneCount + " scenes with cta-finale on the last scene."
+          "4) VOICE-CLEAN SPOKEN ENGLISH: Write smooth, natural conversational sentences with contractions (it's, don't, you'll), zero slashes or weird abbreviations (write 'twenty four seven', 'five star', 'sixty seconds', 'versus'), no ellipses, no tongue-twisters. NEVER say character names in narration and NEVER put 'Name:' or 'Host:' prefixes inside narration. Mention the brand 1-2 times naturally. On recommendations and CTAs always address the viewer with 'your' ('Start your ad today', 'Book your spot'), never 'start my ad', and spell 'ad' with one 'd'. Return exactly " + sceneCount + " scenes with cta-finale on the last scene."
       ].join("\n");
 
       const brandNote = quotedBrand ? `\nExact company/product name (use verbatim): "${quotedBrand}"` : "";
