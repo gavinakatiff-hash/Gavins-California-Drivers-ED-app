@@ -4221,6 +4221,7 @@
     const scale = Math.min(w, h) / 540;
     const isVert = h > w * 1.15;
     const isTallReels = h > w * 1.45;
+    const isWide = w > h * 1.2;
     const scenes = plan.scenes || [];
 
     let acc = 0, activeIdx = 0, localTime = 0;
@@ -4243,7 +4244,12 @@
     const speechProgress = clamp01((localTime - VOICE_LEAD_IN) / voiceDur);
     const voiceEnergy = sampleVoiceEnergy(scene, localTime);
 
-    // 1. Background Environment (8 rich built-ins OR any custom prompt-driven background!)
+    // Pre-compute top HUD bottom edge so phone mockup & CTA card NEVER overlap the brand pill OR any character's face!
+    const pad = Math.round((isTallReels ? 32 : 20) * scale);
+    const topSafeY = isTallReels ? Math.round(h * 0.205) : isVert ? Math.round(h * 0.045) : Math.round(14 * scale);
+    const pillBottom = topSafeY + Math.round(44 * scale);
+
+    // 1. Background Environment (18 rich built-ins OR any custom prompt-driven background!)
     drawEnvironment(ctx, w, h, plan.setting, plan.accent, elapsedSec, scale, plan);
 
     // 2. Grounded Characters at ONE Steady, Balanced Camera Distance (Standing OR Seated Directly on Benches!)
@@ -4256,15 +4262,18 @@
     const isFullBodyView = isOpenFloorSetting(resolvedSetting) || Boolean(benchType);
 
     const charY = isTallReels
-      ? h * (benchType ? 0.525 : isFullBodyView ? 0.555 : 0.59)
+      ? h * (benchType ? 0.54 : isFullBodyView ? 0.565 : 0.60)
       : isVert
-      ? h * (benchType ? 0.555 : isFullBodyView ? 0.59 : 0.65)
-      : h * (benchType ? 0.48 : isFullBodyView ? 0.53 : 0.63);
+      ? h * (benchType ? 0.57 : isFullBodyView ? 0.60 : 0.66)
+      : h * (benchType ? 0.49 : isFullBodyView ? 0.54 : 0.63);
     const steadyScale = scale * (isTallReels
-      ? (isFullBodyView ? 0.72 : 0.82)
+      ? (isFullBodyView ? 0.71 : 0.81)
       : isVert
-      ? (isFullBodyView ? 0.74 : 0.86)
-      : (isFullBodyView ? 0.78 : 1.04));
+      ? (isFullBodyView ? 0.73 : 0.84)
+      : (isFullBodyView ? 0.78 : 1.0));
+
+    // Exact top-of-head clearance (accounts for hairstyles & hats!)
+    const headTopY = charY - 122 * steadyScale;
 
     // Draw full-scale gondola bench, park bench, or living room sofa aligned directly under seated characters' hips!
     if (benchType) {
@@ -4272,15 +4281,19 @@
     }
 
     const pose = isSeatedChar ? 'seated' : 'standing';
-    // Nudge 2-person cast slightly inward on 9:16 Reels so right-side Like/Comment buttons never cover Person 2
-    const leftX = w * (isTallReels ? 0.30 : 0.27);
-    const rightX = w * (isTallReels ? 0.70 : 0.73);
+    // Side-by-side clearance on 16:9 / 1:1 when showing a Phone Demo or CTA Finale so overlays NEVER cover faces!
+    const isSideSplit = !isVert && (shot === 'phone-demo' || shot === 'cta-finale');
+    const soloX = isSideSplit ? w * 0.27 : w * 0.5;
+    const leftX = isTallReels ? w * 0.30 : (isSideSplit && isWide ? w * 0.19 : (isSideSplit ? w * 0.22 : w * 0.27));
+    const rightX = isTallReels ? w * 0.70 : (isSideSplit && isWide && shot === 'phone-demo' ? w * 0.44 : (isSideSplit && isWide ? w * 0.81 : (isSideSplit ? w * 0.78 : w * 0.73)));
     const lookFront = shot === 'cta-finale' || shot === 'speaker-closeup' || !plan.isDialogue;
 
     if (shot === 'phone-demo') {
       if (isVert) {
-        const phoneY = isTallReels ? h * 0.37 : h * 0.29;
-        const phoneScale = scale * (isTallReels ? 0.56 : 0.55);
+        // Vertical (9:16 Reels & 4:5 Post): fit phone strictly inside the open space ABOVE headTopY & BELOW brand pill!
+        const availH = Math.max(90 * scale, (headTopY - 10 * scale) - (pillBottom + 6 * scale));
+        const phoneScale = Math.min(scale * 0.54, availH / 370);
+        const phoneY = (pillBottom + 6 * scale + headTopY - 10 * scale) / 2;
         drawLiveProductMockup(ctx, w * 0.5, phoneY, phoneScale, plan, scene.demoStepIdx, localTime);
         if (plan.isDialogue && cast.length >= 2) {
           drawCharacter(ctx, {
@@ -4299,15 +4312,44 @@
             character: activeChar, isSpeaking: true, voiceEnergy, emotion: scene.emotion, elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: true
           });
         }
+      } else if (plan.isDialogue && cast.length >= 2) {
+        if (isWide) {
+          // 16:9 Wide 2-person: both speakers cleanly on the left/center-left, phone cleanly on the open right!
+          drawCharacter(ctx, {
+            x: leftX, y: charY, scale: steadyScale * 0.94, facing: 1, showGroundShadow: isFullBodyView && !isSeatedChar, pose,
+            character: cast[0], isSpeaking: scene.speakerIdx === 0, voiceEnergy: scene.speakerIdx === 0 ? voiceEnergy : 0,
+            emotion: scene.speakerIdx === 0 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: false
+          });
+          drawCharacter(ctx, {
+            x: rightX, y: charY, scale: steadyScale * 0.94, facing: -1, showGroundShadow: isFullBodyView && !isSeatedChar, pose,
+            character: cast[1], isSpeaking: scene.speakerIdx === 1, voiceEnergy: scene.speakerIdx === 1 ? voiceEnergy : 0,
+            emotion: scene.speakerIdx === 1 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 2, lookAtCamera: false
+          });
+          drawLiveProductMockup(ctx, w * 0.78, h * 0.44, scale * 0.68, plan, scene.demoStepIdx, localTime);
+        } else {
+          // 1:1 Square 2-person: speakers on left & right edges, compact phone neatly centered ABOVE/BETWEEN heads!
+          drawCharacter(ctx, {
+            x: leftX, y: charY, scale: steadyScale * 0.92, facing: 1, showGroundShadow: isFullBodyView && !isSeatedChar, pose,
+            character: cast[0], isSpeaking: scene.speakerIdx === 0, voiceEnergy: scene.speakerIdx === 0 ? voiceEnergy : 0,
+            emotion: scene.speakerIdx === 0 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: false
+          });
+          drawCharacter(ctx, {
+            x: rightX, y: charY, scale: steadyScale * 0.92, facing: -1, showGroundShadow: isFullBodyView && !isSeatedChar, pose,
+            character: cast[1], isSpeaking: scene.speakerIdx === 1, voiceEnergy: scene.speakerIdx === 1 ? voiceEnergy : 0,
+            emotion: scene.speakerIdx === 1 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 2, lookAtCamera: false
+          });
+          drawLiveProductMockup(ctx, w * 0.5, h * 0.25, scale * 0.44, plan, scene.demoStepIdx, localTime);
+        }
       } else {
+        // 16:9 Wide & 1:1 Square Solo: speaker on left, phone cleanly on open right — ZERO face overlap!
         drawCharacter(ctx, {
-          x: w * 0.27, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isFullBodyView && !isSeatedChar, pose,
+          x: soloX, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isFullBodyView && !isSeatedChar, pose,
           character: activeChar, isSpeaking: true, voiceEnergy, emotion: scene.emotion, elapsed: elapsedSec, localTime, charSeed: scene.speakerIdx + 1, lookAtCamera: false
         });
-        drawLiveProductMockup(ctx, w * 0.69, h * 0.39, scale * 0.78, plan, scene.demoStepIdx, localTime);
+        drawLiveProductMockup(ctx, w * (isWide ? 0.74 : 0.73), h * 0.43, scale * (isWide ? 0.70 : 0.60), plan, scene.demoStepIdx, localTime);
       }
     } else if (plan.isDialogue && cast.length >= 2) {
-      // Steady 2-Person Conversation Framing (exact same distance & position across intro, middle, closeups & CTA finale!)
+      // Steady 2-Person Conversation Framing
       drawCharacter(ctx, {
         x: leftX, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isFullBodyView && !isSeatedChar, pose,
         character: cast[0], isSpeaking: scene.speakerIdx === 0, voiceEnergy: scene.speakerIdx === 0 ? voiceEnergy : 0,
@@ -4321,29 +4363,55 @@
         elapsed: elapsedSec, localTime, charSeed: 2, lookAtCamera: lookFront
       });
     } else {
-      // Steady Solo Framing (one balanced distance from start to finish!)
+      // Steady Solo Framing (shifts smoothly to left on wide/square CTA finale so card sits cleanly beside them!)
       drawCharacter(ctx, {
-        x: w * 0.5, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isFullBodyView && !isSeatedChar, pose,
+        x: soloX, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isFullBodyView && !isSeatedChar, pose,
         character: cast[0], isSpeaking: true, voiceEnergy,
         emotion: shot === 'cta-finale' ? 'excited' : scene.emotion,
         elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: true
       });
     }
 
-    // 3. Foreground Table / Gondola Rail / Car Dashboard / Props (locked at exact same height from frame 1 to end!)
+    // 3. Foreground Table / Car Dashboard / Props (locked at exact same height from frame 1 to end!)
     drawForegroundTable(ctx, w, h, plan.setting, plan.accent, elapsedSec, scale, plan);
 
-    // 4. CTA Card (drawn cleanly inside Instagram Post 4:5, 1:1 & Reels safe core!)
+    // 4. CTA Card — Strictly Non-Overlapping Placement (beside speaker on Wide/Square, strictly above head on Vertical!)
     if (shot === 'cta-finale') {
       const enter = easeOutBack(localTime / 0.48);
-      const cardY = isTallReels ? h * 0.355 : h * (isVert ? 0.28 : 0.25);
-      ctx.save();
-      ctx.translate(w / 2, cardY);
-      ctx.scale(enter, enter);
-
-      const cardW = Math.min(w * (isTallReels ? 0.76 : 0.82), 400 * scale);
       const hasBadge = Boolean(plan.offerBadge && plan.offerBadge.trim());
-      const cardH = Math.round((hasBadge ? 172 : 148) * scale);
+      const rawCardH = (hasBadge ? 168 : 144) * scale;
+      let cardX = w / 2;
+      let cardY;
+      let cardW;
+      let cardFit = 1;
+
+      if (isVert) {
+        // Strictly inside the open vertical space between brand pill bottom & character headTopY!
+        const topLim = pillBottom + 8 * scale;
+        const botLim = headTopY - 10 * scale;
+        const availH = Math.max(88 * scale, botLim - topLim);
+        cardFit = Math.min(1, availH / rawCardH);
+        cardY = (topLim + botLim) / 2;
+        cardW = Math.min(w * (isTallReels ? 0.78 : 0.84), 390 * scale);
+      } else if (!plan.isDialogue || cast.length < 2) {
+        // Wide (16:9) & Square (1:1) Solo: character is on left (0.27w), card sits cleanly on right!
+        cardX = w * (isWide ? 0.69 : 0.70);
+        cardY = h * 0.40;
+        cardW = isWide ? Math.min(w * 0.44, 380 * scale) : Math.min(w * 0.50, 290 * scale);
+        cardFit = isWide ? 0.94 : 0.84;
+      } else {
+        // Wide (16:9) & Square (1:1) 2-person: speakers on far left & right, compact card sits cleanly between/above!
+        cardX = w * 0.5;
+        cardY = isWide ? h * 0.34 : Math.max(pillBottom + 62 * scale, (pillBottom + headTopY) / 2);
+        cardW = isWide ? Math.min(w * 0.36, 330 * scale) : Math.min(w * 0.56, 320 * scale);
+        cardFit = isWide ? 0.86 : Math.min(0.78, Math.max(0.62, ((headTopY - pillBottom) / rawCardH)));
+      }
+
+      ctx.save();
+      ctx.translate(cardX, cardY);
+      ctx.scale(enter * cardFit, enter * cardFit);
+
+      const cardH = Math.round(rawCardH);
       roundRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 20 * scale);
       ctx.fillStyle = 'rgba(11, 14, 22, 0.9)';
       ctx.fill();
@@ -4390,8 +4458,6 @@
     }
 
     // 5. Top Progress Segments + Brand Pill (on 9:16 kept inside y=20%+ so even an IG 1:1/4:5 Post crop never cuts it off!)
-    const pad = Math.round((isTallReels ? 32 : 20) * scale);
-    const topSafeY = isTallReels ? Math.round(h * 0.205) : isVert ? Math.round(h * 0.045) : Math.round(14 * scale);
     const gap = Math.round(5 * scale);
     const segW = (w - pad * 2 - gap * (scenes.length - 1)) / scenes.length;
     const barH = Math.max(3, Math.round(3.5 * scale));
