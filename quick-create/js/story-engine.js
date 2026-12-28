@@ -89,20 +89,20 @@
   const BOTTOM_SWATCHES = ['#284266', '#1e293b', '#a89070', '#64748b', '#0ea5e9', '#dc2626', '#15803d', '#f1f5f9'];
 
   const DIALOGUE_ANGLES = [
-    'INDUSTRY-VETERAN BREAKDOWN: Open with Speaker A recognizing a level of execution rarely seen in this space, and have Speaker B — speaking from years of firsthand experience — explain the exact standards that separate this business from typical alternatives.',
-    'SEASONED INSIDER COMPARISON: Open by calling out the shortcut most providers in this industry quietly take, have Speaker A ask how this option genuinely avoids it, and have Speaker B lay out clear, educated proof.',
-    'EXPERIENCED BUYER EVALUATION: Compare what seasoned people in this field look for (durability, craftsmanship, efficiency, transparent value) against what average competitors deliver — making this business the clear benchmark.',
-    'TECHNICAL PROOF WITHOUT JARGON: Open with an informed observation about why most options in this category underdeliver over time, then walk through 2 concrete, domain-specific reasons this business outperforms them.',
-    'LONG-TERM EXPERIENCE PERSPECTIVE: Frame the conversation like two knowledgeable peers who have tested plenty of competitors over the years and finally found the one built the right way.',
-    'INFORMED SKEPTIC TO ADVOCATE: Open with a grounded, credible result, voice the exact intelligent concern a seasoned buyer would ask (cost, consistency, or reliability), and answer it with specific operational proof.'
+    '3-SECOND INSIDER SECRET HOOK: Open Scene 1 immediately with a sharp, counterintuitive industry truth in the first 5 words ("Ninety percent of people overlook one detail..." / "Most brands charge extra for the exact shortcut that ruins this...") so viewers HAVE to stay for the reveal.',
+    'COSTLY MISTAKE PATTERN-INTERRUPT: Open Scene 1 by calling out the specific expensive mistake most buyers make in this space — no slow warm-up — then have Speaker B explain the smarter standard.',
+    'SPOT-THE-DIFFERENCE CURIOSITY GAP: Open Scene 1 pointing directly at a visible difference ("Look closely at that finish, because once you spot it, you can\'t unsee it") that pulls viewers straight into Scene 2.',
+    'CONTRARIAN VETERAN CALLOUT: Open Scene 1 flipping conventional wisdom in this field ("The biggest name in this space isn\'t actually the best, and here\'s why") with calm, undeniable domain proof.',
+    'HIDDEN SHORTCUT EXPOSE: Open Scene 1 revealing the quiet corner most competitors cut behind the scenes, then show how this business solved it properly.',
+    'THE 5-SECOND EXPERT TEST: Open Scene 1 sharing the single fast test seasoned pros use to judge quality in this field, making the viewer curious how this business passes it.'
   ];
 
   const SOLO_ANGLES = [
-    'VETERAN INSIDER PERSPECTIVE: Speak directly to the camera with calm, educated authority ("After years in this space, you learn quickly what actually matters...") and break down why this business outperforms standard options.',
-    'THE INDUSTRY SHORTCUT CALLOUT: Calmly point out the hidden compromise most competitors make in this exact field, then explain the specific craft, process, or design choice that makes this business noticeably superior.',
-    'SIDE-BY-SIDE EXPERT EVALUATION: Compare the typical alternative against this business using concrete, measurable criteria (time, quality, longevity, upfront value) like a trusted advisor guiding a smart decision.',
-    'EXPERIENCED SKEPTIC WON OVER: Share that after seeing dozens of options over the years you rarely get impressed — then walk through the exact domain-specific details that earned your recommendation.',
-    'INFORMED ADVISOR WALKTHROUGH: Speak clearly and articulately to the viewer ("If you know what to look for in this space...") highlighting 2 tangible advantages that separate this from everything else on the market.'
+    '3-SECOND INSIDER SECRET (SOLO): Open Scene 1 with an instant curiosity gap in the first 5 words ("There\'s one detail every pro checks in five seconds that most buyers miss...") — zero slow preamble — then reveal why this business nails it.',
+    'CONTRARIAN TRUTH INTERRUPT (SOLO): Open Scene 1 challenging what everyone normally buys ("Most people overpay for the exact shortcuts that ruin results in this space...") with calm, seasoned authority.',
+    'COSTLY HABIT CALLOUT (SOLO): Open Scene 1 calling out the hidden waste in the standard way ("If you\'re still doing this the standard way, you\'re losing hours every week to one fixable flaw...") pulling viewers straight into the proof.',
+    'THE VETERAN LITMUS TEST (SOLO): Open Scene 1 with a sharp benchmark ("You can tell in ten seconds whether a company actually knows its craft or just markets well...") then prove why this one wins.',
+    'SIDE-BY-SIDE REALITY CHECK (SOLO): Open Scene 1 with a bold, credible contrast ("Once you compare how this is built against standard options, going back makes zero sense...") backed by concrete specifics.'
   ];
 
   const DIALOGUE_PROMPT_RE = /\b(2\s*(?:ppl|people|friends|guys|girls|men|women|coworkers|buddies)|two\s*(?:people|friends|guys|girls|men|women|coworkers)|talking|chatting|conversation|dialogue|interview|skit|podcast)\b/i;
@@ -543,9 +543,10 @@
       'You are a top-tier direct-response strategist writing for an educated, seasoned industry veteran who has spent years in this exact field.',
       'Turn the user request into a deeply credible, persuasive, 100% prompt-faithful American English commercial script in STRICT JSON (no markdown fences).',
       '',
-      'AUTHORITY, EXPERTISE & COMPARATIVE PERSUASION RULES:',
-      '1. SOUND EDUCATED & EXPERIENCED IN THIS EXACT SPACE (MANDATORY): Write as someone who has worked in or studied this industry for years — calm, articulate, observant, and genuinely knowledgeable. Weave in 1-2 accurate, domain-specific insights relevant to the prompt\'s topic (e.g. real craft, materials, workflow efficiency, consistency, maintenance, formulation, or process details) explained clearly in plain spoken English so the viewer immediately trusts their expertise.',
-      '2. PROVE WHY THIS BEATS THE ALTERNATIVE (MANDATORY): Clearly explain WHY this business outperforms what people normally settle for in this space (standard competitors cutting corners, slow waiting times, inflated markups, clunky legacy tools, inconsistent quality) using concrete, logical proof — NEVER empty hype or cheesy sales clichés.',
+      'AUTHORITY, SCROLL-STOPPING 3-5 SECOND HOOK & COMPARATIVE PERSUASION RULES:',
+      '1. MAGNETIC FIRST 3-5 SECONDS (SCENE 1 IS EVERYTHING): Scene 1 MUST stop the viewer from scrolling within the FIRST 4-6 WORDS using a sharp insider curiosity gap, counterintuitive truth, or costly-mistake callout (keep Scene 1 tight: 9-15 spoken words so it lands in 3-5 seconds!). NEVER start Scene 1 with a slow warm-up ("After years of...", "When you spend time...", "If you\'ve ever...", "Have you ever wondered...", "Hey guys"). Open an irresistible curiosity loop that forces the viewer to keep watching Scene 2 for the answer! Also provide "hookHeadline" (3-5 punchy uppercase words, max 32 chars, e.g. "THE DETAIL MOST BUYERS MISS" or "WHY STANDARD OPTIONS FALL SHORT") to flash on screen during Scene 1.',
+      '2. SOUND EDUCATED & EXPERIENCED IN THIS EXACT SPACE (MANDATORY): Write as someone who has worked in or studied this industry for years — calm, articulate, observant, and genuinely knowledgeable. Weave in 1-2 accurate, domain-specific insights relevant to the prompt\'s topic (e.g. real craft, materials, workflow efficiency, consistency, maintenance, formulation, or process details) explained clearly in plain spoken English so the viewer immediately trusts their expertise.',
+      '3. PROVE WHY THIS BEATS THE ALTERNATIVE (MANDATORY): Clearly explain WHY this business outperforms what people normally settle for in this space (standard competitors cutting corners, slow waiting times, inflated markups, clunky legacy tools, inconsistent quality) using concrete, logical proof — NEVER empty hype or cheesy sales clichés.',
       povRule,
       '4. HOOK ANGLE: ' + angle,
       '5. ZERO SLANG, HYPE OR WEAK FILLER: NEVER use juvenile slang or empty buzzwords ("say less", "bro", "dude", "unreal", "no brainer", "blew me away", "on another level", "game-changer", "revolutionary", "world-class", "cutting-edge", "honestly so easy", "stop scrolling"). Sound poised, intelligent, conversational, and trustworthy — like a seasoned specialist sharing hard-earned advice.',
@@ -564,7 +565,7 @@
       '14. Say the brand name 1 to 2 times naturally in the whole script (never spam it). Speak to the viewer in natural second person ("your") on recommendations and CTAs — ALWAYS say "Start your ad today" / "Book your spot", NEVER "Start my ad" or "Book my spot", and always spell "ad" (advertisement) with one "d". Plain spoken text only: no emojis, no hashtags, no ALL CAPS (except acronyms like DMV, AI), no em dashes, no stage directions or parentheses.',
       '',
       'JSON SCHEMA:',
-      '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Brand/App Name') + '","setting":"gondola|car|beach|airplane|restaurant|salon|garage|space|library|cafe|gym|office|bakery|outdoor|home|street|studio","customBackground":"2-4 word place ONLY if prompt specifies a location outside the 17 built-ins else empty string","musicVibe":"upbeat|lofi|hiphop|acoustic|tropical|cinematic|none","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":' + (isDialogueHint ? 'true' : 'false') + ',"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"short beat","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"' + (isDialogueHint ? 'two-shot' : 'speaker-closeup') + '|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"Exact natural spoken English line"}]}'
+      '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Brand/App Name') + '","hookHeadline":"3-5 punchy uppercase words for first 3s","setting":"gondola|car|beach|airplane|restaurant|salon|garage|space|library|cafe|gym|office|bakery|outdoor|home|street|studio","customBackground":"2-4 word place ONLY if prompt specifies a location outside the 17 built-ins else empty string","musicVibe":"upbeat|lofi|hiphop|acoustic|tropical|cinematic|none","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":' + (isDialogueHint ? 'true' : 'false') + ',"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"short beat","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"' + (isDialogueHint ? 'two-shot' : 'speaker-closeup') + '|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"Exact natural spoken English line"}]}'
     ].join('\n');
   }
 
@@ -838,9 +839,12 @@
       };
     });
 
+    const hookHeadline = fixBrand(rawPlan.hookHeadline || '').replace(/["#]/g, '').trim().slice(0, 34).toUpperCase();
+
     return {
       prompt,
       brand: finalBrand,
+      hookHeadline,
       setting,
       customBackground,
       musicVibe,
@@ -950,72 +954,78 @@
           : [{ name: 'Chloe', voice: 'ava' }, { name: 'Marcus', voice: 'guy' }])
       : [{ name: soloMeta ? soloMeta.defaultName : 'Chloe', voice: normVoice }];
 
-    // Seasoned industry-expert comparative persuasion copy (educated, calm authority, zero slang!)
+    // Seasoned industry-expert comparative persuasion copy with punchy 3-5s curiosity-gap opening hooks!
     const CAT_COPY = {
       food: {
         cta: 'Order Fresh Today',
         badge: offerBadge || 'Small-Batch Craft',
+        hookHeadline: 'THE SHORTCUT MOST CHAINS HIDE',
         steps: [hasDoes ? doesText.slice(0, 34) : 'Small-batch fresh every morning', 'Beats mass-produced chains', 'Whole ingredients, zero shortcuts'],
-        dHook: [`You can tell immediately when a kitchen actually respects its ingredients instead of cutting corners.`, `After years of trying local spots, it's rare to find one with this level of consistency and flavor.`],
+        dHook: [`Most chain spots serve dough frozen weeks ago, and you can taste the difference immediately here.`, `There's one detail chefs check in five seconds that exposes almost every chain kitchen.`],
         dObj: [`Most places claim small batch quality, though, so what actually separates them from standard chains?`, `Usually when food looks this refined, either the portions shrink or the prices get out of hand.`],
         dProof: [`Most commercial chains rely on frozen dough and preservatives, whereas they prepare everything fresh in small batches every morning.`, `You notice the texture and balance right away because they don't substitute cheaper ingredients just to widen margins.`],
         dPayoff: [`That kind of discipline in the kitchen is hard to find these days, I'll make a point to stop by.`, `Knowing how it's actually made makes choosing them over the usual chain an easy decision.`],
-        sHook: [`After years of paying attention to how food is actually made, you can taste the difference between real craft and mass production right away.`],
+        sHook: [`Ninety percent of chain kitchens serve frozen shortcuts, and once you taste real small batch craft, you can't go back.`],
         sProof: [`While most chains rely on frozen shortcuts and reheating, ${hasBrand ? brand : 'this kitchen'} prepares everything fresh from scratch with whole ingredients and consistent execution.`]
       },
       service: {
         cta: 'Book in 60 Sec',
         badge: offerBadge || 'Veteran Standards',
+        hookHeadline: 'WHY MOST CREWS CUT CORNERS',
         steps: [hasDoes ? doesText.slice(0, 34) : 'Outperforms traditional shops', 'Transparent upfront pricing', 'Dependable, detail-first pros'],
-        dHook: [`Notice how clean that finish is? That's the difference between rushed volume work and someone who actually knows their craft.`, `I've hired plenty of service crews over the years, and almost none of them deliver this level of consistency.`],
+        dHook: [`Look closely at that finish, because almost every volume crew skips the exact step that makes it last.`, `Most people overpay for service crews that rush the work, until they see how professionals actually do it.`],
         dObj: [`In this industry, though, reliable crews usually mean a three week wait or surprise add on fees.`, `How do they keep the turnaround that fast without cutting corners on the actual workmanship?`],
         dProof: [`Most companies overbook and rush through checklists, whereas their process is streamlined, pricing is upfront, and they verify every detail.`, `They respect your schedule, show up prepared with the right equipment, and deliver work that holds up long after they leave.`],
         dPayoff: [`Working with professionals who actually stand behind their work saves a lot of frustration, I'll book them next.`, `Clear pricing and consistent craftsmanship beats gambling on whoever happens to be available.`],
-        sHook: [`If you've dealt with service providers for years, you know the hardest part isn't finding a low quote, it's finding consistent craftsmanship.`],
+        sHook: [`Most service companies make money by rushing your job, and there's one detail pros check right away to spot the difference.`],
         sProof: [`Unlike traditional companies that overbook and tack on hidden fees, they keep scheduling straightforward, quote transparently, and treat every detail properly.`]
       },
       fitness: {
         cta: 'Start Training Today',
         badge: offerBadge || 'Evidence-Based Results',
+        hookHeadline: 'WHY MOST ROUTINES STALL OUT',
         steps: [hasDoes ? doesText.slice(0, 34) : 'Structured vs. random routines', 'Built for real adherence', 'Measurable weekly progression'],
-        dHook: [`Anyone who's trained for years knows consistency beats intensity, and your progression lately looks noticeably sharper.`, `Most people plateau because they bounce between random workouts instead of tracking real progression.`],
+        dHook: [`Most people stall at the gym because of one fixable mistake almost every workout app ignores.`, `Look at how steady your numbers are climbing, while everyone on random routines stays stuck.`],
         dObj: [`Most fitness apps just repackage generic routines that ignore recovery and real world schedules.`, `What actually makes this more effective than the standard tracking apps people already use?`],
         dProof: [`Instead of throwing high volume fluff at you, it structures your sessions around measurable progression and adapts to your actual schedule.`, `That eliminates wasted sets and guesswork, which is why adherence stays high and results compound week after week.`],
         dPayoff: [`Structured progression without the guesswork is what actually produces long term results, I'm going to switch over.`, `That makes far more sense than piecing routines together on my own.`],
-        sHook: [`After years of training, one pattern is clear: most people don't lack effort, they lack a structured system built for real schedules.`],
+        sHook: [`You aren't plateauing from a lack of effort, you're plateauing because generic workout plans ignore how progression actually works.`],
         sProof: [`Unlike cookie cutter apps that recycle generic routines, this focuses on measurable progression and realistic consistency so your work actually compounds.`]
       },
       edu: {
         cta: 'Start Learning Free',
         badge: offerBadge || 'Focused Mastery',
+        hookHeadline: 'STOP REREADING DRY HANDBOOKS',
         steps: [hasDoes ? doesText.slice(0, 34) : 'Targets high-weight exam topics', 'Active recall over rereading', 'Walk in fully prepared'],
-        dHook: [`Passing on the first attempt comes down to how you study, not how many hours you stare at a thick handbook.`, `Most people still rely on passive rereading, which research has shown is one of the slowest ways to retain material.`],
+        dHook: [`Rereading a thick handbook is statistically one of the slowest ways to pass, and there's a much smarter method.`, `You passed on the first attempt in half the study time, what did you do differently than everyone else?`],
         dObj: [`A lot of online prep tools still bury you in outdated questions that barely reflect the real exam.`, `What makes their approach more reliable than standard study guides?`],
         dProof: [`Instead of making you wade through filler, it uses targeted active recall and drills the exact weak areas that show up on exam day.`, `You retain the material in a fraction of the time because every five minute session reinforces what actually gets tested.`],
         dPayoff: [`Focusing directly on high priority concepts is a far smarter way to prepare, I'll start using that today.`, `That's a huge improvement over memorizing pages of dry text.`],
-        sHook: [`If you've ever prepared for a high stakes exam, you know passive rereading wastes hours while barely moving your score.`],
+        sHook: [`Most test takers waste eighty percent of their study hours rereading chapters that barely show up on the real exam.`],
         sProof: [`Unlike outdated handbooks packed with filler, this isolates the concepts you miss and uses focused recall so you walk in genuinely prepared.`]
       },
       app: {
         cta: 'Try It Free',
         badge: offerBadge || 'Streamlined Workflow',
+        hookHeadline: 'THE WORKFLOW FLAW COSTING HOURS',
         steps: [hasDoes ? doesText.slice(0, 34) : 'Minutes instead of hours', 'Eliminates bloated software', 'Predictable pro-grade output'],
-        dHook: [`Look how cleanly that workflow came together, most teams still burn half a day stitching that together across three tools.`, `After testing dozens of platforms in this space, it's rare to see one actually remove friction instead of adding menus.`],
+        dHook: [`Most teams waste four hours a week on one repetitive bottleneck that shouldn't take five minutes.`, `Wait, you built that entire workflow in minutes without paying for three bloated subscriptions?`],
         dObj: [`Usually software that promises fast output either locks you into steep subscriptions or sacrifices control and polish.`, `How does it hold up compared to the established tools most people default to?`],
         dProof: [`Legacy platforms were built with layers of manual steps and bloated pricing, whereas this automates the heavy lifting cleanly from the start.`, `You get consistent, professional output in minutes while cutting out hours of repetitive busywork every week.`],
         dPayoff: [`Cutting that much manual overhead out of the workflow pays for itself immediately, I'll move over to it.`, `Simpler execution with stronger results makes the older tools hard to justify.`],
-        sHook: [`After years of working with software in this space, you realize most tools create just as much busywork as they solve.`],
+        sHook: [`Most software in this space charges you every month to do manual busywork that should already be automated.`],
         sProof: [`Unlike legacy platforms that hide basic features behind steep subscriptions and steep learning curves, this streamlines the workflow and delivers polished results in minutes.`]
       },
       general: {
         cta: 'Learn More',
         badge: offerBadge || 'Higher Standards',
+        hookHeadline: 'ONE DETAIL MOST BUYERS MISS',
         steps: [hasDoes ? doesText.slice(0, 34) : 'Outperforms standard options', 'Built on real craftsmanship', 'Transparent, lasting value'],
-        dHook: [`When you spend enough time evaluating options in this space, you can spot genuine craftsmanship within seconds.`, `Most mainstream brands rely on name recognition while quietly lowering their standards over time.`],
+        dHook: [`There's one detail experienced buyers check in five seconds that exposes almost every mainstream brand.`, `Most big names in this space coast on reputation while quietly cutting the exact corners that matter most.`],
         dObj: [`That's always the concern though: is the difference actually measurable, or is it just smarter marketing?`, `What specifically sets them apart from the established alternatives everyone defaults to?`],
         dProof: [`Once you compare them side by side, the gap is obvious: better execution, cleaner follow through, and honest pricing without hidden markups.`, `They focused on solving the exact weak points competitors ignore, which is why long term customers rarely switch back.`],
         dPayoff: [`That kind of attention to fundamentals is what separates a lasting choice from a short term compromise.`, `Comparing the actual execution makes the decision straightforward, I'm going to take a closer look.`],
-        sHook: [`After years of seeing what holds up and what falls short in this space, the difference always comes down to the fundamentals.`],
+        sHook: [`The biggest brands in this space often charge extra for the exact shortcuts that hurt long term quality.`],
         sProof: [`While standard competitors cut corners to protect margins, ${hasBrand ? brand : 'this option'} delivers noticeably stronger execution, dependable turnaround, and transparent value.`]
       }
     };
@@ -1083,6 +1093,7 @@
     return normalizePlan(
       {
         brand,
+        hookHeadline: cc.hookHeadline,
         setting,
         musicVibe: detectMusicVibe(raw, setting),
         accentColor: '#6366f1',

@@ -4269,6 +4269,15 @@
     const topSafeY = isTallReels ? Math.round(h * 0.205) : isVert ? Math.round(h * 0.045) : Math.round(14 * scale);
     const pillBottom = topSafeY + Math.round(44 * scale);
 
+    // Subtle opening 0.95s pattern-interrupt zoom-settle (1.045 -> 1.0) so the first second immediately catches the eye!
+    const introZoom = elapsedSec < 0.95 ? (1 + 0.045 * (1 - easeOutCubic(elapsedSec / 0.95))) : 1;
+    ctx.save();
+    if (introZoom > 1.0005) {
+      ctx.translate(w / 2, h / 2);
+      ctx.scale(introZoom, introZoom);
+      ctx.translate(-w / 2, -h / 2);
+    }
+
     // 1. Background Environment (18 rich built-ins OR any custom prompt-driven background!)
     drawEnvironment(ctx, w, h, plan.setting, plan.accent, elapsedSec, scale, plan);
 
@@ -4394,6 +4403,60 @@
 
     // 3. Foreground Table / Car Dashboard / Props (locked at exact same height from frame 1 to end!)
     drawForegroundTable(ctx, w, h, plan.setting, plan.accent, elapsedSec, scale, plan);
+    ctx.restore(); // end subtle opening zoom-settle
+
+    // 3b. Scroll-Stopping Opening 3-5s Hook Headline Banner (Scene 1 ONLY, strictly clear of every face!)
+    if (activeIdx === 0 && shot !== 'phone-demo' && shot !== 'cta-finale') {
+      const headline = (plan.hookHeadline && plan.hookHeadline.trim())
+        || (plan.offerBadge && plan.offerBadge.trim().toUpperCase())
+        || 'WHY MOST OPTIONS FALL SHORT';
+      const showDur = Math.min(sceneDur, 4.4);
+      const fadeIn = easeOutBack(Math.min(1, localTime / 0.36));
+      const fadeOut = localTime > showDur - 0.35 ? clamp01((showDur - localTime) / 0.35) : 1;
+      if (fadeOut > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = fadeOut;
+        const hFont = Math.round((isWide ? 14 : isTallReels ? 14.5 : 15) * scale);
+        ctx.font = `800 ${hFont}px "Space Grotesk", sans-serif`;
+        const maxBannerW = isWide ? w * 0.44 : w * (isTallReels ? 0.78 : 0.82);
+        const textW = Math.min(maxBannerW - 36 * scale, ctx.measureText(headline).width);
+        const banW = textW + 36 * scale;
+        const banH = Math.round(38 * scale);
+
+        // Place strictly clear of character faces & brand pill across ALL 4 ratios!
+        let banX = w / 2;
+        let banY = (pillBottom + 8 * scale + headTopY - 12 * scale) / 2;
+        if (isWide) {
+          // Top-right across from brand pill — 100% clear of center/side speakers!
+          banX = w - pad - banW / 2;
+          banY = topSafeY + Math.round(26 * scale);
+        } else {
+          // Clamp strictly above headTopY - 12*scale and below pillBottom + 6*scale
+          banY = Math.min(headTopY - 12 * scale - banH / 2, Math.max(pillBottom + 8 * scale + banH / 2, banY));
+        }
+
+        ctx.translate(banX, banY);
+        ctx.scale(fadeIn, fadeIn);
+
+        roundRect(ctx, -banW / 2, -banH / 2, banW, banH, 10 * scale);
+        ctx.fillStyle = 'rgba(9, 12, 20, 0.88)';
+        ctx.fill();
+        ctx.strokeStyle = rgba(plan.accent, 0.75);
+        ctx.lineWidth = 1.8 * scale;
+        ctx.stroke();
+
+        // Crisp glowing accent bar on left edge
+        roundRect(ctx, -banW / 2 + 6 * scale, -banH / 2 + 7 * scale, 4.5 * scale, banH - 14 * scale, 2.5 * scale);
+        ctx.fillStyle = plan.accent;
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(headline, 4 * scale, 0.5, banW - 26 * scale);
+        ctx.restore();
+      }
+    }
 
     // 4. CTA Card — Strictly Non-Overlapping Placement (beside speaker on Wide/Square, strictly above head on Vertical!)
     if (shot === 'cta-finale') {
