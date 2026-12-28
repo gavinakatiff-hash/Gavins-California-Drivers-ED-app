@@ -12,16 +12,16 @@
   const VALID_EMOTIONS = new Set(['happy', 'curious', 'surprised', 'excited', 'thinking']);
 
   const VOICE_CATALOG = [
-    { id: 'ava', label: 'Ava — Warm & Bright (F)', gender: 'female', defaultName: 'Chloe' },
-    { id: 'emma', label: 'Emma — Friendly & Casual (F)', gender: 'female', defaultName: 'Hannah' },
-    { id: 'jenny', label: 'Jenny — Clear & Upbeat (F)', gender: 'female', defaultName: 'Maya' },
-    { id: 'aria', label: 'Aria — Expressive (F)', gender: 'female', defaultName: 'Zoe' },
-    { id: 'michelle', label: 'Michelle — Confident (F)', gender: 'female', defaultName: 'Claire' },
-    { id: 'guy', label: 'Guy — Casual & Relatable (M)', gender: 'male', defaultName: 'Marcus' },
-    { id: 'brian', label: 'Brian — Smooth & Calm (M)', gender: 'male', defaultName: 'Devon' },
-    { id: 'christopher', label: 'Christopher — Deep & Warm (M)', gender: 'male', defaultName: 'Jordan' },
-    { id: 'eric', label: 'Eric — Conversational (M)', gender: 'male', defaultName: 'Noah' },
-    { id: 'steffan', label: 'Steffan — Crisp & Modern (M)', gender: 'male', defaultName: 'Leo' }
+    { id: 'ava', label: 'Eleanor — Warm & Calm (F)', gender: 'female', defaultName: 'Chloe' },
+    { id: 'emma', label: 'June — Soothing & Smooth (F)', gender: 'female', defaultName: 'Hannah' },
+    { id: 'jenny', label: 'Daisy — Soft & Natural (F)', gender: 'female', defaultName: 'Maya' },
+    { id: 'aria', label: 'Victoria — Deep Resonant (F)', gender: 'female', defaultName: 'Zoe' },
+    { id: 'michelle', label: 'Serena — Gentle & Velvety (F)', gender: 'female', defaultName: 'Claire' },
+    { id: 'guy', label: 'Matthew — Warm Baritone (M)', gender: 'male', defaultName: 'Marcus' },
+    { id: 'brian', label: 'Nolan — Calm & Steady (M)', gender: 'male', defaultName: 'Devon' },
+    { id: 'christopher', label: 'Otis — Deep Bass (M)', gender: 'male', defaultName: 'Jordan' },
+    { id: 'eric', label: 'Reid — Deep & Confident (M)', gender: 'male', defaultName: 'Noah' },
+    { id: 'steffan', label: 'Wade — Smooth & Warm (M)', gender: 'male', defaultName: 'Leo' }
   ];
 
   const HAIR_STYLES = [

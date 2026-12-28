@@ -76,12 +76,13 @@
   }
 
   const VOICE_LEAD_IN = 0.02; // Instant 20ms pickup for seamless conversational flow
+  const VOICE_PITCH_RATE = 0.955; // Subtle -4.5% natural pitch deepening (~0.8 semitones) for richer, smoother vocal tone
   const FEMALE_VOICES = new Set(['ava', 'emma', 'jenny', 'aria', 'michelle']);
 
   function sampleVoiceEnergy(scene, localTime) {
     const voiceLocal = localTime - VOICE_LEAD_IN;
     if (voiceLocal < 0 || !scene.lipEnvelope || !scene.lipEnvelope.length) return 0;
-    const exactFrame = voiceLocal * 30;
+    const exactFrame = voiceLocal * VOICE_PITCH_RATE * 30;
     const idx = Math.floor(exactFrame);
     const frac = exactFrame - idx;
     if (idx < 0 || idx >= scene.lipEnvelope.length) return 0;
@@ -1981,7 +1982,7 @@
     const sceneDur = scene.actualDuration || scene.duration || 4;
     const sceneProgress = clamp01(localTime / Math.max(0.4, sceneDur));
     const voiceDur = scene.audioBuffer && scene.audioBuffer.duration > 0.2
-      ? scene.audioBuffer.duration
+      ? (scene.audioBuffer.duration / VOICE_PITCH_RATE)
       : Math.max(0.4, sceneDur - 0.16);
     const speechProgress = clamp01((localTime - VOICE_LEAD_IN) / voiceDur);
     const voiceEnergy = sampleVoiceEnergy(scene, localTime);
@@ -2185,24 +2186,45 @@
         this.masterGain = this.ctx.createGain();
         this.masterGain.gain.value = 0.94;
 
-        // Warm broadcast vocal chain: Highpass (80Hz) -> Warmth lowshelf (230Hz) -> Gentle Compressor
+        // Silky 5-stage podcast mastering chain:
+        // 65Hz rumble cut -> +3.6dB chest warmth -> -3.4dB de-harshness -> -4.5dB silky top-end -> 9kHz soft roll-off -> opto leveler
         const hp = this.ctx.createBiquadFilter();
         hp.type = 'highpass';
-        hp.frequency.value = 80;
+        hp.frequency.value = 65;
 
         const warmth = this.ctx.createBiquadFilter();
         warmth.type = 'lowshelf';
-        warmth.frequency.value = 220;
-        warmth.gain.value = 1.4;
+        warmth.frequency.value = 210;
+        warmth.gain.value = 3.6;
+
+        const deHarsh = this.ctx.createBiquadFilter();
+        deHarsh.type = 'peaking';
+        deHarsh.frequency.value = 3400;
+        deHarsh.Q.value = 1.1;
+        deHarsh.gain.value = -3.4;
+
+        const silkyTop = this.ctx.createBiquadFilter();
+        silkyTop.type = 'highshelf';
+        silkyTop.frequency.value = 5600;
+        silkyTop.gain.value = -4.5;
+
+        const smoothLP = this.ctx.createBiquadFilter();
+        smoothLP.type = 'lowpass';
+        smoothLP.frequency.value = 9000;
+        smoothLP.Q.value = 0.55;
 
         const comp = this.ctx.createDynamicsCompressor();
-        comp.threshold.value = -14;
-        comp.ratio.value = 2.2;
-        comp.attack.value = 0.01;
-        comp.release.value = 0.16;
+        comp.threshold.value = -18;
+        comp.knee.value = 18;
+        comp.ratio.value = 2.5;
+        comp.attack.value = 0.015;
+        comp.release.value = 0.22;
 
         hp.connect(warmth);
-        warmth.connect(comp);
+        warmth.connect(deHarsh);
+        deHarsh.connect(silkyTop);
+        silkyTop.connect(smoothLP);
+        smoothLP.connect(comp);
         comp.connect(this.masterGain);
         this.voiceBus = hp;
 
@@ -2328,6 +2350,11 @@
       return outBuf;
     }
 
+    getPlayedDuration(audioBuffer) {
+      if (!audioBuffer || !audioBuffer.duration) return 0;
+      return audioBuffer.duration / VOICE_PITCH_RATE;
+    }
+
     async decodeMp3Blob(blob) {
       const ctx = this.ensureContext();
       if (!ctx) return null;
@@ -2377,10 +2404,12 @@
         if (!scene.audioBuffer) return;
 
         const vStart = start + VOICE_LEAD_IN;
-        if (vStart + scene.audioBuffer.duration <= startOffsetSec) return;
+        const playedDur = scene.audioBuffer.duration / VOICE_PITCH_RATE;
+        if (vStart + playedDur <= startOffsetSec) return;
 
         const src = ctx.createBufferSource();
         src.buffer = scene.audioBuffer;
+        src.playbackRate.value = VOICE_PITCH_RATE;
         src.connect(this.voiceBus || this.masterGain);
         src.onended = () => {
           this.activeNodes = this.activeNodes.filter((n) => n !== src);
@@ -2389,13 +2418,13 @@
         if (vStart >= startOffsetSec) {
           src.start(now + (vStart - startOffsetSec), 0);
         } else {
-          const skip = startOffsetSec - vStart;
+          const skip = (startOffsetSec - vStart) * VOICE_PITCH_RATE;
           if (skip < scene.audioBuffer.duration - 0.05) src.start(now, skip);
         }
         this.activeNodes.push(src);
       });
 
-      // Gentle warm commercial chord pad ducked softly under human voices
+      // Soft warm velvet chord pad ducked gently under deeper voices
       const chords = [
         [261.63, 329.63, 392.0],
         [196.0, 246.94, 293.66],
@@ -2408,11 +2437,11 @@
         const t = this.ctx.currentTime + 0.03;
         const filter = this.ctx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.value = 980;
+        filter.frequency.value = 620;
 
         const gain = this.ctx.createGain();
         gain.gain.setValueAtTime(0.001, t);
-        gain.gain.linearRampToValueAtTime(0.035, t + 0.25);
+        gain.gain.linearRampToValueAtTime(0.024, t + 0.35);
         gain.gain.exponentialRampToValueAtTime(0.001, t + 2.35);
 
         filter.connect(gain);

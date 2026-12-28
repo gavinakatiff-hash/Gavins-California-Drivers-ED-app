@@ -17,19 +17,19 @@ const SUPERTONIC_BASE = "https://arjunbroepic-supertonic-3-cpu.hf.space";
 const EDGE_TTS_BASE = "https://innoai-edge-tts-text-to-speech.hf.space";
 const POLLINATIONS_TEXT_URL = "https://text.pollinations.ai/openai";
 
-// Tier 1: 10 curated warm, natural American conversational / podcast voices (KittenML KittenTTS-2, 24kHz WAV)
+// Tier 1: 10 curated deeper, warmer, smooth podcast-style English voices (KittenML KittenTTS-2, 24kHz WAV)
 const KITTEN_VOICES = {
-  ava: "chloe_en",         // Warm & bright young woman
-  emma: "molly_en",        // Friendly & casual woman
-  jenny: "daisy_en",       // Warm & clear woman
-  aria: "zoe_en",          // Energetic & expressive woman
-  michelle: "june_en",     // Smooth podcast host woman
-  guy: "dante_en",         // Casual American guy
-  andrew: "dante_en",      // Legacy alias
-  brian: "matthew_en",     // Friendly podcast host guy
-  christopher: "reid_en",  // Confident deep podcast guy
-  eric: "vincent_en",      // Warm conversational American guy
-  steffan: "milo_en",      // Crisp expressive guy
+  ava: "eleanor_en",       // Calm, warm podcast host (Female)
+  emma: "june_en",         // Soothing, silky podcast host (Female)
+  jenny: "daisy_en",       // Soft, warm conversational (Female)
+  aria: "victoria_en",     // Deep, resonant podcast host (Female)
+  michelle: "serena_en",   // Gentle, velvety tone (Female)
+  guy: "matthew_en",       // Warm, smooth podcast baritone (Male)
+  andrew: "matthew_en",    // Legacy alias
+  brian: "nolan_en",       // Calm, steady podcast host (Male)
+  christopher: "otis_en",  // Deep, rumbling bass voice (Male)
+  eric: "reid_en",         // Confident, deep podcast host (Male)
+  steffan: "wade_en",      // Warm, smooth American voice (Male)
 };
 
 // Tier 2: Supertone Supertonic-3 human English voices (backup if KittenML restarts)
@@ -201,8 +201,8 @@ function smoothTextForSpeech(text) {
 
 async function callKittenTts(text, voiceKey) {
   const voiceId = KITTEN_VOICES[voiceKey] || KITTEN_VOICES.ava;
-  // 1.14x native neural duration tempo = lively, smooth, natural conversational flow
-  return callGradioAudio(KITTEN_TTS_BASE, "synthesize", [smoothTextForSpeech(text), "kitten-tts-2", voiceId, 1.14, "en"], 16000);
+  // 1.16x native neural duration pairs with 0.955x client pitch deepening = ~1.11x smooth, deep, natural flow!
+  return callGradioAudio(KITTEN_TTS_BASE, "synthesize", [smoothTextForSpeech(text), "kitten-tts-2", voiceId, 1.16, "en"], 16000);
 }
 
 async function callSupertonicTts(text, voiceKey) {
@@ -253,7 +253,7 @@ export async function GET(request) {
   const url = new URL(request.url);
   if (url.searchParams.get("action") === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v4.4",
+      engine: "quick-create-custom-animation-v4.5",
       free: true,
       ttsEngine: "kitten-tts-2",
       voices: Object.keys(VOICE_CHAINS).filter((v) => v !== "andrew"),
