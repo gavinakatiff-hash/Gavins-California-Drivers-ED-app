@@ -132,8 +132,132 @@
     ctx.restore();
   }
 
-  function drawEnvironment(ctx, w, h, setting, accent, elapsed, scale) {
+  function drawCustomThemedFallback(ctx, w, h, query, accent, elapsed, scale) {
+    const q = String(query || '').toLowerCase();
+    if (/\b(ski|gondola|mountain|alps|snow|chairlift|resort|winter|cabin|lodge)\b/.test(q)) {
+      // Illustrated Alpine Ski Gondola looking out at snowy peaks & pine trees
+      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.68);
+      sky.addColorStop(0, '#0369a1');
+      sky.addColorStop(0.55, '#38bdf8');
+      sky.addColorStop(1, '#e0f2fe');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Snow-capped alpine mountain range
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.64);
+      ctx.lineTo(w * 0.18, h * 0.28);
+      ctx.lineTo(w * 0.4, h * 0.52);
+      ctx.lineTo(w * 0.64, h * 0.22);
+      ctx.lineTo(w * 0.86, h * 0.48);
+      ctx.lineTo(w, h * 0.34);
+      ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+      ctx.fill();
+
+      // Bright sunlit snow caps
+      ctx.fillStyle = '#f8fafc';
+      [[0.18, 0.28, 0.08], [0.64, 0.22, 0.1]].forEach(([px, py, sp]) => {
+        ctx.beginPath();
+        ctx.moveTo(w * px, h * py);
+        ctx.lineTo(w * (px - sp), h * (py + 0.13));
+        ctx.lineTo(w * (px - sp * 0.3), h * (py + 0.1));
+        ctx.lineTo(w * (px + sp * 0.15), h * (py + 0.14));
+        ctx.lineTo(w * (px + sp), h * (py + 0.12));
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // Snowy lower slope & evergreen pines
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(0, h * 0.62, w, h * 0.38);
+      ctx.fillStyle = '#14532d';
+      [0.08, 0.22, 0.78, 0.91].forEach((tx, idx) => {
+        const ty = h * (0.58 + (idx % 2) * 0.04);
+        ctx.beginPath();
+        ctx.moveTo(w * tx, ty - 48 * scale);
+        ctx.lineTo(w * tx - 22 * scale, ty + 14 * scale);
+        ctx.lineTo(w * tx + 22 * scale, ty + 14 * scale);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // Overhead gondola steel cable & subtle cabin panoramic window frame
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 4 * scale;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.14);
+      ctx.lineTo(w, h * 0.08);
+      ctx.stroke();
+
+      // Gondola interior window mullions + warm wooden rail
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 10 * scale;
+      ctx.strokeRect(4 * scale, 4 * scale, w - 8 * scale, h - 8 * scale);
+      ctx.lineWidth = 5 * scale;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.08, 0); ctx.lineTo(w * 0.08, h * 0.78);
+      ctx.moveTo(w * 0.92, 0); ctx.lineTo(w * 0.92, h * 0.78);
+      ctx.stroke();
+      return;
+    }
+
+    if (/\b(beach|ocean|sea|surf|island|tropical|yacht|boat|sunset|coast|pool)\b/.test(q)) {
+      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.62);
+      sky.addColorStop(0, '#0284c7');
+      sky.addColorStop(0.55, '#fb923c');
+      sky.addColorStop(1, '#fde68a');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#0ea5e9';
+      ctx.fillRect(0, h * 0.56, w, h * 0.2);
+      ctx.fillStyle = '#f3d5a5';
+      ctx.fillRect(0, h * 0.72, w, h * 0.28);
+      return;
+    }
+
+    // Warm atmospheric evening lounge / custom space fallback
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#0f172a');
+    bg.addColorStop(0.55, '#1e293b');
+    bg.addColorStop(1, '#090d16');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    const glow = ctx.createRadialGradient(w * 0.5, h * 0.35, 10, w * 0.5, h * 0.35, Math.max(w, h) * 0.6);
+    glow.addColorStop(0, rgba(accent, 0.32));
+    glow.addColorStop(1, rgba(accent, 0));
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  function drawEnvironment(ctx, w, h, setting, accent, elapsed, scale, plan) {
     ctx.save();
+    if (setting === 'custom') {
+      const img = plan && plan.customBgImage;
+      if (img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
+        // Cover-fit real custom background photo with soft DSLR depth-of-field so characters pop naturally!
+        const coverScale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+        const dw = img.naturalWidth * coverScale;
+        const dh = img.naturalHeight * coverScale;
+        const dx = (w - dw) / 2;
+        const dy = (h - dh) / 2;
+        ctx.save();
+        try { ctx.filter = 'blur(2.6px) saturate(1.1) brightness(0.9)'; } catch {}
+        ctx.drawImage(img, dx - 6, dy - 6, dw + 12, dh + 12);
+        ctx.restore();
+
+        // Subtle cinematic vignette + gentle color depth so foreground characters & captions stay crisp
+        const vig = ctx.createRadialGradient(w * 0.5, h * 0.45, Math.min(w, h) * 0.22, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+        vig.addColorStop(0, 'rgba(9, 12, 20, 0.06)');
+        vig.addColorStop(1, 'rgba(9, 12, 20, 0.46)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        drawCustomThemedFallback(ctx, w, h, plan && plan.customBackground, accent, elapsed, scale);
+      }
+      ctx.restore();
+      return;
+    }
     if (setting === 'cafe') {
       // Warm artisanal coffee shop interior (brick wall + wainscoting + sunlit window + menu board + shelves)
       const wall = ctx.createLinearGradient(0, 0, 0, h);
@@ -929,9 +1053,9 @@
   }
 
   // Foreground table / desk / studio mics drawn IN FRONT OF lower waist at one locked height across the entire ad!
-  // Open places (outdoor, street) have no counter so characters always stay out in the open.
+  // Open places (outdoor, street, custom) have no counter so characters always stay cleanly out in the open.
   function drawForegroundTable(ctx, w, h, setting, accent, elapsed, scale) {
-    if (setting === 'outdoor' || setting === 'street') return;
+    if (setting === 'outdoor' || setting === 'street' || setting === 'custom') return;
     ctx.save();
     const isTallReels = h > w * 1.45;
     const isPortraitPost = !isTallReels && h > w * 1.15;
@@ -2227,14 +2351,14 @@
     const speechProgress = clamp01((localTime - VOICE_LEAD_IN) / voiceDur);
     const voiceEnergy = sampleVoiceEnergy(scene, localTime);
 
-    // 1. Background Environment
-    drawEnvironment(ctx, w, h, plan.setting, plan.accent, elapsedSec, scale);
+    // 1. Background Environment (8 rich built-ins OR any custom prompt-driven background!)
+    drawEnvironment(ctx, w, h, plan.setting, plan.accent, elapsedSec, scale, plan);
 
     // 2. Grounded Characters at ONE Steady, Balanced Camera Distance (100% Inside IG Post 4:5, 1:1 & Reels Safe Core!)
     const cast = plan.cast || [];
     const activeChar = cast[scene.speakerIdx] || cast[0];
     const shot = scene.shot || 'two-shot';
-    const isOpenScene = plan.setting === 'outdoor' || plan.setting === 'street';
+    const isOpenScene = plan.setting === 'outdoor' || plan.setting === 'street' || plan.setting === 'custom';
     const charY = isTallReels
       ? h * (isOpenScene ? 0.555 : 0.59)
       : isVert
@@ -2500,18 +2624,18 @@
         }
       }
 
-      // 1. Trim leading & trailing dead silence cleanly (keep crisp 50ms lead-in + 65ms natural breath tail)
-      const trimStart = Math.max(0, start - Math.floor(sr * 0.05));
-      const trimEnd = Math.min(len, end + Math.floor(sr * 0.065));
+      // 1. Trim leading & trailing dead silence cleanly with generous cushions (60ms lead-in + 120ms natural tail — ZERO abrupt cutoffs!)
+      const trimStart = Math.max(0, start - Math.floor(sr * 0.06));
+      const trimEnd = Math.min(len, end + Math.floor(sr * 0.12));
       if (trimEnd - trimStart < Math.floor(sr * 0.18)) return audioBuffer;
 
-      // 2. Gently compress ONLY genuinely awkward dead pauses (>=260ms of real silence) to a natural 155ms breath
-      //    using a smooth half-cosine crossfade — NEVER cuts inside soft syllables or quiet consonants!
+      // 2. Gently compress ONLY truly dead awkward pauses (>=340ms of silence) to a natural 170ms breath
+      //    using a smooth 28ms half-cosine crossfade — NEVER cuts off soft syllables or consonants!
       const win = Math.max(64, Math.floor(sr * 0.01)); // 10ms analysis windows
-      const midThresh = 0.008;
-      const maxSilentWins = 26; // >=260ms real silence triggers compression
-      const keepSilentSamples = Math.floor(sr * 0.155); // natural 155ms conversational breath
-      const fadeSamples = Math.max(64, Math.floor(sr * 0.024)); // 24ms silky half-cosine crossfade
+      const midThresh = 0.006;
+      const maxSilentWins = 34; // >=340ms dead silence triggers gentle compression
+      const keepSilentSamples = Math.floor(sr * 0.17); // natural 170ms conversational breath
+      const fadeSamples = Math.max(64, Math.floor(sr * 0.028)); // 28ms silky half-cosine crossfade
 
       const segments = [];
       let segStart = trimStart;
@@ -2580,6 +2704,11 @@
             }
           }
         }
+        // Silky edge fade-in (18ms) and fade-out (38ms) so NO clip ever clicks or cuts off abruptly!
+        const fi = Math.min(Math.floor(sr * 0.018), Math.floor(outLen * 0.15));
+        const fo = Math.min(Math.floor(sr * 0.038), Math.floor(outLen * 0.2));
+        for (let k = 0; k < fi; k++) dst[k] *= k / fi;
+        for (let k = 0; k < fo; k++) dst[outLen - 1 - k] *= k / fo;
       }
       return outBuf;
     }

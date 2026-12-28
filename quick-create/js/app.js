@@ -81,6 +81,52 @@
     $('errorBanner').classList.add('hidden');
   }
 
+  // ---- Custom Prompt Background Loader (Taint-Free Proxy for Canvas MP4 Export!) ----
+  function loadProxiedImage(rawUrl) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        if (img.naturalWidth > 0) resolve(img);
+        else reject(new Error('Empty image'));
+      };
+      img.onerror = () => reject(new Error('Image load failed'));
+      img.src = `/api/quick-create?action=bg-img&url=${encodeURIComponent(rawUrl)}`;
+    });
+  }
+
+  async function applyCustomBackgroundToPlan(plan, query, signal) {
+    const q = String(query || '').trim();
+    if (!plan || !q) return false;
+    plan.customBackground = q;
+    plan.setting = 'custom';
+    plan.customBgImages = [];
+    plan.customBgIdx = 0;
+    plan.customBgImage = null;
+
+    try {
+      const res = await fetch(`/api/quick-create?action=bg-search&q=${encodeURIComponent(q)}`, { signal });
+      if (!res.ok) return false;
+      const data = await res.json();
+      const images = Array.isArray(data && data.images) ? data.images : [];
+      plan.customBgImages = images;
+      for (let i = 0; i < images.length; i++) {
+        if (signal && signal.aborted) return false;
+        try {
+          const img = await loadProxiedImage(images[i].url);
+          plan.customBgIdx = i;
+          plan.customBgImage = img;
+          return true;
+        } catch {
+          // try next matching photo
+        }
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') throw err;
+    }
+    return false;
+  }
+
   // ---- Bulletproof US English TTS Voiceover Fetcher (with automatic client retry!) ----
   async function fetchSceneVoice(narration, voice, signal) {
     let lastErr = null;
@@ -293,6 +339,18 @@
       });
       if (state.canceled || signal.aborted) return;
 
+      // If the prompt mentions a custom place (e.g. "ski gondola", "barbershop", "beach"), load it automatically!
+      if (plan.customBackground) {
+        setProgress(
+          20,
+          `Finding your custom "${plan.customBackground}" scene...`,
+          'Styling background with subtle depth-of-field behind your characters.',
+          'Step 1b · Custom Scene Setup'
+        );
+        await applyCustomBackgroundToPlan(plan, plan.customBackground, signal);
+        if (state.canceled || signal.aborted) return;
+      }
+
       const totalScenes = plan.scenes.length;
       let doneVoices = 0;
 
@@ -303,7 +361,7 @@
         `0 / ${totalScenes} voices ready`
       );
 
-      // Synthesize native en-US Neural voiceover sequentially (1 at a time = ZERO Edge-TTS concurrent drops!)
+      // Synthesize expressive human voiceover sequentially (zero concurrent drops!)
       let missingAudioCount = 0;
       for (let i = 0; i < totalScenes; i++) {
         if (state.canceled || signal.aborted) return;
@@ -312,8 +370,8 @@
           const audioBuf = await fetchSceneVoice(scene.narration, scene.voice || state.voice, signal);
           scene.audioBuffer = audioBuf;
           scene.lipEnvelope = QuickCreate.CharacterEngine.buildLipSyncEnvelope(audioBuf);
-          // Tight natural turn-taking (~180ms gap between speakers after trimming MP3 silence!)
-          const tailPad = (plan.isDialogue && !scene.isCta) ? 0.08 : 0.2;
+          // Smooth natural turn-taking & generous final CTA finish so no word ever cuts off!
+          const tailPad = scene.isCta ? 0.42 : (plan.isDialogue ? 0.14 : 0.22);
           scene.actualDuration = Number(Math.max(0.7, QuickCreate.AudioMixer.getPlayedDuration(audioBuf) + tailPad).toFixed(2));
         } catch (err) {
           if (err.name === 'AbortError') throw err;
@@ -372,6 +430,11 @@
     $('resultMeta').textContent = `${state.aspectRatio} · ${durLabel} (${formatTime(state.totalDuration)}) · ${castNames}`;
     $('settingPicker').value = plan.setting || 'studio';
     if ($('exportRatioPicker')) $('exportRatioPicker').value = state.aspectRatio;
+    if ($('customBgInput')) $('customBgInput').value = plan.customBackground || '';
+    if ($('nextCustomBgBtn')) {
+      const hasMulti = plan.setting === 'custom' && Array.isArray(plan.customBgImages) && plan.customBgImages.length > 1;
+      $('nextCustomBgBtn').classList.toggle('hidden', !hasMulti);
+    }
     $('socialCaptionText').textContent = plan.caption;
 
     $('sceneList').innerHTML = plan.scenes.map((s, idx) => `
@@ -419,7 +482,7 @@
         if (state.plan !== plan || state.voiceEditTokens[charIdx] !== token) return;
         scene.audioBuffer = audioBuf;
         scene.lipEnvelope = QuickCreate.CharacterEngine.buildLipSyncEnvelope(audioBuf);
-        const tailPad = (plan.isDialogue && !scene.isCta) ? 0.08 : 0.2;
+        const tailPad = scene.isCta ? 0.42 : (plan.isDialogue ? 0.14 : 0.22);
         scene.actualDuration = Number(Math.max(0.7, QuickCreate.AudioMixer.getPlayedDuration(audioBuf) + tailPad).toFixed(2));
         if (statusEl) {
           statusEl.innerHTML = `<span class="mini-spin"></span> Re-recording ${escapeHtml(member.name)} (${i + 1}/${matchingScenes.length})...`;
@@ -641,8 +704,74 @@
     $('settingPicker').addEventListener('change', (e) => {
       if (!state.plan) return;
       state.plan.setting = e.target.value;
+      if (state.plan.setting === 'custom' && !state.plan.customBgImage && $('customBgInput') && $('customBgInput').value.trim()) {
+        $('applyCustomBgBtn').click();
+        return;
+      }
+      refreshPlanUI();
       drawAt(state.currentElapsed);
     });
+
+    async function handleApplyCustomBg() {
+      if (!state.plan || !$('customBgInput')) return;
+      const q = $('customBgInput').value.trim();
+      if (!q) {
+        showToast('Type any background place first (e.g. ski gondola).');
+        $('customBgInput').focus();
+        return;
+      }
+      const btn = $('applyCustomBgBtn');
+      const prevTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Loading...';
+      try {
+        const ok = await applyCustomBackgroundToPlan(state.plan, q);
+        refreshPlanUI();
+        drawAt(state.currentElapsed);
+        showToast(ok ? `Background updated to "${q}"!` : `Styled illustrated "${q}" background!`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevTxt;
+      }
+    }
+
+    if ($('applyCustomBgBtn')) {
+      $('applyCustomBgBtn').addEventListener('click', handleApplyCustomBg);
+    }
+    if ($('customBgInput')) {
+      $('customBgInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleApplyCustomBg();
+        }
+      });
+    }
+    if ($('nextCustomBgBtn')) {
+      $('nextCustomBgBtn').addEventListener('click', async () => {
+        if (!state.plan || !state.plan.customBgImages || state.plan.customBgImages.length < 2) return;
+        const btn = $('nextCustomBgBtn');
+        btn.disabled = true;
+        try {
+          const imgs = state.plan.customBgImages;
+          for (let step = 1; step <= imgs.length; step++) {
+            const nextIdx = (state.plan.customBgIdx + step) % imgs.length;
+            try {
+              const loaded = await loadProxiedImage(imgs[nextIdx].url);
+              state.plan.customBgIdx = nextIdx;
+              state.plan.customBgImage = loaded;
+              state.plan.setting = 'custom';
+              drawAt(state.currentElapsed);
+              showToast(`Switched background photo (${nextIdx + 1}/${imgs.length})`);
+              break;
+            } catch {
+              // try next
+            }
+          }
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
 
     $('cancelBtn').addEventListener('click', () => {
       state.canceled = true;

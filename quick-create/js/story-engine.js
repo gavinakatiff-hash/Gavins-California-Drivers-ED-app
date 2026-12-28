@@ -7,7 +7,7 @@
   const FEMALE_VOICES = new Set(['ava', 'emma', 'jenny', 'aria', 'michelle']);
   const MALE_VOICES = new Set(['guy', 'brian', 'christopher', 'eric', 'steffan']);
   const VALID_VOICES = new Set([...FEMALE_VOICES, ...MALE_VOICES]);
-  const VALID_SETTINGS = new Set(['cafe', 'gym', 'office', 'bakery', 'outdoor', 'studio', 'home', 'street']);
+  const VALID_SETTINGS = new Set(['cafe', 'gym', 'office', 'bakery', 'outdoor', 'studio', 'home', 'street', 'custom']);
   const VALID_SHOTS = new Set(['two-shot', 'speaker-closeup', 'phone-demo', 'cta-finale']);
   const VALID_EMOTIONS = new Set(['happy', 'curious', 'surprised', 'excited', 'thinking']);
 
@@ -98,6 +98,31 @@
     if (k === 'andrew') return 'guy';
     if (VALID_VOICES.has(k)) return k;
     return VALID_VOICES.has(fallback) ? fallback : 'ava';
+  }
+
+  // Detect when the user's prompt asks for a specific custom location outside the 8 built-ins (e.g. "ski gondola", "bowling alley", "barbershop", "tropical beach")
+  const BUILTIN_PLACE_RE = /\b(coffee\s*shop|cafe|office|coworking|gym|fitness|bakery|park|living\s*room|driveway|podcast\s*studio|studio)\b/i;
+  const NON_PLACE_RE = /\b(second|seconds|minute|minutes|moment|row|general|detail|short|brief|public|private|person|real\s*life|action|time|budget|phone|pocket|hand|hands|app|ad|ads|video|commercial|prompt|quote|quotes|background|way|end|start|first|last|fraction|style|tone|voice|charge|front|back|mind|place|world|life|line|stock|demand|touch|sync|turn|need|return|advance|fact|case)\b/i;
+
+  function extractCustomBackground(prompt) {
+    const raw = String(prompt || '').trim();
+    // Explicit "background of/is/in X" or "set in/on/at X"
+    const explicit = raw.match(/\b(?:background\s+(?:of|is|in|at|on|showing|with)|set\s+(?:in|on|at|inside)|setting\s+(?:is|in|at|on))\s+(?:a|an|the)?\s*([a-z][a-z\s-]{2,34}?)(?=\s+(?:talking|chatting|about|for|with|and|that|which|where|while|promoting)\b|[.,!?;"]|$)/i);
+    if (explicit) {
+      const cand = explicit[1].trim();
+      if (cand.length >= 3 && !BUILTIN_PLACE_RE.test(cand) && !NON_PLACE_RE.test(cand)) return cand;
+    }
+    // Natural location phrasing: "in a ski gondola", "inside a barbershop", "on a yacht", "at a bowling alley"
+    const locRe = /\b(?:inside|riding\s+(?:in|on)?|on\s+board|at|in|on)\s+(?:a|an|the)\s+([a-z][a-z\s-]{2,30}?)(?=\s+(?:talking|chatting|discussing|about|for|with|and|that|which|where|while|promoting|showing|explaining|holding)\b|[.,!?;"]|$)/gi;
+    let m;
+    while ((m = locRe.exec(raw)) !== null) {
+      const cand = m[1].trim();
+      const words = cand.split(/\s+/).filter(Boolean);
+      if (cand.length >= 3 && words.length <= 4 && !BUILTIN_PLACE_RE.test(cand) && !NON_PLACE_RE.test(cand)) {
+        return cand;
+      }
+    }
+    return '';
   }
 
   function detectSetting(prompt) {
@@ -279,7 +304,7 @@
       '13. Say the brand name 1 to 2 times naturally in the whole script (never spam it). Speak to the viewer in natural second person ("your") on recommendations and CTAs — ALWAYS say "Start your ad today" / "Book your spot", NEVER "Start my ad" or "Book my spot", and always spell "ad" (advertisement) with one "d". Plain spoken text only: no emojis, no hashtags, no ALL CAPS (except acronyms like DMV, AI), no em dashes, no stage directions or parentheses.',
       '',
       'JSON SCHEMA:',
-      '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Brand/App Name') + '","setting":"cafe|gym|office|bakery|outdoor|home|street|studio","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":' + (isDialogueHint ? 'true' : 'false') + ',"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"short beat","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"' + (isDialogueHint ? 'two-shot' : 'speaker-closeup') + '|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"Exact natural spoken English line"}]}'
+      '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Brand/App Name') + '","setting":"cafe|gym|office|bakery|outdoor|home|street|studio","customBackground":"2-4 word place ONLY if prompt specifies a custom location outside the 8 built-ins (e.g. ski gondola, beach, barbershop, bowling alley) else empty string","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":' + (isDialogueHint ? 'true' : 'false') + ',"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"short beat","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"' + (isDialogueHint ? 'two-shot' : 'speaker-closeup') + '|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"Exact natural spoken English line"}]}'
     ].join('\n');
   }
 
@@ -456,7 +481,12 @@
       };
     });
 
-    const setting = VALID_SETTINGS.has(rawPlan.setting) ? rawPlan.setting : detectSetting(prompt);
+    const aiCustomBg = String(rawPlan.customBackground || '').trim().slice(0, 48);
+    const detectedCustomBg = extractCustomBackground(prompt);
+    const customBackground = (aiCustomBg && !BUILTIN_PLACE_RE.test(aiCustomBg)) ? aiCustomBg : detectedCustomBg;
+    const setting = customBackground
+      ? 'custom'
+      : (VALID_SETTINGS.has(rawPlan.setting) && rawPlan.setting !== 'custom' ? rawPlan.setting : detectSetting(prompt));
 
     // Enforce exact quoted brand name if the user explicitly put their company name in quotes!
     const quotedBrand = extractQuotedBrand(prompt);
@@ -536,6 +566,10 @@
       prompt,
       brand: finalBrand,
       setting,
+      customBackground,
+      customBgImages: [],
+      customBgIdx: 0,
+      customBgImage: null,
       accent,
       cta: String(rawPlan.cta || 'Try It Now').slice(0, 26),
       offerBadge: String(rawPlan.offerBadge || '').slice(0, 36),
@@ -801,6 +835,7 @@
     extractQuotedBrand,
     extractBrandFromPrompt,
     extractProductPitch,
+    extractCustomBackground,
     buildLocalFallback,
     normalizePlan,
     normalizeVoiceId,

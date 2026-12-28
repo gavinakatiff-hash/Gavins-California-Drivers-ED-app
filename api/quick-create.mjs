@@ -2,20 +2,56 @@
  * Vercel Serverless Function for Quick Create — Custom Animated Commercial Studio
  *
  * Endpoints:
- *   GET  /api/quick-create?action=config  -> returns engine capabilities
- *   POST /api/quick-create action="tts"   -> Studio-grade 44.1kHz human neural voices:
- *                                            Tier 1: Supertone Supertonic-3 (10 CD-quality 44.1kHz WAV human voices F1-F5/M1-M5)
- *                                            Tier 2: KittenML KittenTTS-2 at pure 1.0x native speed (24kHz WAV)
- *                                            Tier 3: Microsoft Multilingual / en-US Neural safety net (MP3)
- *   POST /api/quick-create action="script"-> Free AI scriptwriter backup
+ *   GET  /api/quick-create?action=config              -> returns engine capabilities
+ *   GET  /api/quick-create?action=bg-search&q=<place> -> searches free CC-licensed photos for any custom background
+ *   GET  /api/quick-create?action=bg-img&url=<url>    -> taint-free allowlisted image proxy for canvas MP4 export
+ *   POST /api/quick-create action="tts"               -> Expressive human neural voices:
+ *                                                        Tier 1: Kokoro-82M ONNX (10 expressive non-monotone US voices, 24kHz WAV)
+ *                                                        Tier 2: Microsoft Multilingual Neural HD (expressive cloud voices)
+ *                                                        Tier 3: Supertone Supertonic-3 (44.1kHz WAV)
+ *                                                        Tier 4: KittenTTS-2 / Google last resort
+ *   POST /api/quick-create action="script"            -> Free AI scriptwriter backup
  */
 
 export const maxDuration = 60;
 
+const KOKORO_TTS_BASE = "https://yakhyo-kokoro-onnx.hf.space";
 const KITTEN_TTS_BASE = "https://kittenml-kittentts-demo.hf.space";
 const SUPERTONIC_BASE = "https://arjunbroepic-supertonic-3-cpu.hf.space";
 const EDGE_TTS_BASE = "https://innoai-edge-tts-text-to-speech.hf.space";
 const POLLINATIONS_TEXT_URL = "https://text.pollinations.ai/openai";
+
+// Tier 1: 10 expressive, non-monotone Kokoro-82M US English voices (TTS Arena top-rated, CPU WAV)
+const KOKORO_VOICES = {
+  ava: "af_heart",         // Warm, lively, expressive female
+  emma: "af_bella",        // Smooth, rich, conversational female
+  jenny: "af_sarah",       // Soft, natural, friendly female
+  aria: "af_aoede",        // Resonant, confident female
+  michelle: "af_nova",     // Clear, velvety female
+  guy: "am_michael",       // Warm, expressive American male
+  andrew: "am_michael",    // Legacy alias
+  brian: "am_fenrir",      // Deep, rich, dynamic male
+  christopher: "am_onyx",  // Deep, velvety bass male
+  eric: "am_eric",         // Warm, conversational male
+  steffan: "am_adam",      // Smooth, classic baritone male
+};
+
+// Tier 2: Expressive Microsoft Multilingual Neural HD backup voices
+const EDGE_HD_VOICES = {
+  ava: "en-US-AvaMultilingualNeural - en-US (Female)",
+  emma: "en-US-EmmaMultilingualNeural - en-US (Female)",
+  jenny: "en-US-AvaMultilingualNeural - en-US (Female)",
+  aria: "en-US-EmmaMultilingualNeural - en-US (Female)",
+  michelle: "en-US-AvaMultilingualNeural - en-US (Female)",
+  guy: "en-US-BrianMultilingualNeural - en-US (Male)",
+  andrew: "en-US-BrianMultilingualNeural - en-US (Male)",
+  brian: "en-US-BrianMultilingualNeural - en-US (Male)",
+  christopher: "en-US-AndrewMultilingualNeural - en-US (Male)",
+  eric: "en-US-BrianMultilingualNeural - en-US (Male)",
+  steffan: "en-US-AndrewMultilingualNeural - en-US (Male)",
+};
+
+const BG_ALLOWED_HOST_RE = /^(?:api\.openverse\.org|upload\.wikimedia\.org|thumb\.wikimedia\.org|live\.staticflickr\.com|farm\d+\.staticflickr\.com|images\.unsplash\.com|cdn\.pixabay\.com|images\.pexels\.com|i\.imgur\.com)$/i;
 
 // Tier 1: 10 curated deeper, warmer, smooth podcast-style English voices (KittenML KittenTTS-2, 24kHz WAV)
 const KITTEN_VOICES = {
@@ -167,8 +203,9 @@ async function callGradioAudio(baseUrl, endpoint, data, timeoutMs = 18000) {
           const arr = Array.isArray(parsed) ? parsed : [parsed];
           let url = null;
           for (const item of arr) {
-            if (item && typeof item === "object" && (item.url || item.path)) {
-              url = item.url || `${baseUrl}/gradio_api/file=${item.path}`;
+            const val = item && typeof item === "object" && item.value && typeof item.value === "object" ? item.value : item;
+            if (val && typeof val === "object" && (val.url || val.path)) {
+              url = val.url || `${baseUrl}/gradio_api/file=${val.path}`;
               break;
             }
           }
@@ -178,6 +215,8 @@ async function callGradioAudio(baseUrl, endpoint, data, timeoutMs = 18000) {
           const bytes = new Uint8Array(await audioRes.arrayBuffer());
           if (bytes.byteLength < 1000) throw new Error("Audio too small");
           const isWav = bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
+          const isMp3 = (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0);
+          if (!isWav && !isMp3) throw new Error("Unexpected non-audio payload");
           return { bytes, contentType: isWav ? "audio/wav" : "audio/mpeg" };
         } else if (line.startsWith("data:") && evt === "error") {
           throw new Error("Gradio synthesis error");
@@ -197,6 +236,11 @@ function smoothTextForSpeech(text) {
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 600);
+}
+
+async function callKokoroTts(text, voiceKey) {
+  const voiceId = KOKORO_VOICES[voiceKey] || KOKORO_VOICES.ava;
+  return callGradioAudio(KOKORO_TTS_BASE, "speak", [smoothTextForSpeech(text), voiceId, 1.04, "wav"], 18000);
 }
 
 async function callKittenTts(text, voiceKey) {
@@ -249,16 +293,118 @@ async function fetchGoogleFallbackMp3(text) {
   return merged;
 }
 
+async function searchCustomBackgrounds(query) {
+  const q = String(query || "").replace(/[^a-zA-Z0-9\s,'&-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+  if (!q) return [];
+  const results = [];
+  const seen = new Set();
+
+  // 1. Openverse CC-licensed photography (free, no API key, rich real locations like "ski gondola")
+  try {
+    const ovUrl = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=14&mature=false`;
+    const r = await fetch(ovUrl, { headers: { "User-Agent": "QuickCreate/5.1 (https://gavinakatiff.com)" } });
+    if (r.ok) {
+      const data = await r.json();
+      for (const item of data.results || []) {
+        const imgUrl = item.thumbnail || item.url;
+        const w = Number(item.width) || 0;
+        const h = Number(item.height) || 0;
+        if (!imgUrl || seen.has(imgUrl) || w < 500 || h < 350) continue;
+        try {
+          const parsed = new URL(imgUrl);
+          if (parsed.protocol !== "https:" || !BG_ALLOWED_HOST_RE.test(parsed.hostname)) continue;
+        } catch { continue; }
+        seen.add(imgUrl);
+        results.push({ url: imgUrl, title: String(item.title || q).slice(0, 60), width: w, height: h });
+        if (results.length >= 6) break;
+      }
+    }
+  } catch (err) {
+    console.warn("[Openverse bg search failed]", err.message);
+  }
+
+  // 2. Wikimedia Commons fallback if Openverse returned fewer than 2 photos
+  if (results.length < 2) {
+    try {
+      const wmUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1280&format=json`;
+      const r = await fetch(wmUrl, { headers: { "User-Agent": "QuickCreate/5.1 (https://gavinakatiff.com)" } });
+      if (r.ok) {
+        const data = await r.json();
+        const pages = Object.values((data.query && data.query.pages) || {});
+        for (const p of pages) {
+          const ii = (p.imageinfo && p.imageinfo[0]) || {};
+          const mime = ii.mime || "";
+          const imgUrl = ii.thumburl || ii.url;
+          const w = Number(ii.width) || 0;
+          const h = Number(ii.height) || 0;
+          if (!imgUrl || seen.has(imgUrl) || !/^image\/(jpeg|png|webp)$/.test(mime) || w < 650 || h < 450) continue;
+          try {
+            const parsed = new URL(imgUrl);
+            if (parsed.protocol !== "https:" || !BG_ALLOWED_HOST_RE.test(parsed.hostname)) continue;
+          } catch { continue; }
+          seen.add(imgUrl);
+          results.push({ url: imgUrl, title: String(p.title || q).replace(/^File:/, "").slice(0, 60), width: w, height: h });
+          if (results.length >= 6) break;
+        }
+      }
+    } catch (err) {
+      console.warn("[Wikimedia bg search failed]", err.message);
+    }
+  }
+  return results;
+}
+
 export async function GET(request) {
   const url = new URL(request.url);
-  if (url.searchParams.get("action") === "config") {
+  const action = url.searchParams.get("action");
+
+  if (action === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v5.0",
+      engine: "quick-create-custom-animation-v5.1",
       free: true,
-      ttsEngine: "supertonic-3",
+      ttsEngine: "kokoro-82m",
+      customBackgrounds: true,
       voices: Object.keys(VOICE_CHAINS).filter((v) => v !== "andrew"),
     });
   }
+
+  if (action === "bg-search") {
+    const q = url.searchParams.get("q") || "";
+    const images = await searchCustomBackgrounds(q);
+    return jsonResponse({ query: q, images }, 200);
+  }
+
+  if (action === "bg-img") {
+    const rawTarget = url.searchParams.get("url") || "";
+    let parsed;
+    try {
+      parsed = new URL(rawTarget);
+    } catch {
+      return jsonResponse({ error: "Invalid image URL" }, 400);
+    }
+    if (parsed.protocol !== "https:" || !BG_ALLOWED_HOST_RE.test(parsed.hostname)) {
+      return jsonResponse({ error: "Image host not allowed" }, 403);
+    }
+    try {
+      const res = await fetch(parsed.toString(), {
+        headers: { "User-Agent": "QuickCreate/5.1 (https://gavinakatiff.com)", Accept: "image/*" },
+      });
+      if (!res.ok) return jsonResponse({ error: `Upstream ${res.status}` }, 502);
+      const ct = res.headers.get("content-type") || "image/jpeg";
+      if (!ct.startsWith("image/")) return jsonResponse({ error: "Upstream did not return an image" }, 502);
+      const bytes = await res.arrayBuffer();
+      return new Response(bytes, {
+        status: 200,
+        headers: {
+          "Content-Type": ct,
+          "Cache-Control": "public, max-age=3600",
+        },
+      });
+    } catch (err) {
+      return jsonResponse({ error: err.message || "Image fetch failed" }, 502);
+    }
+  }
+
   return jsonResponse({ error: "Unsupported GET action" }, 400);
 }
 
@@ -267,37 +413,61 @@ export async function POST(request) {
     const body = await request.json().catch(() => null);
     if (!body) return jsonResponse({ error: "Invalid JSON body" }, 400);
 
-    // 1. Studio-Grade 44.1kHz Human Voice Stack:
-    //    Tier 1: Supertone Supertonic-3 (44.1kHz CD-quality uncompressed WAV, zero vocoder warble!)
-    //    Tier 2: KittenML KittenTTS-2 at pure 1.0x native speed (24kHz WAV)
-    //    Tier 3: Microsoft en-US Neural safety net
-    //    Tier 4: Google TTS last resort
+    // 1. Expressive Non-Monotone Human Voice Stack:
+    //    Tier 1: Kokoro-82M ONNX (TTS Arena top-rated expressive US voices, 24kHz WAV, retried once for consistency)
+    //    Tier 2: Microsoft Multilingual Neural HD (expressive cloud voices)
+    //    Tier 3: Supertone Supertonic-3 (44.1kHz WAV)
+    //    Tier 4: KittenTTS-2 (1.0x) / Google TTS last resort
     if (body.action === "tts") {
       const text = String(body.text || "").replace(/\s+/g, " ").trim().slice(0, 600);
       if (!text) return jsonResponse({ error: "Missing narration text" }, 400);
       const voiceKey = String(body.voice || "ava").toLowerCase();
-      const chain = VOICE_CHAINS[voiceKey] || VOICE_CHAINS.ava;
       const rate = Math.max(-10, Math.min(15, Number(body.rate) || 0));
 
       let audioBytes = null;
       let contentType = "audio/wav";
-      let providerUsed = "supertonic-3";
+      let providerUsed = "kokoro-82m";
 
-      // Tier 1: Supertone Supertonic-3 (try twice to preserve exact character voice on transient hiccups)
+      // Tier 1: Kokoro-82M ONNX (try twice to keep exact expressive voice)
       for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await callKokoroTts(text, voiceKey);
+          audioBytes = res.bytes;
+          contentType = res.contentType;
+          providerUsed = "kokoro-82m";
+          break;
+        } catch (err) {
+          console.warn(`[Kokoro-82M attempt ${attempt + 1} failed]`, err.message);
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 350));
+        }
+      }
+
+      // Tier 2: Microsoft Multilingual Neural HD (expressive conversational backup)
+      if (!audioBytes) {
+        try {
+          const hdVoice = EDGE_HD_VOICES[voiceKey] || EDGE_HD_VOICES.ava;
+          const res = await callEdgeTtsOnce(smoothTextForSpeech(text), hdVoice, rate);
+          audioBytes = res.bytes;
+          contentType = res.contentType;
+          providerUsed = "edge-multilingual-hd";
+        } catch (err) {
+          console.warn("[Edge Multilingual HD failed]", err.message);
+        }
+      }
+
+      // Tier 3: Supertone Supertonic-3 (44.1kHz WAV backup)
+      if (!audioBytes) {
         try {
           const res = await callSupertonicTts(text, voiceKey);
           audioBytes = res.bytes;
           contentType = res.contentType;
           providerUsed = "supertonic-3";
-          break;
         } catch (err) {
-          console.warn(`[Supertonic-3 attempt ${attempt + 1} failed]`, err.message);
-          if (attempt === 0) await new Promise((r) => setTimeout(r, 350));
+          console.warn("[Supertonic-3 failed]", err.message);
         }
       }
 
-      // Tier 2: KittenML KittenTTS-2 at pure 1.0x speed
+      // Tier 4: KittenTTS-2 (1.0x)
       if (!audioBytes) {
         try {
           const res = await callKittenTts(text, voiceKey);
@@ -309,22 +479,7 @@ export async function POST(request) {
         }
       }
 
-      // Tier 3: Edge-TTS native en-US Neural safety net
-      if (!audioBytes) {
-        for (let i = 0; i < Math.min(2, chain.length); i++) {
-          try {
-            const res = await callEdgeTtsOnce(text, chain[i], rate);
-            audioBytes = res.bytes;
-            contentType = res.contentType;
-            providerUsed = "edge-neural-en-us";
-            break;
-          } catch (err) {
-            console.warn(`[EdgeTTS ${chain[i]} failed]`, err.message);
-          }
-        }
-      }
-
-      // Tier 4: Google TTS last resort
+      // Last resort: Google TTS
       if (!audioBytes) {
         providerUsed = "google-tts-last-resort";
         contentType = "audio/mpeg";
@@ -358,7 +513,7 @@ export async function POST(request) {
       const sys = [
         "You are an elite direct-response & viral UGC commercial scriptwriter who makes businesses sound undeniably worth trying.",
         "Return ONLY valid JSON (no markdown fences) matching:",
-        '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Name') + '","setting":"cafe|gym|office|bakery|outdoor|home|street|studio","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":' + (isDialogueHint ? 'true' : 'false') + ',"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"label","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"' + (isDialogueHint ? 'two-shot' : 'speaker-closeup') + '|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"natural spoken US English"}]}',
+        '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Name') + '","setting":"cafe|gym|office|bakery|outdoor|home|street|studio","customBackground":"2-4 word place if prompt names a custom location like ski gondola or beach else empty","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":' + (isDialogueHint ? 'true' : 'false') + ',"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"label","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"' + (isDialogueHint ? 'two-shot' : 'speaker-closeup') + '|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"natural spoken US English"}]}',
         "Rules: Make the business sound genuinely impressive through CONCRETE PROOF (visible results, time saved, effortless quality, contrast vs the annoying old way) — NEVER empty hype or weak filler. " +
           (isDialogueHint
             ? "2-PERSON DIALOGUE: Set isDialogue=true, provide 2 characters in cast with distinct voices, alternate speakerIdx 0 and 1, and keep strict continuity so nobody reacts to something not yet mentioned. "

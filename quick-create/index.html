@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/quick-create/styles.css?v=28" />
+  <link rel="stylesheet" href="/quick-create/styles.css?v=29" />
 </head>
 <body>
   <div class="app-shell">
@@ -108,7 +108,7 @@
           <div id="progressFill" class="progress-fill"></div>
         </div>
         <div class="status-foot">
-          <span id="progressDetail" class="muted-xs">Custom 2D Character Studio · Supertonic-3 44.1kHz Studio Voices</span>
+          <span id="progressDetail" class="muted-xs">Custom 2D Character Studio · Kokoro-82M Expressive Voices</span>
           <button id="cancelBtn" type="button" class="btn btn-ghost btn-xs">Cancel</button>
         </div>
       </section>
@@ -160,7 +160,8 @@
               <option value="1:1">Format: 1:1 IG Square</option>
               <option value="16:9">Format: 16:9 Wide</option>
             </select>
-            <select id="settingPicker" class="inline-select" title="Change illustrated background">
+            <select id="settingPicker" class="inline-select" title="Change background scene">
+              <option value="custom">Setting: Custom Scene</option>
               <option value="cafe">Setting: Coffee Shop</option>
               <option value="office">Setting: Modern Office</option>
               <option value="home">Setting: Cozy Living Room</option>
@@ -179,6 +180,14 @@
         </div>
 
         <input type="range" id="timelineScrubber" min="0" max="10" step="0.05" value="0" aria-label="Video timeline" />
+
+        <!-- Custom Prompt Background Picker (type any location: ski gondola, beach, barbershop, etc.) -->
+        <div class="custom-bg-bar">
+          <span class="custom-bg-label">Custom Background</span>
+          <input id="customBgInput" type="text" class="custom-bg-input" placeholder="Type any place (e.g. ski gondola, tropical beach, barbershop, bowling alley)..." maxlength="60" />
+          <button id="applyCustomBgBtn" type="button" class="btn btn-secondary btn-sm">Use Scene</button>
+          <button id="nextCustomBgBtn" type="button" class="btn btn-ghost btn-sm hidden" title="Try another photo of this scene">↻ Next Photo</button>
+        </div>
 
         <!-- Live Cast Customization Studio -->
         <div id="castCustomizerCard" class="cast-customizer hidden">
@@ -221,9 +230,9 @@
           <ul>
             <li><strong>Audio-driven lip-sync characters</strong> that talk back &amp; forth in 2-person dialogues (blinking, head movement, gestures)</li>
             <li><strong>Live animated phone mockup</strong> visually showcasing your actual app/business features</li>
-            <li><strong>8 detailed illustrated environments</strong> (Coffee Shop, Modern Office, Living Room, Neighborhood Driveway, Fitness Gym, Artisan Bakery, Sunlit Park, Podcast Studio)</li>
+            <li><strong>Any custom background from your prompt</strong> (ski gondola, beach, barbershop, rooftop, etc.) plus 8 built-in illustrated locations</li>
             <li><strong>Full character customization</strong> — 13 realistic hairstyles, 6 outfits, skin &amp; color swatches, glasses, and custom names</li>
-            <li><strong>10 studio-grade 44.1kHz human voices</strong> powered by Supertone Supertonic-3 + native 1080p export for Instagram Posts (4:5 &amp; 1:1), Reels (9:16), and YouTube (16:9)</li>
+            <li><strong>10 expressive Kokoro-82M human voices</strong> + native 1080p export for Instagram Posts (4:5 &amp; 1:1), Reels (9:16), and YouTube (16:9)</li>
           </ul>
         </div>
         <div class="modal-footer">
@@ -236,8 +245,8 @@
   <!-- Toast -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script defer src="/quick-create/js/story-engine.js?v=28"></script>
-  <script defer src="/quick-create/js/character-engine.js?v=28"></script>
-  <script defer src="/quick-create/js/app.js?v=28"></script>
+  <script defer src="/quick-create/js/story-engine.js?v=29"></script>
+  <script defer src="/quick-create/js/character-engine.js?v=29"></script>
+  <script defer src="/quick-create/js/app.js?v=29"></script>
 </body>
 </html>
