@@ -56,11 +56,12 @@
   const OUTFIT_SWATCHES = ['#6366f1', '#ec4899', '#0ea5e9', '#10b981', '#334155', '#d97706', '#9f1239', '#e2e8f0'];
 
   const ANGLES = [
-    'Open mid-conversation with a genuine, curious question about how the product actually works.',
-    'Open with one person impressed by seeing the product work live on a phone screen.',
-    'Open with a relatable everyday frustration that the other person solves immediately.',
-    'Open with playful skepticism that turns into excitement once the concrete features are explained.',
-    'Open with a casual, authentic friend-to-friend recommendation.'
+    'RESULT-FIRST ENVY HOOK: Open with Speaker A genuinely blown away by an undeniable result Speaker B just got — then reveal the business as the secret.',
+    'SKEPTIC-TO-BELIEVER ARC: Open with the #1 annoying headache of the old way, have one person act skeptical ("Wait, what is the catch?"), and win them over with concrete proof.',
+    'CAUGHT-IN-THE-ACT DISCOVERY: Open mid-moment as one person sees the other getting an effortless win right in front of them, leading straight into how this business delivers.',
+    'BEFORE-VS-AFTER CONTRAST: Contrast how slow, frustrating, or overpriced the old way is against how noticeably better this business makes it.',
+    'INSIDER RECOMMENDATION: Open like a friend letting you in on the best-kept secret they wish they had found months ago, backed by concrete specifics.',
+    'OBJECTION-BUSTER: Open with a bold, believable result from this business, immediately voice the #1 customer doubt (cost, time, or quality), and knock it down naturally.'
   ];
 
   // Rich default looks per voice so characters automatically start with distinct hair & outfits
@@ -160,7 +161,7 @@
 
   function extractProductPitch(prompt) {
     const raw = String(prompt || '').trim();
-    const actionRe = /\b(?:that|which)\s+((?:helps?|lets?|allows?|makes?|turns?|tracks?|builds?|finds?|delivers?|bakes?|sells?|connects?|saves?|teaches?|generates?|creates?|fixes?|cleans?|books?|plans?|organizes?|automates?|gives?|offers?|provides?|serves?|roasts?|designs?|prints?|ships?|manages?|counts?|guides?|preps?|prepares?|matches?|monitors?|protects?|trains?|coaches?|handles?|simplifies?|speeds?)\b[^.!?;]{6,85})/i;
+    const actionRe = /\b(?:that|which)\s+((?:comes?|brings?|helps?|lets?|allows?|makes?|turns?|tracks?|builds?|finds?|delivers?|bakes?|sells?|connects?|saves?|teaches?|generates?|creates?|fixes?|cleans?|washes?|details?|repairs?|upgrades?|transforms?|boosts?|cuts?|removes?|books?|plans?|organizes?|automates?|gives?|offers?|provides?|serves?|roasts?|designs?|prints?|ships?|manages?|counts?|guides?|preps?|prepares?|matches?|monitors?|protects?|trains?|coaches?|handles?|simplifies?|speeds?)\b[^.!?;]{6,85})/i;
     const m = raw.match(actionRe);
     if (!m) return '';
     // Cut off before any trailing meta-instruction joined by "and make sure..." / "and have..." / "so it..."
@@ -172,34 +173,69 @@
     return clause;
   }
 
+  function detectBusinessCategory(prompt) {
+    const l = String(prompt || '').toLowerCase();
+    if (/\b(bakery|croissant|bread|cake|coffee|cafe|latte|espresso|restaurant|pizza|burger|taco|sushi|catering|food|cookie|matcha|tea)\b/.test(l)) return 'food';
+    if (/\b(detailing|car wash|auto|mechanic|lawn|landscap|clean|maid|plumb|roof|hvac|pressure wash|handyman|barber|salon|spa|massage|dental|mover|driveway|yard)\b/.test(l)) return 'service';
+    if (/\b(gym|workout|fitness|pilates|yoga|hiit|lift|reps|protein|trainer|coach|nutrition|weight|run|marathon)\b/.test(l)) return 'fitness';
+    if (/\b(dmv|permit|driver|drivers ed|tutor|course|class|school|exam|sat|study|learn|test prep|lesson)\b/.test(l)) return 'edu';
+    if (/\b(app|software|saas|ai|tool|platform|website|automation|dashboard|plugin|tracker|generator)\b/.test(l)) return 'app';
+    return 'general';
+  }
+
+  function extractOfferBadge(prompt) {
+    const raw = String(prompt || '');
+    const patterns = [
+      /\b(buy\s+\d+\s+get\s+\d+\s+free)\b/i,
+      /\b(\d+%\s*off(?:\s+\w+){0,2})\b/i,
+      /\b(free\s+(?:trial|quote|estimate|delivery|shipping|consultation|demo))\b/i,
+      /\b(100%\s*free|totally\s*free|free\s+to\s+try)\b/i,
+      /\b(same[- ]day\s+(?:service|delivery|booking))\b/i,
+      /\b(money[- ]back\s+guarantee|no\s+contracts?)\b/i
+    ];
+    for (const re of patterns) {
+      const m = raw.match(re);
+      if (m) return m[1].trim();
+    }
+    return '';
+  }
+
   function buildSystemPrompt(durationSec, defaultVoice, seed, quotedBrand) {
     const sceneCount = durationSec === 10 ? 3 : durationSec === 30 ? 6 : 9;
-    const wordTarget = durationSec === 10 ? '22-30' : durationSec === 30 ? '70-85' : '140-165';
+    const wordTarget = durationSec === 10 ? '26-34' : durationSec === 30 ? '74-94' : '148-178';
     const perSceneSec = Number((durationSec / sceneCount).toFixed(1));
     const angle = ANGLES[seed % ANGLES.length];
 
+    const structureGuide = durationSec === 10
+      ? '3-SCENE ARC: Scene 1 = Stop-scroll hook about a vivid result or pain -> Scene 2 = Concrete proof of what makes this business standout -> Scene 3 = Genuine personal endorsement + low-friction CTA.'
+      : durationSec === 30
+      ? '6-SCENE PERSUASION ARC: Scene 1 = Stop-scroll result/pain hook -> Scene 2 = Specific reveal of what the business actually does -> Scene 3 = Realistic customer skepticism/objection ("Wait, what is the catch?" / cost / effort / quality doubt) -> Scene 4 = Concrete proof that crushes the doubt -> Scene 5 = Undeniable emotional/practical payoff -> Scene 6 = Confident friend-level endorsement + compelling CTA.'
+      : '9-SCENE PERSUASION ARC: Scene 1 = Stop-scroll hook -> Scene 2 = Relatable frustration of the old way -> Scene 3 = Specific reveal of the business -> Scene 4 = Concrete walkthrough of how smooth/high-quality it is -> Scene 5 = Realistic customer objection -> Scene 6 = Proof knockdown -> Scene 7 = Standout bonus detail/quality -> Scene 8 = Trust & social proof ("everyone I told switched") -> Scene 9 = Confident personal endorsement + clear CTA.';
+
     return [
-      'You are a creative director for an animated explainer & social commercial studio.',
-      'Turn the user request into a vivid, natural, 100% prompt-faithful English animated commercial script in STRICT JSON (no markdown fences).',
+      'You are an elite direct-response & viral UGC ad scriptwriter who turns businesses into must-try brands.',
+      'Turn the user request into a deeply convincing, natural, 100% prompt-faithful American English animated commercial script in STRICT JSON (no markdown fences).',
       '',
-      'STRICT RULES:',
-      '1. NEVER echo, quote, or repeat the user\'s video/style/casting instructions aloud (NEVER repeat phrases like "2 people talking", "make sure it...", "in a cafe", "sound natural", etc.). Only talk about the actual product/business in natural spoken American English.',
-      '2. EXACT BRAND NAME: ' + (quotedBrand
+      'PERSUASION & CRAFT RULES:',
+      '1. MAKE THE BUSINESS SOUND UNDENIABLY GREAT: Position the business as the smartest, highest-quality, most reliable choice in its space through CONCRETE PROOF (visible results, time saved, effortless convenience, standout craftsmanship, or specific details from the prompt) — NEVER empty corporate hype ("revolutionary", "game-changer", "world-class", "cutting-edge", "unmatched").',
+      '2. PROVEN CONVERSION ARC & CONTINUITY: ' + structureGuide + ' CRITICAL: Keep strict conversational continuity — never have a speaker react to a feature or brand the other speaker has not introduced yet!',
+      '3. HOOK ANGLE: ' + angle,
+      '4. ZERO WEAK FILLER: NEVER write generic lines like "it\'s honestly so easy", "I use it every day", "this new thing", "handles the rest", "looking for something better", "stop scrolling", or "made with real care". Every single line must make the viewer want THIS specific business more.',
+      '5. NEVER ECHO PROMPT DIRECTIONS: Never repeat meta-instructions aloud (no "2 people talking", "make sure it...", "in a coffee shop", "sound natural"). Talk ONLY about the real product/business.',
+      '6. EXACT BRAND NAME: ' + (quotedBrand
         ? 'The user explicitly specified the exact company/product name "' + quotedBrand + '". You MUST set "brand" to "' + quotedBrand + '" verbatim and use that EXACT name whenever mentioned — NEVER rename, spell differently, or invent another company name.'
         : 'Use the EXACT company/app/product name from the prompt as "brand" — NEVER rename, alter, or invent a different brand name.'),
-      '3. ACTUALLY EXPLAIN WHAT THE PRODUCT/APP/BUSINESS DOES in clear, concrete, everyday speech using the specific product details from the prompt. ZERO generic clichés ("Looking for something better?", "Stop scrolling!", "No gimmicks", "Made with real care").',
-      '4. CREATIVE VARIETY: ' + angle,
-      '5. CAST & DIALOGUE: If the prompt mentions 2 people / 2 ppl / two friends / 2 guys / 2 girls / coworkers / talking / chatting / conversation / interview / skit, set isDialogue=true and create 2 characters in "cast" with distinct voices (female: ava/emma/jenny/aria/michelle; male: guy/brian/christopher/eric/steffan — e.g. "2 guys" -> guy & brian; "2 women" -> ava & emma; default 2 people -> ava & guy). Alternate speakerIdx (0 and 1) naturally across scenes!',
-      '6. If solo (no 2 people requested), set isDialogue=false, put 1 character in "cast" using voice "' + normalizeVoiceId(defaultVoice) + '", and use speakerIdx=0 for all scenes.',
-      '7. LIVE PRODUCT DEMO MOCKUP: Fill "appDemo" with 3 short, specific, concrete steps/features of what the user\'s app/business actually does (max 34 chars each) and a punchy "demoTitle" (max 24 chars) so the animated phone/card mockup on screen visually demonstrates their actual product!',
-      '8. CAMERA SHOTS: Mix shots naturally: "two-shot" (both talking), "speaker-closeup" (active speaker close-up), "phone-demo" (character beside live animated mockup of the app/product), and "cta-finale" (final scene ONLY).',
-      '9. PACING: Return EXACTLY ' + sceneCount + ' scenes totaling ' + durationSec + 's (~' + perSceneSec + 's each), ' + wordTarget + ' total spoken words.',
-      '10. SOUND LIKE REAL PEOPLE: Write the way two American friends actually talk out loud. Use contractions (it\'s, you\'re, I\'ve, don\'t), casual everyday words, and short natural reactions ("Wait, seriously?", "Okay, that\'s actually smart.", "Huh, I didn\'t know that."). Each line must directly respond to the line before it, like a real back-and-forth. Vary line length (3-18 words). No sales-pitch voice, no buzzwords, no exclamation mark on every line.',
-      '11. NEVER SAY CHARACTER NAMES OUT LOUD AND NEVER PUT "Name:" PREFIXES IN NARRATION. The speaker is already tracked by speakerIdx — put ONLY the spoken words in "narration". Never have a character say their own name or repeat the other person\'s name (no "Hey Marcus", "Wait, Chloe", "Right, Sam?", or "Marcus: ..."). Real friends just talk directly without saying names.',
-      '12. Say the brand name at most twice in the whole script. Write narration as plain spoken text: no emojis, no hashtags, no ALL CAPS words (except real acronyms like DMV), no em dashes, no stage directions or parentheses.',
+      '7. CAST & DIALOGUE: If the prompt mentions 2 people / 2 ppl / two friends / 2 guys / 2 girls / coworkers / talking / chatting / conversation / interview / skit, set isDialogue=true and create 2 characters in "cast" with distinct voices (female: ava/emma/jenny/aria/michelle; male: guy/brian/christopher/eric/steffan — e.g. "2 guys" -> guy & brian; "2 women" -> ava & emma; default 2 people -> ava & guy). Alternate speakerIdx (0 and 1) naturally across scenes!',
+      '8. If solo (no 2 people requested), set isDialogue=false, put 1 character in "cast" using voice "' + normalizeVoiceId(defaultVoice) + '", and use speakerIdx=0 for all scenes.',
+      '9. ON-SCREEN PROOF CARD ("appDemo" & "offerBadge"): Fill "appDemo" with 3 crisp, persuasive, benefit-first proof points tailored to this exact business (max 34 chars each — e.g., "Comes right to your driveway", "Spotless interior & exterior", "Booked online in 60 seconds") and a sharp "demoTitle" (max 24 chars). Set "offerBadge" to the prompt\'s promo if given, or a punchy trust badge like "Top-Rated Quality" / "Fast & Hassle-Free" / "Free to Try".',
+      '10. CAMERA SHOTS: Mix shots naturally: "two-shot" (both talking), "speaker-closeup" (active speaker close-up), "phone-demo" (character beside live on-screen proof card), and "cta-finale" (final scene ONLY).',
+      '11. PACING: Return EXACTLY ' + sceneCount + ' scenes totaling ' + durationSec + 's (~' + perSceneSec + 's each), ' + wordTarget + ' total spoken words.',
+      '12. SOUND LIKE REAL HUMANS, NOT AN AD VOICE: Use contractions (it\'s, you\'re, I\'ve, don\'t, didn\'t), natural rhythm, and genuine reactions ("Wait, seriously?", "Okay, no wonder.", "Alright, I\'m sold."). Each line must directly react to the line before it. Vary line length (4-19 words).',
+      '13. NEVER SAY CHARACTER NAMES OUT LOUD AND NEVER PUT "Name:" PREFIXES IN NARRATION. Put ONLY spoken words in "narration" — no "Marcus: ...", no "Hey Chloe", no "Right, Sam?". Names belong ONLY in the cast array.',
+      '14. Say the brand name 1 to 2 times naturally in the whole script (never spam it). Plain spoken text only: no emojis, no hashtags, no ALL CAPS (except acronyms like DMV, AI), no em dashes, no stage directions or parentheses.',
       '',
       'JSON SCHEMA:',
-      '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Brand/App Name') + '","setting":"cafe|gym|office|bakery|outdoor|studio","accentColor":"#hex","cta":"2-4 word CTA","offerBadge":"short offer or empty","caption":"social post caption + 4 hashtags","isDialogue":true/false,"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"What app does","steps":["Concrete step 1","Concrete step 2","Concrete step 3"]},"scenes":[{"beat":"short beat","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"two-shot|speaker-closeup|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"Exact natural spoken English line"}]}'
+      '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Brand/App Name') + '","setting":"cafe|gym|office|bakery|outdoor|studio","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":true/false,"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"short beat","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"two-shot|speaker-closeup|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"Exact natural spoken English line"}]}'
     ].join('\n');
   }
 
@@ -504,6 +540,8 @@
     // Strictly extract ONLY genuine product-action description — NEVER echo meta-prompt instructions!
     const doesText = extractProductPitch(raw);
     const hasDoes = Boolean(doesText);
+    const category = detectBusinessCategory(raw);
+    const offerBadge = extractOfferBadge(raw);
     const setting = detectSetting(raw);
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -517,52 +555,121 @@
           : [{ name: 'Chloe', voice: 'ava' }, { name: 'Marcus', voice: 'guy' }])
       : [{ name: soloMeta ? soloMeta.defaultName : 'Chloe', voice: normVoice }];
 
-    const demoSteps = [
-      hasBrand ? `Open ${brand} in seconds` : 'Get started in seconds',
-      hasDoes ? doesText.slice(0, 36) : 'Fast, effortless experience',
-      'Ready whenever you need it'
-    ];
+    // Category-tailored persuasive copy (result-first hook, realistic objection, concrete proof, strong CTA)
+    const CAT_COPY = {
+      food: {
+        cta: 'Order Fresh Today',
+        badge: offerBadge || 'Fresh Made Daily',
+        steps: [hasDoes ? doesText.slice(0, 34) : 'Fresh small-batch quality', 'Real ingredients, zero shortcuts', 'Easy pickup or local order'],
+        dHook: [`Okay, where did you get that? It smells unreal.`, `Hold on, why does everyone keep raving about this spot lately?`],
+        dObj: [`Wait, is it actually worth the hype, or is it just pretty for photos?`, `Okay, be honest, is it actually that good or are you exaggerating?`],
+        dProof: [`I'm serious, one bite and you taste the difference right away. Everything's made fresh with zero shortcuts.`, `Not even close. You can tell they actually care about quality, and the prices are totally fair too.`],
+        dPayoff: [`Alright, I'm going there before they sell out today.`, `Say less, I'm definitely grabbing some this weekend.`],
+        sHook: [`If you haven't tried ${hasBrand ? brand : 'this place'} yet, you are seriously missing out.`]
+      },
+      service: {
+        cta: 'Book in 60 Sec',
+        badge: offerBadge || '5-Star Local Pros',
+        steps: [hasDoes ? doesText.slice(0, 34) : 'Pro results, zero hassle', 'Fast, reliable scheduling', 'Guaranteed attention to detail'],
+        dHook: [`Wait, how did you get that looking brand new without losing your whole weekend?`, `Hold on, who did you call for that? Because that looks way cleaner than anywhere else.`],
+        dObj: [`Yeah, but let me guess, it cost a fortune and took forever to book?`, `Wait, what's the catch? Good service usually has a three-week waitlist.`],
+        dProof: [`That's the crazy part. Booking took under a minute, they showed up right on time, and the attention to detail was next level.`, `Zero catch. Fair upfront pricing, super dependable crew, and they leave everything spotless.`],
+        dPayoff: [`Okay, that saves me hours of headache. Send me their info right now.`, `Honestly, finding people you can actually trust is rare. I'm booking them this week.`],
+        sHook: [`Stop wasting your whole weekend dealing with unreliable companies.`]
+      },
+      fitness: {
+        cta: 'Start Training Today',
+        badge: offerBadge || 'Real Measurable Results',
+        steps: [hasDoes ? doesText.slice(0, 34) : 'Smarter, faster progress', 'Built for real schedules', 'Consistent results you can see'],
+        dHook: [`Okay, what changed? You've been way more consistent and it's actually showing.`, `Wait, how are you hitting new personal records every single week lately?`],
+        dObj: [`I don't know, I've tried fitness stuff before and I always burn out after two weeks.`, `Wait, isn't that only for hardcore gym people with two hours a day?`],
+        dProof: [`Not at all. It fits straight into a busy schedule, keeps you locked in without guesswork, and you see real progress fast.`, `That's why I actually stuck with it. Zero fluff, clear guidance, and every session actually counts.`],
+        dPayoff: [`Alright, that's exactly what I've been needing. I'm trying it today.`, `Okay, you officially convinced me. Send me the link.`],
+        sHook: [`If you're tired of putting in the work and barely seeing results, look at what actually fixed it for me.`]
+      },
+      edu: {
+        cta: 'Start Learning Free',
+        badge: offerBadge || 'Pass With Confidence',
+        steps: [hasDoes ? doesText.slice(0, 34) : 'Clear, bite-sized prep', 'Focuses on what really matters', 'Walk in 100% confident'],
+        dHook: [`Wait, you already passed on your first try? How did you study so fast?`, `Hold on, you went from stressed out to totally confident in a couple days?`],
+        dObj: [`Wait, isn't it just another boring wall of text you forget five minutes later?`, `Really? Most study tools waste hours on stuff that isn't even on the real test.`],
+        dProof: [`Not this one. It breaks everything down clearly, drills the exact areas you miss, and makes it stick without the stress.`, `Zero boring filler. Every single minute actually prepares you for the real thing.`],
+        dPayoff: [`No wonder you breezed right through it. I need that before my test.`, `Okay, that would save me so much stress. I'm signing up right now.`],
+        sHook: [`Passing doesn't have to take weeks of boring cramming when you prep the smart way.`]
+      },
+      app: {
+        cta: 'Try It Free',
+        badge: offerBadge || 'Fast · Effortless · Proven',
+        steps: [hasDoes ? doesText.slice(0, 34) : 'Done in seconds, not hours', 'Zero steep learning curve', 'Pro-grade output every time'],
+        dHook: [`Hold on, you finished all of that in ten minutes? How?`, `Wait, how are you cranking out work that looks this sharp so fast?`],
+        dObj: [`Okay, what's the catch? Tools like that are usually clunky or cost a fortune.`, `Wait, seriously? Don't you need a whole tutorial just to set it up?`],
+        dProof: [`Not at all. You jump straight in, get clean, polished results in seconds, and it saves hours every single week.`, `Zero setup headache. It does the heavy lifting automatically so everything comes out looking pro.`],
+        dPayoff: [`That alone would save me half my week. Send me the link right now.`, `Okay, that's a complete no-brainer. I'm switching today.`],
+        sHook: [`Why spend hours doing this the hard way when you can get better results in a fraction of the time?`]
+      },
+      general: {
+        cta: 'Check It Out',
+        badge: offerBadge || 'Trusted Quality',
+        steps: [hasDoes ? doesText.slice(0, 34) : 'Built for standout results', 'Fast, reliable, zero stress', 'Customers keep coming back'],
+        dHook: [`Wait, where did you find that? That's way nicer than anything else I've seen.`, `Hold on, how did that turn out so well without all the usual hassle?`],
+        dObj: [`Okay, be honest, what's the catch? Usually quality like that costs way too much.`, `Wait, is it actually worth switching from what everyone else uses?`],
+        dProof: [`Zero catch. The quality speaks for itself, the pricing makes total sense, and they actually deliver what they promise.`, `Hands down yes. Once you experience how smooth and reliable they are, you don't go back.`],
+        dPayoff: [`Alright, I'm sold. Send me their link right now.`, `Okay, no wonder everyone keeps recommending them. I'm checking them out today.`],
+        sHook: [`Once you see the difference real quality makes, it's hard to settle for anything less.`]
+      }
+    };
+
+    const cc = CAT_COPY[category] || CAT_COPY.general;
+    const demoSteps = cc.steps;
 
     let scenes;
     if (isDialogue) {
-      // Natural friend-to-friend back-and-forth: reactive, casual, no names spoken aloud
       const explain = hasDoes
         ? (hasBrand
-            ? pick([`It's called ${brand}. It basically ${doesText}.`, `It's ${brand}. It ${doesText}, and it's honestly so easy.`])
-            : pick([`Oh, it's this new thing I found. It basically ${doesText}.`, `It ${doesText}, and it's honestly so easy.`]))
+            ? pick([`I switched to ${brand}. It ${doesText}, and the quality is genuinely on another level.`, `It's ${brand}. It ${doesText}, and it's easily the smartest switch I've made all year.`])
+            : pick([`It literally ${doesText}, and the results are on another level.`, `It ${doesText}, and it's easily the best upgrade I've found all year.`]))
         : (hasBrand
-            ? pick([`Oh, it's ${brand}. I use it pretty much every day now.`, `It's called ${brand}. Honestly, I can't believe I didn't find it sooner.`])
-            : `Oh, it's this new thing I found. I use it pretty much every day now.`);
+            ? pick([`I switched to ${brand}, and honestly, I wish I'd found them months ago.`, `It's ${brand}. The quality and speed are genuinely on another level.`])
+            : `I finally switched to a better option, and I wish I'd found them months ago.`);
       const pool = [
-        { beat: 'Hook', speakerIdx: 0, emotion: 'curious', shot: 'two-shot', demoStepIdx: 0, narration: pick([`Okay, what are you looking at? You've been smiling at your phone for like five minutes.`, `Wait, what is that? That looks way easier than what I've been doing.`, `Hold on, how'd you get that done so fast?`]) },
-        { beat: 'Explain', speakerIdx: 1, emotion: 'happy', shot: 'phone-demo', demoStepIdx: 1, narration: explain },
-        { beat: 'Reaction', speakerIdx: 0, emotion: 'surprised', shot: 'speaker-closeup', demoStepIdx: 1, narration: pick([`Huh. And that actually works?`, `Wait, seriously? That's it?`, `No way. How does that even work?`]) },
-        { beat: 'Walkthrough', speakerIdx: 1, emotion: 'excited', shot: 'phone-demo', demoStepIdx: 2, narration: pick([`Yeah, you just open it up and it walks you through everything. Took me like a minute to figure out.`, `Look, you just tap here, and it handles the rest. That's literally the whole thing.`]) },
-        { beat: 'Benefit', speakerIdx: 0, emotion: 'happy', shot: 'two-shot', demoStepIdx: 2, narration: pick([`Okay, that's actually really smart. I need that.`, `Honestly, that would save me so much time.`, `Alright, you got me. Send me the link.`]) },
-        { beat: 'CTA', speakerIdx: 1, emotion: 'excited', shot: 'cta-finale', demoStepIdx: 2, narration: hasBrand ? pick([`Just look up ${brand}. You'll see what I mean.`, `Grab ${brand}. The link's right below.`]) : `Seriously, try it. The link's right below.` }
+        { beat: 'Hook', speakerIdx: 0, emotion: 'curious', shot: 'two-shot', demoStepIdx: 0, narration: pick(cc.dHook) },
+        { beat: 'Reveal', speakerIdx: 1, emotion: 'happy', shot: 'phone-demo', demoStepIdx: 0, narration: explain },
+        { beat: 'Objection', speakerIdx: 0, emotion: 'thinking', shot: 'speaker-closeup', demoStepIdx: 1, narration: pick(cc.dObj) },
+        { beat: 'Proof', speakerIdx: 1, emotion: 'excited', shot: 'phone-demo', demoStepIdx: 1, narration: pick(cc.dProof) },
+        { beat: 'Payoff', speakerIdx: 0, emotion: 'happy', shot: 'two-shot', demoStepIdx: 2, narration: pick(cc.dPayoff) },
+        { beat: 'CTA', speakerIdx: 1, emotion: 'excited', shot: 'cta-finale', demoStepIdx: 2, narration: hasBrand ? (offerBadge ? `Check out ${brand} right below, they've got ${offerBadge} going right now.` : `Seriously, give ${brand} one shot through the link below. You won't go back.`) : `Seriously, check the link below. Once you try it, you won't go back.` }
       ];
-      const ctaByFirst = { beat: 'CTA', speakerIdx: 0, emotion: 'excited', shot: 'cta-finale', demoStepIdx: 2, narration: hasBrand ? pick([`Okay, I'm getting ${brand} right now.`, `Alright, I'm downloading ${brand} tonight.`]) : `Okay, I'm getting it right now.` };
+      const ctaByFirst = {
+        beat: 'CTA', speakerIdx: 0, emotion: 'excited', shot: 'cta-finale', demoStepIdx: 2,
+        narration: hasBrand
+          ? (offerBadge ? `Wait, ${offerBadge}? Say less, I'm trying ${brand} right below.` : `Okay, I'm officially sold. I'm checking out ${brand} right now.`)
+          : `Okay, I'm officially sold. I'm checking the link below right now.`
+      };
       scenes = durationSec === 10
         ? [pool[0], pool[1], ctaByFirst]
         : durationSec === 30
         ? pool
-        : [...pool.slice(0, 4),
-           { beat: 'Doubt', speakerIdx: 0, emotion: 'thinking', shot: 'speaker-closeup', demoStepIdx: 0, narration: `I don't know, I've tried stuff like this before and it never sticks.` },
-           { beat: 'Details', speakerIdx: 1, emotion: 'happy', shot: 'phone-demo', demoStepIdx: 0, narration: `Same, but this one's different. There's nothing to learn, it just works the first time.` },
-           pool[4],
-           { beat: 'Agree', speakerIdx: 1, emotion: 'happy', shot: 'two-shot', demoStepIdx: 2, narration: `Right? I keep telling everyone about it. The link's right below.` },
-           ctaByFirst];
+        : [
+            pool[0],
+            { beat: 'Old Way', speakerIdx: 1, emotion: 'thinking', shot: 'two-shot', demoStepIdx: 0, narration: `I used to waste so much time and money dealing with mediocre options that never delivered.` },
+            { beat: 'Reveal', speakerIdx: 0, emotion: 'curious', shot: 'speaker-closeup', demoStepIdx: 0, narration: `Same, that's why I stopped bothering. So what actually changed?` },
+            { ...pool[1], speakerIdx: 1 },
+            pool[2],
+            pool[3],
+            pool[4],
+            { beat: 'Social Proof', speakerIdx: 1, emotion: 'happy', shot: 'phone-demo', demoStepIdx: 2, narration: `Everyone I've recommended them to ends up texting me thanking me a week later.` },
+            ctaByFirst
+          ];
     } else {
-      const name = hasBrand ? brand : 'this';
       const pool = [
-        { beat: 'Hook', speakerIdx: 0, emotion: 'excited', shot: 'speaker-closeup', demoStepIdx: 0, narration: pick([`Okay, I have to show you something I've been using a lot lately.`, `So, I finally found something that actually makes this easier.`]) },
-        { beat: 'Demo', speakerIdx: 0, emotion: 'happy', shot: 'phone-demo', demoStepIdx: 1, narration: hasDoes ? (hasBrand ? `It's called ${name}, and it ${doesText}.` : `Basically, it ${doesText}.`) : (hasBrand ? `It's called ${brand}, and honestly, it just makes everything simpler.` : `Honestly, it just makes everything so much simpler.`) },
-        { beat: 'Ease', speakerIdx: 0, emotion: 'curious', shot: 'speaker-closeup', demoStepIdx: 1, narration: `No complicated setup, no figuring things out. You just get started.` },
-        { beat: 'Features', speakerIdx: 0, emotion: 'excited', shot: 'phone-demo', demoStepIdx: 2, narration: `See? You tap here, and it takes care of the rest in a few seconds.` },
-        { beat: 'Results', speakerIdx: 0, emotion: 'happy', shot: 'speaker-closeup', demoStepIdx: 2, narration: `I didn't expect to like it this much, but I use it pretty much every day now.` },
-        { beat: 'Why Switch', speakerIdx: 0, emotion: 'excited', shot: 'phone-demo', demoStepIdx: 0, narration: `Whether you're just starting out or you've been doing this for years, it fits right in.` },
-        { beat: 'Trust', speakerIdx: 0, emotion: 'happy', shot: 'speaker-closeup', demoStepIdx: 2, narration: `Honestly, I wish I'd found it sooner.` },
-        { beat: 'CTA', speakerIdx: 0, emotion: 'excited', shot: 'cta-finale', demoStepIdx: 2, narration: hasBrand ? `Give ${brand} a try. The link's right below.` : `Give it a try. The link's right below.` }
+        { beat: 'Hook', speakerIdx: 0, emotion: 'excited', shot: 'speaker-closeup', demoStepIdx: 0, narration: pick(cc.sHook) },
+        { beat: 'Reveal', speakerIdx: 0, emotion: 'happy', shot: 'phone-demo', demoStepIdx: 0, narration: hasDoes ? (hasBrand ? `${brand} ${doesText}, with the kind of quality you notice immediately.` : `It ${doesText}, with the kind of quality you notice immediately.`) : (hasBrand ? `${brand} delivers the kind of standout quality and reliability you notice from day one.` : `It delivers the kind of standout quality and reliability you notice from day one.`) },
+        { beat: 'Proof', speakerIdx: 0, emotion: 'curious', shot: 'speaker-closeup', demoStepIdx: 1, narration: pick(cc.dProof) },
+        { beat: 'Value', speakerIdx: 0, emotion: 'excited', shot: 'phone-demo', demoStepIdx: 1, narration: `No hidden hoops, no wasted time, and zero compromises on the final result.` },
+        { beat: 'Trust', speakerIdx: 0, emotion: 'happy', shot: 'speaker-closeup', demoStepIdx: 2, narration: `It's the reason people who try it once end up recommending it to everyone they know.` },
+        { beat: 'Difference', speakerIdx: 0, emotion: 'excited', shot: 'phone-demo', demoStepIdx: 0, narration: `You get fast turnaround, fair pricing, and results you're genuinely proud to show off.` },
+        { beat: 'Payoff', speakerIdx: 0, emotion: 'happy', shot: 'speaker-closeup', demoStepIdx: 2, narration: `Once you experience how smooth this feels, you'll wonder why you waited so long.` },
+        { beat: 'CTA', speakerIdx: 0, emotion: 'excited', shot: 'cta-finale', demoStepIdx: 2, narration: hasBrand ? (offerBadge ? `Tap below to grab ${offerBadge} with ${brand} today.` : `Give ${brand} one try through the link below and see the difference for yourself.`) : `Tap the link below and see the difference for yourself.` }
       ];
       scenes = durationSec === 10
         ? [pool[0], pool[1], pool[7]]
@@ -577,9 +684,9 @@
         brand,
         setting,
         accentColor: '#6366f1',
-        cta: 'Try It Now',
-        offerBadge: '',
-        caption: hasDoes ? `${brand} — ${doesText}.\n\n#SmallBusiness #Reels #TikTok` : `${brand} — try it today!\n\n#SmallBusiness #Reels #TikTok`,
+        cta: cc.cta,
+        offerBadge: cc.badge,
+        caption: hasDoes ? `${brand} — ${doesText}. Tap the link to experience the difference!\n\n#SmallBusiness #MustTry #Reels` : `${brand} — standout quality, zero hassle. Tap the link to see why everyone's switching!\n\n#SmallBusiness #MustTry #Reels`,
         isDialogue,
         cast,
         appDemo: { demoTitle: brand, steps: demoSteps },
