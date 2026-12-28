@@ -367,10 +367,11 @@ export async function GET(request) {
 
   if (action === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v5.3",
+      engine: "quick-create-custom-animation-v5.4",
       free: true,
       ttsEngine: "kokoro-82m",
-      illustratedScenes: 17,
+      illustratedScenes: 18,
+      seatedCharacters: true,
       musicBeats: ["upbeat", "lofi", "hiphop", "acoustic", "tropical", "cinematic", "none"],
       voices: Object.keys(VOICE_CHAINS).filter((v) => v !== "andrew"),
     });
@@ -521,7 +522,7 @@ export async function POST(request) {
       const sys = [
         "You are an elite direct-response & viral UGC commercial scriptwriter who makes businesses sound undeniably worth trying.",
         "Return ONLY valid JSON (no markdown fences) matching:",
-        '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Name') + '","setting":"gondola|car|beach|airplane|restaurant|salon|garage|space|library|cafe|gym|office|bakery|outdoor|home|street|studio","customBackground":"2-4 word place ONLY if prompt names a location outside the 17 built-ins else empty","musicVibe":"upbeat|lofi|hiphop|acoustic|tropical|cinematic|none","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":' + (isDialogueHint ? 'true' : 'false') + ',"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"label","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"' + (isDialogueHint ? 'two-shot' : 'speaker-closeup') + '|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"natural spoken US English"}]}',
+        '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Name') + '","setting":"gondola|park-bench|car|beach|airplane|restaurant|salon|garage|space|library|cafe|gym|office|bakery|outdoor|home|street|studio","customBackground":"2-4 word place ONLY if prompt names a location outside the 18 built-ins else empty","musicVibe":"upbeat|lofi|hiphop|acoustic|tropical|cinematic|none","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":' + (isDialogueHint ? 'true' : 'false') + ',"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"label","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"' + (isDialogueHint ? 'two-shot' : 'speaker-closeup') + '|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"natural spoken US English"}]}',
         "Rules: Make the business sound genuinely impressive through CONCRETE PROOF (visible results, time saved, effortless quality, contrast vs the annoying old way) — NEVER empty hype or weak filler. " +
           (isDialogueHint
             ? "2-PERSON DIALOGUE: Set isDialogue=true, provide 2 characters in cast with distinct voices, alternate speakerIdx 0 and 1, and keep strict continuity so nobody reacts to something not yet mentioned. "

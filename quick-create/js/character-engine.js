@@ -138,6 +138,7 @@
     if (setting && setting !== 'custom') return setting;
     const q = String(customBg || '').toLowerCase();
     if (/\b(ski|gondola|chairlift|ski\s*lift|snowboard|alps|snow|mountain|lodge)\b/.test(q)) return 'gondola';
+    if (/\b(park\s*bench|on\s+(?:a|the)\s+bench|bench)\b/.test(q)) return 'park-bench';
     if (/\b(car|driving|road\s*trip|suv|truck|vehicle|sedan|tesla|uber|commute|dashboard|minivan|jeep)\b/.test(q)) return 'car';
     if (/\b(beach|ocean|sea|surf|island|tropical|yacht|boat|sunset|coast|pool|boardwalk)\b/.test(q)) return 'beach';
     if (/\b(plane|airplane|flight|jet|airport|train|subway|bus|cabin)\b/.test(q)) return 'airplane';
@@ -156,8 +157,19 @@
     return 'custom';
   }
 
+  function getSeatedBenchType(resolved, plan) {
+    if (resolved === 'gondola') return 'gondola';
+    if (resolved === 'home') return 'home';
+    if (resolved === 'park-bench') return 'park-bench';
+    if (resolved === 'outdoor') {
+      const p = String((plan && plan.prompt) || '') + ' ' + String((plan && plan.customBackground) || '');
+      if (/\b(bench|sit|sitting|seated)\b/i.test(p)) return 'park-bench';
+    }
+    return '';
+  }
+
   function isOpenFloorSetting(resolved) {
-    return resolved === 'outdoor' || resolved === 'street' || resolved === 'beach';
+    return resolved === 'outdoor' || resolved === 'street' || resolved === 'beach' || resolved === 'park-bench';
   }
 
   function drawEnvironment(ctx, w, h, setting, accent, elapsed, scale, plan) {
@@ -283,15 +295,13 @@
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(0, 0, w * 0.065, h);
       ctx.fillRect(w * 0.935, 0, w * 0.065, h);
-      // Center rear window mullion + warm padded ski bench behind characters
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
-      ctx.fillRect(w * 0.495, h * 0.11, w * 0.012, h * 0.56);
-      // Cabin interior lower rear wall + padded seat backrest
+      // Center rear window mullion + lower gondola interior back wall (actual bench is drawn right under seated characters!)
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+      ctx.fillRect(w * 0.495, h * 0.11, w * 0.012, h * 0.55);
       ctx.fillStyle = '#273449';
-      ctx.fillRect(0, h * 0.61, w, h * 0.39);
-      ctx.fillStyle = '#b91c1c'; // classic alpine gondola bench upholstery!
-      roundRect(ctx, w * 0.08, h * 0.63, w * 0.84, h * 0.13, 10 * scale);
-      ctx.fill();
+      ctx.fillRect(0, h * 0.62, w, h * 0.38);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, h * 0.62, w, 6 * scale);
     } else if (resolved === 'car') {
       // ---- 2D ILLUSTRATED INSIDE A MOVING CAR (passing scenery, headrests, dashboard & steering wheel!) ----
       // Bright daytime sky seen through car windows
@@ -1124,7 +1134,7 @@
       warmGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
       ctx.fillStyle = warmGlow;
       ctx.fillRect(0, 0, w, h);
-    } else if (resolved === 'outdoor') {
+    } else if (resolved === 'outdoor' || resolved === 'park-bench') {
       // Sunlit city park: golden afternoon sky, sun halo, drifting clouds, distant skyline, leafy trees, winding path & park bench
       const sky = ctx.createLinearGradient(0, 0, 0, h * 0.68);
       sky.addColorStop(0, '#0284c7');
@@ -1180,15 +1190,17 @@
       ctx.closePath();
       ctx.fill();
 
-      // Classic wooden park bench + iron lamppost (mid-ground)
-      const bnX = w * 0.36, bnY = h * 0.59;
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(bnX + 8 * scale, bnY, 4 * scale, 26 * scale);
-      ctx.fillRect(bnX + 76 * scale, bnY, 4 * scale, 26 * scale);
-      ctx.fillStyle = '#92400e';
-      roundRect(ctx, bnX, bnY, 88 * scale, 7 * scale, 2 * scale); ctx.fill();
-      roundRect(ctx, bnX, bnY + 9 * scale, 88 * scale, 7 * scale, 2 * scale); ctx.fill();
-      roundRect(ctx, bnX - 3 * scale, bnY + 18 * scale, 94 * scale, 6 * scale, 2 * scale); ctx.fill();
+      // Classic wooden park bench in mid-ground ONLY when characters are standing (when seated, full foreground bench is drawn under them!)
+      if (!getSeatedBenchType(resolved, plan)) {
+        const bnX = w * 0.36, bnY = h * 0.59;
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(bnX + 8 * scale, bnY, 4 * scale, 26 * scale);
+        ctx.fillRect(bnX + 76 * scale, bnY, 4 * scale, 26 * scale);
+        ctx.fillStyle = '#92400e';
+        roundRect(ctx, bnX, bnY, 88 * scale, 7 * scale, 2 * scale); ctx.fill();
+        roundRect(ctx, bnX, bnY + 9 * scale, 88 * scale, 7 * scale, 2 * scale); ctx.fill();
+        roundRect(ctx, bnX - 3 * scale, bnY + 18 * scale, 94 * scale, 6 * scale, 2 * scale); ctx.fill();
+      }
 
       // Wrought-iron park lamppost
       const lpX = w * 0.64;
@@ -1279,14 +1291,11 @@
       ctx.lineTo(lx + 22 * scale, h * 0.25); ctx.lineTo(lx - 22 * scale, h * 0.25);
       ctx.closePath(); ctx.fill();
 
-      // Plush sofa silhouette behind characters
-      const sfY = h * 0.56;
-      ctx.fillStyle = '#78716c';
-      roundRect(ctx, w * 0.06, sfY, w * 0.88, h * 0.24, 18 * scale);
-      ctx.fill();
-      ctx.fillStyle = '#a8a29e';
-      roundRect(ctx, w * 0.12, sfY + 12 * scale, w * 0.36, h * 0.14, 12 * scale); ctx.fill();
-      roundRect(ctx, w * 0.52, sfY + 12 * scale, w * 0.36, h * 0.14, 12 * scale); ctx.fill();
+      // Warm hardwood floor + baseboard (actual plush sofa is drawn cleanly aligned under the seated characters!)
+      ctx.fillStyle = '#4a3525';
+      ctx.fillRect(0, h * 0.66, w, h * 0.34);
+      ctx.fillStyle = '#e7e5e4';
+      ctx.fillRect(0, h * 0.65, w, 7 * scale);
     } else if (resolved === 'street') {
       // Sunny neighborhood driveway & suburban home (great for auto detailing, lawn, home & local services!)
       const sky = ctx.createLinearGradient(0, 0, 0, h * 0.56);
@@ -1479,43 +1488,193 @@
     ctx.restore();
   }
 
-  // Foreground table / car dashboard / gondola rail / airplane tray drawn IN FRONT OF lower waist
-  // so characters actually sit INSIDE the gondola, car, cafe, office, or studio!
-  // Open places (outdoor, street, beach) have no counter so characters always stay out in the open.
+  // ---- Full-Scale Bench / Sofa Aligned Directly Under Seated Characters' Hips & Feet ----
+  // Drawn BEHIND the seated characters so their hips rest on the seat, their knees bend naturally
+  // over the front edge, and their feet plant on the floor — ZERO wall blocking them!
+  function drawSeatedBench(ctx, w, h, benchType, charY, charScale, accent) {
+    if (!benchType) return;
+    ctx.save();
+    const s = charScale;
+    const seatY = charY + 162 * s;
+    const floorY = charY + 308 * s;
+    const legH = Math.max(24 * s, floorY - (seatY + 26 * s));
+
+    if (benchType === 'gondola') {
+      // Ribbed dark metal ski gondola cabin floor under the bench & boots
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(w * 0.065, seatY + 22 * s, w * 0.87, h - (seatY + 22 * s));
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 2 * s;
+      for (let fy = seatY + 46 * s; fy < h; fy += 18 * s) {
+        ctx.beginPath(); ctx.moveTo(w * 0.07, fy); ctx.lineTo(w * 0.93, fy); ctx.stroke();
+      }
+
+      const bx = w * 0.09, bw = w * 0.82;
+      // Brushed-steel gondola bench support legs down to cabin floor
+      ctx.fillStyle = '#475569';
+      [bx + 26 * s, bx + bw - 38 * s].forEach((lx) => {
+        roundRect(ctx, lx, seatY + 20 * s, 12 * s, legH + 6 * s, 3 * s);
+        ctx.fill();
+      });
+      // Horizontal steel under-frame bar
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(bx + 18 * s, seatY + 24 * s, bw - 36 * s, 10 * s);
+
+      // Padded alpine red backrest cushion behind seated characters' backs
+      const backH = 112 * s;
+      ctx.fillStyle = '#991b1b';
+      roundRect(ctx, bx, seatY - backH, bw, backH + 4 * s, 12 * s);
+      ctx.fill();
+      ctx.fillStyle = '#b91c1c';
+      roundRect(ctx, bx + 6 * s, seatY - backH + 6 * s, bw - 12 * s, backH - 12 * s, 9 * s);
+      ctx.fill();
+      // Subtle quilted stitch lines on backrest
+      ctx.strokeStyle = 'rgba(127, 29, 29, 0.55)';
+      ctx.lineWidth = 2 * s;
+      [0.25, 0.5, 0.75].forEach((rx) => {
+        ctx.beginPath();
+        ctx.moveTo(bx + bw * rx, seatY - backH + 10 * s);
+        ctx.lineTo(bx + bw * rx, seatY - 6 * s);
+        ctx.stroke();
+      });
+
+      // Projecting 3D cushioned bench seat surface right under their hips!
+      ctx.fillStyle = '#dc2626';
+      roundRect(ctx, bx - 6 * s, seatY - 6 * s, bw + 12 * s, 26 * s, 9 * s);
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      roundRect(ctx, bx - 2 * s, seatY - 6 * s, bw + 4 * s, 9 * s, 5 * s);
+      ctx.fill();
+      // Front edge bevel shadow
+      ctx.fillStyle = '#7f1d1d';
+      roundRect(ctx, bx - 6 * s, seatY + 14 * s, bw + 12 * s, 10 * s, 4 * s);
+      ctx.fill();
+    } else if (benchType === 'park-bench') {
+      const bx = w * 0.08, bw = w * 0.84;
+      // Soft ground shadow under park bench
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, floorY + 2 * s, bw * 0.5, 13 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Wrought-iron bench legs & backrest stanchions down to park path
+      ctx.fillStyle = '#1e293b';
+      [bx + 24 * s, bx + bw - 36 * s].forEach((lx) => {
+        roundRect(ctx, lx, seatY - 110 * s, 12 * s, 118 * s + legH, 4 * s);
+        ctx.fill();
+      });
+      // Center support strut
+      ctx.fillRect(w * 0.5 - 5 * s, seatY - 104 * s, 10 * s, 114 * s);
+
+      // 3 warm cedar wooden backrest slats
+      [0, 1, 2].forEach((i) => {
+        const sy = seatY - 106 * s + i * 33 * s;
+        ctx.fillStyle = i % 2 === 0 ? '#92400e' : '#78350f';
+        roundRect(ctx, bx, sy, bw, 25 * s, 5 * s);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(254, 243, 199, 0.12)';
+        ctx.fillRect(bx + 6 * s, sy + 2 * s, bw - 12 * s, 4 * s);
+      });
+
+      // Contoured wooden seat bench slats right under their hips!
+      ctx.fillStyle = '#b45309';
+      roundRect(ctx, bx - 8 * s, seatY - 6 * s, bw + 16 * s, 26 * s, 7 * s);
+      ctx.fill();
+      ctx.fillStyle = '#d97706';
+      roundRect(ctx, bx - 6 * s, seatY - 6 * s, bw + 12 * s, 9 * s, 4 * s);
+      ctx.fill();
+      ctx.fillStyle = '#78350f';
+      roundRect(ctx, bx - 8 * s, seatY + 14 * s, bw + 16 * s, 10 * s, 4 * s);
+      ctx.fill();
+
+      // Wrought-iron curved side armrests
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 7 * s;
+      ctx.lineCap = 'round';
+      [bx + 6 * s, bx + bw - 6 * s].forEach((ax) => {
+        ctx.beginPath();
+        ctx.moveTo(ax, seatY - 54 * s);
+        ctx.lineTo(ax, seatY + 12 * s);
+        ctx.stroke();
+      });
+    } else if (benchType === 'home') {
+      // Cozy woven living room area rug under their shoes
+      ctx.fillStyle = '#e7e5e4';
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, floorY + 2 * s, w * 0.44, 26 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = rgba(accent, 0.35);
+      ctx.lineWidth = 3 * s;
+      ctx.stroke();
+
+      const bx = w * 0.06, bw = w * 0.88;
+      // Tapered walnut sofa legs down to floor
+      ctx.fillStyle = '#3f2818';
+      [bx + 26 * s, bx + bw - 38 * s].forEach((lx) => {
+        roundRect(ctx, lx, seatY + 46 * s, 12 * s, Math.max(18 * s, floorY - (seatY + 42 * s)), 3 * s);
+        ctx.fill();
+      });
+
+      // Tall plush living room sofa backrest
+      ctx.fillStyle = '#64748b';
+      roundRect(ctx, bx + 14 * s, seatY - 126 * s, bw - 28 * s, 134 * s, 18 * s);
+      ctx.fill();
+      // Two plump back cushions
+      ctx.fillStyle = '#94a3b8';
+      roundRect(ctx, bx + 24 * s, seatY - 114 * s, (bw - 56 * s) * 0.49, 114 * s, 14 * s); ctx.fill();
+      roundRect(ctx, bx + 28 * s + (bw - 56 * s) * 0.51, seatY - 114 * s, (bw - 56 * s) * 0.49, 114 * s, 14 * s); ctx.fill();
+
+      // Accent throw pillow tucked on far left corner
+      ctx.save();
+      ctx.translate(bx + 54 * s, seatY - 34 * s);
+      ctx.rotate(-0.18);
+      ctx.fillStyle = accent;
+      roundRect(ctx, -22 * s, -22 * s, 44 * s, 44 * s, 10 * s);
+      ctx.fill();
+      ctx.restore();
+
+      // Plush sofa seat cushions right under hips + lower upholstered base
+      ctx.fillStyle = '#cbd5e1';
+      roundRect(ctx, bx + 18 * s, seatY - 8 * s, bw - 36 * s, 32 * s, 10 * s);
+      ctx.fill();
+      ctx.fillStyle = '#475569';
+      roundRect(ctx, bx + 12 * s, seatY + 18 * s, bw - 24 * s, 34 * s, 8 * s);
+      ctx.fill();
+
+      // Rounded sofa armrests on far left & right
+      ctx.fillStyle = '#64748b';
+      roundRect(ctx, bx, seatY - 56 * s, 32 * s, 106 * s, 14 * s); ctx.fill();
+      roundRect(ctx, bx + bw - 32 * s, seatY - 56 * s, 32 * s, 106 * s, 14 * s); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Foreground table / car dashboard / props drawn IN FRONT OF lower waist ONLY for counter/desk/car scenes!
+  // Open floor scenes (outdoor, street, beach) AND open seated bench scenes (gondola, park-bench, home sofa)
+  // have NO solid wall blocking characters so you clearly see them sitting or standing naturally!
   function drawForegroundTable(ctx, w, h, setting, accent, elapsed, scale, plan) {
     const resolved = resolveIllustratedSetting(setting, plan && plan.customBackground);
-    if (isOpenFloorSetting(resolved)) return;
+    if (isOpenFloorSetting(resolved) || getSeatedBenchType(resolved, plan)) {
+      // For ski gondola, add ONLY light side-corner framing & tucked ski poles on the far edge (zero wall!)
+      if (resolved === 'gondola') {
+        ctx.save();
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, 0, w * 0.055, h);
+        ctx.fillRect(w * 0.945, 0, w * 0.055, h);
+        // Subtle red alpine stripe on gondola cabin corner frame
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(w * 0.055, 0, 3 * scale, h);
+        ctx.fillRect(w * 0.945 - 3 * scale, 0, 3 * scale, h);
+        ctx.restore();
+      }
+      return;
+    }
     ctx.save();
     const isTallReels = h > w * 1.45;
     const isPortraitPost = !isTallReels && h > w * 1.15;
     const tableY = isTallReels ? h * 0.70 : isPortraitPost ? h * 0.76 : h * 0.75;
 
-    if (resolved === 'gondola') {
-      // Foreground ski gondola cabin ledge, steel grab bar & heated cabin sill!
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(0, tableY, w, h - tableY);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(0, tableY, w, 12 * scale);
-      // Brushed aluminum safety handrail across front of gondola cabin
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 6 * scale;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(w * 0.08, tableY - 12 * scale);
-      ctx.lineTo(w * 0.92, tableY - 12 * scale);
-      ctx.stroke();
-      ctx.fillStyle = '#64748b';
-      [w * 0.14, w * 0.86].forEach((rx) => {
-        ctx.fillRect(rx - 4 * scale, tableY - 12 * scale, 8 * scale, 16 * scale);
-      });
-      // Two bright ski poles / goggles resting on the gondola ledge
-      ctx.fillStyle = accent;
-      roundRect(ctx, w * 0.44, tableY - 10 * scale, 36 * scale, 13 * scale, 6 * scale);
-      ctx.fill();
-      ctx.fillStyle = '#38bdf8';
-      roundRect(ctx, w * 0.455, tableY - 7 * scale, 26 * scale, 7 * scale, 3 * scale);
-      ctx.fill();
-    } else if (resolved === 'car') {
+    if (resolved === 'car') {
       // Foreground car dashboard, steering wheel, glowing infotainment touchscreen & AC vents!
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
@@ -1769,11 +1928,12 @@
     ctx.restore();
   }
 
-  // ---- Anatomically Natural, Stylish Modern Human Character ----
+  // ---- Anatomically Natural, Stylish Modern Human Character (Standing OR Seated!) ----
   function drawCharacter(ctx, opts) {
     const {
-      x, y, scale, facing, character, isSpeaking, voiceEnergy, emotion, elapsed, localTime, charSeed, lookAtCamera, showGroundShadow
+      x, y, scale, facing, character, isSpeaking, voiceEnergy, emotion, elapsed, localTime, charSeed, lookAtCamera, showGroundShadow, pose
     } = opts;
+    const isSeated = pose === 'seated';
 
     const isFemale = character.gender ? character.gender === 'female' : FEMALE_VOICES.has(character.voice);
     const outfit = character.outfit || 'jacket';
@@ -1867,8 +2027,7 @@
     }
     ctx.restore();
 
-    // ---- 1b. NATURAL STANDING LEGS, OUTFIT-MATCHED PANTS, BELT & SHOES ----
-    // Always drawn underneath the waist hem so characters never look cut off in open scenes (park, driveway, closeups)!
+    // ---- 1b. NATURAL STANDING OR SEATED LEGS, OUTFIT-MATCHED PANTS, BELT & SHOES ----
     {
       const darkTop = shirt.toLowerCase() === '#334155' || shirt.toLowerCase() === '#1e293b';
       const pantsColor =
@@ -1877,74 +2036,162 @@
         outfit === 'hoodie' || outfit === 'tshirt' ? '#284266' :
         '#24344c';
       const pantsBack = shadeHex(pantsColor, -22);
+      const pantsKnee = shadeHex(pantsColor, 16);
       const shoeColor = outfit === 'blazer' ? '#1c1917' : '#f8fafc';
       const shoeTrim = outfit === 'blazer' ? '#44403c' : '#cbd5e1';
 
-      const hipY = 160 * scale;
-      const footY = 336 * scale;
-      const hipHalf = waistW * 1.03;
+      const hipY = 158 * scale;
+      const hipHalf = waistW * 1.04;
 
-      // Ground contact shadow when standing in open outdoor / driveway scenes
-      if (showGroundShadow) {
+      if (isSeated) {
+        // ---- SEATED POSE: Hips resting on bench/sofa, bent knees extending forward, calves & shoes planted on floor! ----
+        const seatLineY = 166 * scale;
+        const footY = 308 * scale;
+
+        // Soft seat contact shadow cast onto the bench cushion right beneath hips/thighs
         ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
         ctx.beginPath();
-        ctx.ellipse(2 * scale, footY + 3 * scale, hipHalf * 1.08, 11 * scale, 0, 0, Math.PI * 2);
+        ctx.ellipse(2 * scale, seatLineY + 6 * scale, hipHalf * 1.18, 9 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Floor contact shadows under seated shoes
+        const kneeY = 194 * scale;
+        const lKneeX = lookAtCamera ? -30 * scale : -16 * scale;
+        const rKneeX = lookAtCamera ? 30 * scale : 38 * scale;
+        const lAnkleX = lookAtCamera ? -28 * scale : -10 * scale;
+        const rAnkleX = lookAtCamera ? 28 * scale : 34 * scale;
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(lAnkleX + 4 * scale, footY + 2 * scale, 24 * scale, 6.5 * scale, 0, 0, Math.PI * 2);
+        ctx.ellipse(rAnkleX + 6 * scale, footY + 2 * scale, 24 * scale, 6.5 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Seated back/left thigh + bent calf down to floor
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = pantsBack;
+        ctx.lineWidth = (isFemale ? 27 : 31) * scale;
+        ctx.beginPath();
+        ctx.moveTo(-hipHalf * 0.52, hipY + 8 * scale);
+        ctx.quadraticCurveTo(lKneeX * 0.8, hipY + 14 * scale, lKneeX, kneeY);
+        ctx.lineTo(lAnkleX, footY - 12 * scale);
+        ctx.stroke();
+
+        // Left/back shoe planted flat on floor
+        ctx.fillStyle = shadeHex(shoeColor, -12);
+        roundRect(ctx, lAnkleX - 18 * scale, footY - 15 * scale, 42 * scale, 16 * scale, 7 * scale);
+        ctx.fill();
+        ctx.fillStyle = shoeTrim;
+        roundRect(ctx, lAnkleX - 18 * scale, footY - 3 * scale, 42 * scale, 4.5 * scale, 2 * scale);
+        ctx.fill();
+
+        // Seated front/right thigh + bent calf down to floor
+        ctx.strokeStyle = pantsColor;
+        ctx.lineWidth = (isFemale ? 28 : 32) * scale;
+        ctx.beginPath();
+        ctx.moveTo(hipHalf * 0.45, hipY + 8 * scale);
+        ctx.quadraticCurveTo(rKneeX * 0.78, hipY + 14 * scale, rKneeX, kneeY);
+        ctx.lineTo(rAnkleX, footY - 11 * scale);
+        ctx.stroke();
+
+        // Pelvis / seated lap union
+        ctx.fillStyle = pantsColor;
+        roundRect(ctx, -hipHalf, hipY - 2 * scale, hipHalf * 2, 30 * scale, 12 * scale);
+        ctx.fill();
+
+        // Subtle foreshortened knee highlights & crease shadows so the 90-degree seated bend reads crystal clear!
+        [lKneeX, rKneeX].forEach((kx, idx) => {
+          ctx.fillStyle = idx === 0 ? shadeHex(pantsBack, 16) : pantsKnee;
+          ctx.beginPath();
+          ctx.ellipse(kx, kneeY - 2 * scale, 13 * scale, 10 * scale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+          ctx.lineWidth = 2.2 * scale;
+          ctx.beginPath();
+          ctx.arc(kx, kneeY + 4 * scale, 12 * scale, Math.PI * 0.15, Math.PI * 0.85);
+          ctx.stroke();
+        });
+
+        // Right/front shoe planted flat on floor
+        ctx.fillStyle = shoeColor;
+        roundRect(ctx, rAnkleX - 16 * scale, footY - 14 * scale, 45 * scale, 17 * scale, 7.5 * scale);
+        ctx.fill();
+        ctx.fillStyle = shoeTrim;
+        roundRect(ctx, rAnkleX - 16 * scale, footY - 3 * scale, 45 * scale, 5 * scale, 2 * scale);
+        ctx.fill();
+
+        // Waist belt right at shirt hem
+        ctx.fillStyle = '#1e1b18';
+        ctx.fillRect(-waistW, 160 * scale, waistW * 2, 7 * scale);
+        ctx.fillStyle = '#cbd5e1';
+        roundRect(ctx, -6 * scale, 161 * scale, 12 * scale, 5 * scale, 1.5 * scale);
+        ctx.fill();
+      } else {
+        // ---- STANDING POSE: Full anatomical standing legs, pants, belt & shoes ----
+        const footY = 336 * scale;
+
+        if (showGroundShadow) {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+          ctx.beginPath();
+          ctx.ellipse(2 * scale, footY + 3 * scale, hipHalf * 1.08, 11 * scale, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Back leg (slightly stepped back & shaded for natural 3/4 depth)
+        ctx.fillStyle = pantsBack;
+        ctx.beginPath();
+        ctx.moveTo(-hipHalf + 2 * scale, hipY);
+        ctx.lineTo(-4 * scale, hipY);
+        ctx.bezierCurveTo(-6 * scale, 224 * scale, -12 * scale, 276 * scale, -14 * scale, footY - 12 * scale);
+        ctx.lineTo(-42 * scale, footY - 12 * scale);
+        ctx.bezierCurveTo(-46 * scale, 276 * scale, -hipHalf - 2 * scale, 224 * scale, -hipHalf + 2 * scale, hipY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Back shoe
+        ctx.fillStyle = shadeHex(shoeColor, -14);
+        roundRect(ctx, -45 * scale, footY - 16 * scale, 44 * scale, 16 * scale, 7 * scale);
+        ctx.fill();
+        ctx.fillStyle = shoeTrim;
+        ctx.fillRect(-45 * scale, footY - 4 * scale, 44 * scale, 4 * scale);
+
+        // Front leg (grounded casually forward)
+        ctx.fillStyle = pantsColor;
+        ctx.beginPath();
+        ctx.moveTo(-6 * scale, hipY);
+        ctx.lineTo(hipHalf - 2 * scale, hipY);
+        ctx.bezierCurveTo(hipHalf + 3 * scale, 226 * scale, 48 * scale, 278 * scale, 44 * scale, footY - 10 * scale);
+        ctx.lineTo(14 * scale, footY - 10 * scale);
+        ctx.bezierCurveTo(10 * scale, 278 * scale, 2 * scale, 226 * scale, -6 * scale, hipY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Hip / pelvis union + subtle trouser fold shading
+        ctx.fillStyle = pantsColor;
+        ctx.fillRect(-hipHalf + 2 * scale, hipY, hipHalf * 2 - 4 * scale, 32 * scale);
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.16)';
+        ctx.lineWidth = 2 * scale;
+        ctx.beginPath();
+        ctx.moveTo(2 * scale, hipY + 26 * scale);
+        ctx.quadraticCurveTo(4 * scale, hipY + 56 * scale, 10 * scale, hipY + 84 * scale);
+        ctx.stroke();
+
+        // Front shoe with crisp midsole
+        ctx.fillStyle = shoeColor;
+        roundRect(ctx, 11 * scale, footY - 14 * scale, 48 * scale, 17 * scale, 7.5 * scale);
+        ctx.fill();
+        ctx.fillStyle = shoeTrim;
+        roundRect(ctx, 11 * scale, footY - 3 * scale, 48 * scale, 5 * scale, 2 * scale);
+        ctx.fill();
+
+        // Subtle waist belt + buckle peek right at shirt hem
+        ctx.fillStyle = '#1e1b18';
+        ctx.fillRect(-waistW, 162 * scale, waistW * 2, 7 * scale);
+        ctx.fillStyle = '#cbd5e1';
+        roundRect(ctx, -6 * scale, 163 * scale, 12 * scale, 5 * scale, 1.5 * scale);
         ctx.fill();
       }
-
-      // Back leg (slightly stepped back & shaded for natural 3/4 depth)
-      ctx.fillStyle = pantsBack;
-      ctx.beginPath();
-      ctx.moveTo(-hipHalf + 2 * scale, hipY);
-      ctx.lineTo(-4 * scale, hipY);
-      ctx.bezierCurveTo(-6 * scale, 224 * scale, -12 * scale, 276 * scale, -14 * scale, footY - 12 * scale);
-      ctx.lineTo(-42 * scale, footY - 12 * scale);
-      ctx.bezierCurveTo(-46 * scale, 276 * scale, -hipHalf - 2 * scale, 224 * scale, -hipHalf + 2 * scale, hipY);
-      ctx.closePath();
-      ctx.fill();
-
-      // Back shoe
-      ctx.fillStyle = shadeHex(shoeColor, -14);
-      roundRect(ctx, -45 * scale, footY - 16 * scale, 44 * scale, 16 * scale, 7 * scale);
-      ctx.fill();
-      ctx.fillStyle = shoeTrim;
-      ctx.fillRect(-45 * scale, footY - 4 * scale, 44 * scale, 4 * scale);
-
-      // Front leg (grounded casually forward)
-      ctx.fillStyle = pantsColor;
-      ctx.beginPath();
-      ctx.moveTo(-6 * scale, hipY);
-      ctx.lineTo(hipHalf - 2 * scale, hipY);
-      ctx.bezierCurveTo(hipHalf + 3 * scale, 226 * scale, 48 * scale, 278 * scale, 44 * scale, footY - 10 * scale);
-      ctx.lineTo(14 * scale, footY - 10 * scale);
-      ctx.bezierCurveTo(10 * scale, 278 * scale, 2 * scale, 226 * scale, -6 * scale, hipY);
-      ctx.closePath();
-      ctx.fill();
-
-      // Hip / pelvis union + subtle trouser fold shading
-      ctx.fillStyle = pantsColor;
-      ctx.fillRect(-hipHalf + 2 * scale, hipY, hipHalf * 2 - 4 * scale, 32 * scale);
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.16)';
-      ctx.lineWidth = 2 * scale;
-      ctx.beginPath();
-      ctx.moveTo(2 * scale, hipY + 26 * scale);
-      ctx.quadraticCurveTo(4 * scale, hipY + 56 * scale, 10 * scale, hipY + 84 * scale);
-      ctx.stroke();
-
-      // Front shoe with crisp midsole
-      ctx.fillStyle = shoeColor;
-      roundRect(ctx, 11 * scale, footY - 14 * scale, 48 * scale, 17 * scale, 7.5 * scale);
-      ctx.fill();
-      ctx.fillStyle = shoeTrim;
-      roundRect(ctx, 11 * scale, footY - 3 * scale, 48 * scale, 5 * scale, 2 * scale);
-      ctx.fill();
-
-      // Subtle waist belt + buckle peek right at shirt hem
-      ctx.fillStyle = '#1e1b18';
-      ctx.fillRect(-waistW, 162 * scale, waistW * 2, 7 * scale);
-      ctx.fillStyle = '#cbd5e1';
-      roundRect(ctx, -6 * scale, 163 * scale, 12 * scale, 5 * scale, 1.5 * scale);
-      ctx.fill();
     }
 
     // ---- 2. NATURAL ANATOMICAL TORSO + CUSTOM OUTFIT ----
@@ -2582,10 +2829,10 @@
     const shX = shoulderW - 10 * scale;
     const shY = 24 * scale;
 
-    const restElbX = shX + 12 * scale;
-    const restElbY = 88 * scale;
-    const restHandX = shX - 8 * scale;
-    const restHandY = 140 * scale;
+    const restElbX = shX + (isSeated ? 10 : 12) * scale;
+    const restElbY = (isSeated ? 92 : 88) * scale;
+    const restHandX = isSeated ? (shX - 24 * scale) : (shX - 8 * scale);
+    const restHandY = (isSeated ? 156 : 140) * scale;
 
     const talkElbX = shX + 16 * scale;
     const talkElbY = 82 * scale + microShift * 0.5;
@@ -2920,22 +3167,32 @@
     // 1. Background Environment (8 rich built-ins OR any custom prompt-driven background!)
     drawEnvironment(ctx, w, h, plan.setting, plan.accent, elapsedSec, scale, plan);
 
-    // 2. Grounded Characters at ONE Steady, Balanced Camera Distance (100% Inside IG Post 4:5, 1:1 & Reels Safe Core!)
+    // 2. Grounded Characters at ONE Steady, Balanced Camera Distance (Standing OR Seated Directly on Benches!)
     const cast = plan.cast || [];
     const activeChar = cast[scene.speakerIdx] || cast[0];
     const shot = scene.shot || 'two-shot';
     const resolvedSetting = resolveIllustratedSetting(plan.setting, plan.customBackground);
-    const isOpenScene = isOpenFloorSetting(resolvedSetting);
+    const benchType = getSeatedBenchType(resolvedSetting, plan);
+    const isSeatedChar = Boolean(benchType) || resolvedSetting === 'car' || resolvedSetting === 'airplane';
+    const isFullBodyView = isOpenFloorSetting(resolvedSetting) || Boolean(benchType);
+
     const charY = isTallReels
-      ? h * (isOpenScene ? 0.555 : 0.59)
+      ? h * (benchType ? 0.525 : isFullBodyView ? 0.555 : 0.59)
       : isVert
-      ? h * (isOpenScene ? 0.59 : 0.65)
-      : h * (isOpenScene ? 0.58 : 0.63);
+      ? h * (benchType ? 0.555 : isFullBodyView ? 0.59 : 0.65)
+      : h * (benchType ? 0.48 : isFullBodyView ? 0.53 : 0.63);
     const steadyScale = scale * (isTallReels
-      ? (isOpenScene ? 0.72 : 0.82)
+      ? (isFullBodyView ? 0.72 : 0.82)
       : isVert
-      ? (isOpenScene ? 0.76 : 0.86)
-      : (isOpenScene ? 0.92 : 1.04));
+      ? (isFullBodyView ? 0.74 : 0.86)
+      : (isFullBodyView ? 0.78 : 1.04));
+
+    // Draw full-scale gondola bench, park bench, or living room sofa aligned directly under seated characters' hips!
+    if (benchType) {
+      drawSeatedBench(ctx, w, h, benchType, charY, steadyScale, plan.accent);
+    }
+
+    const pose = isSeatedChar ? 'seated' : 'standing';
     // Nudge 2-person cast slightly inward on 9:16 Reels so right-side Like/Comment buttons never cover Person 2
     const leftX = w * (isTallReels ? 0.30 : 0.27);
     const rightX = w * (isTallReels ? 0.70 : 0.73);
@@ -2948,24 +3205,24 @@
         drawLiveProductMockup(ctx, w * 0.5, phoneY, phoneScale, plan, scene.demoStepIdx, localTime);
         if (plan.isDialogue && cast.length >= 2) {
           drawCharacter(ctx, {
-            x: leftX, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isOpenScene,
+            x: leftX, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isFullBodyView && !isSeatedChar, pose,
             character: cast[0], isSpeaking: scene.speakerIdx === 0, voiceEnergy: scene.speakerIdx === 0 ? voiceEnergy : 0,
             emotion: scene.speakerIdx === 0 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: false
           });
           drawCharacter(ctx, {
-            x: rightX, y: charY, scale: steadyScale, facing: -1, showGroundShadow: isOpenScene,
+            x: rightX, y: charY, scale: steadyScale, facing: -1, showGroundShadow: isFullBodyView && !isSeatedChar, pose,
             character: cast[1], isSpeaking: scene.speakerIdx === 1, voiceEnergy: scene.speakerIdx === 1 ? voiceEnergy : 0,
             emotion: scene.speakerIdx === 1 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 2, lookAtCamera: false
           });
         } else {
           drawCharacter(ctx, {
-            x: w * 0.5, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isOpenScene,
+            x: w * 0.5, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isFullBodyView && !isSeatedChar, pose,
             character: activeChar, isSpeaking: true, voiceEnergy, emotion: scene.emotion, elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: true
           });
         }
       } else {
         drawCharacter(ctx, {
-          x: w * 0.27, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isOpenScene,
+          x: w * 0.27, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isFullBodyView && !isSeatedChar, pose,
           character: activeChar, isSpeaking: true, voiceEnergy, emotion: scene.emotion, elapsed: elapsedSec, localTime, charSeed: scene.speakerIdx + 1, lookAtCamera: false
         });
         drawLiveProductMockup(ctx, w * 0.69, h * 0.39, scale * 0.78, plan, scene.demoStepIdx, localTime);
@@ -2973,13 +3230,13 @@
     } else if (plan.isDialogue && cast.length >= 2) {
       // Steady 2-Person Conversation Framing (exact same distance & position across intro, middle, closeups & CTA finale!)
       drawCharacter(ctx, {
-        x: leftX, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isOpenScene,
+        x: leftX, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isFullBodyView && !isSeatedChar, pose,
         character: cast[0], isSpeaking: scene.speakerIdx === 0, voiceEnergy: scene.speakerIdx === 0 ? voiceEnergy : 0,
         emotion: shot === 'cta-finale' ? 'excited' : (scene.speakerIdx === 0 ? scene.emotion : 'curious'),
         elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: lookFront
       });
       drawCharacter(ctx, {
-        x: rightX, y: charY, scale: steadyScale, facing: -1, showGroundShadow: isOpenScene,
+        x: rightX, y: charY, scale: steadyScale, facing: -1, showGroundShadow: isFullBodyView && !isSeatedChar, pose,
         character: cast[1], isSpeaking: scene.speakerIdx === 1, voiceEnergy: scene.speakerIdx === 1 ? voiceEnergy : 0,
         emotion: shot === 'cta-finale' ? 'excited' : (scene.speakerIdx === 1 ? scene.emotion : 'curious'),
         elapsed: elapsedSec, localTime, charSeed: 2, lookAtCamera: lookFront
@@ -2987,7 +3244,7 @@
     } else {
       // Steady Solo Framing (one balanced distance from start to finish!)
       drawCharacter(ctx, {
-        x: w * 0.5, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isOpenScene,
+        x: w * 0.5, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isFullBodyView && !isSeatedChar, pose,
         character: cast[0], isSpeaking: true, voiceEnergy,
         emotion: shot === 'cta-finale' ? 'excited' : scene.emotion,
         elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: true

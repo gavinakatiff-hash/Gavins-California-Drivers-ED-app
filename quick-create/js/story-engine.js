@@ -8,7 +8,7 @@
   const MALE_VOICES = new Set(['guy', 'brian', 'christopher', 'eric', 'steffan']);
   const VALID_VOICES = new Set([...FEMALE_VOICES, ...MALE_VOICES]);
   const VALID_SETTINGS = new Set([
-    'cafe', 'gym', 'office', 'bakery', 'outdoor', 'studio', 'home', 'street',
+    'cafe', 'gym', 'office', 'bakery', 'outdoor', 'park-bench', 'studio', 'home', 'street',
     'gondola', 'car', 'beach', 'airplane', 'restaurant', 'salon', 'garage', 'space', 'library',
     'custom'
   ]);
@@ -115,7 +115,7 @@
   }
 
   // Detect when the user's prompt asks for a specific custom location outside the built-ins
-  const BUILTIN_PLACE_RE = /\b(coffee\s*shop|cafe|office|coworking|gym|fitness|bakery|park|living\s*room|driveway|podcast\s*studio|studio|ski\s*gondola|gondola|chairlift|car|truck|suv|beach|airplane|plane|restaurant|bistro|diner|barbershop|salon|garage|workshop|space\s*station|spaceship|library|bookstore)\b/i;
+  const BUILTIN_PLACE_RE = /\b(coffee\s*shop|cafe|office|coworking|gym|fitness|bakery|park\s*bench|bench|park|living\s*room|driveway|podcast\s*studio|studio|ski\s*gondola|gondola|chairlift|car|truck|suv|beach|airplane|plane|restaurant|bistro|diner|barbershop|salon|garage|workshop|space\s*station|spaceship|library|bookstore)\b/i;
   const NON_PLACE_RE = /\b(second|seconds|minute|minutes|moment|row|general|detail|short|brief|public|private|person|real\s*life|action|time|budget|phone|pocket|hand|hands|app|ad|ads|video|commercial|prompt|quote|quotes|background|way|end|start|first|last|fraction|style|tone|voice|charge|front|back|mind|place|world|life|line|stock|demand|touch|sync|turn|need|return|advance|fact|case|beat|music|song|track|vibe)\b/i;
 
   function extractCustomBackground(prompt) {
@@ -143,6 +143,7 @@
     const l = String(prompt || '').toLowerCase();
     // Specific 2D illustrated interiors first so "in a ski gondola" or "inside a car" always wins cleanly!
     if (/\b(ski\s*gondola|gondola|chairlift|ski\s*lift|skiing|snowboard|ski\s*resort)\b/.test(l)) return 'gondola';
+    if (/\b(park\s*bench|(?:sit|sitting|seated)\s+(?:on\s+(?:a|the)\s+)?bench|on\s+(?:a|the)\s+bench|bench\s+in\s+(?:a|the)\s+park)\b/.test(l)) return 'park-bench';
     if (/\b((?:in|inside)\s+(?:a|an|the|his|her|my|their|our)\s+(?:car|truck|suv|jeep|van|tesla|vehicle|sedan)|driving\s+(?:a\s+)?(?:car|truck|around|down)|road\s*trip|commut(?:e|ing)|driver'?s?\s+seat)\b/.test(l)) return 'car';
     if (/\b(beach|ocean|surf|tropical|island|yacht|boardwalk|sunset\s*coast)\b/.test(l)) return 'beach';
     if (/\b(airplane|plane|flight|private\s*jet|airport\s*lounge)\b/.test(l)) return 'airplane';
@@ -175,7 +176,7 @@
     // 2. Otherwise match the vibe naturally to the setting & business
     if (setting === 'cafe' || setting === 'library' || setting === 'home') return 'lofi';
     if (setting === 'gym' || setting === 'garage') return 'hiphop';
-    if (setting === 'gondola' || setting === 'bakery' || setting === 'outdoor' || setting === 'street') return 'acoustic';
+    if (setting === 'gondola' || setting === 'park-bench' || setting === 'bakery' || setting === 'outdoor' || setting === 'street') return 'acoustic';
     if (setting === 'beach' || setting === 'restaurant') return 'tropical';
     if (setting === 'car' || setting === 'space' || setting === 'airplane' || setting === 'office') return 'cinematic';
     return 'upbeat';
@@ -530,7 +531,7 @@
     const detectedCustomBg = extractCustomBackground(prompt);
     const customBackground = (aiCustomBg && !BUILTIN_PLACE_RE.test(aiCustomBg)) ? aiCustomBg : detectedCustomBg;
     // If prompt specifically mentions gondola/car/beach/airplane/etc., prioritize that exact 2D illustrated setting!
-    const SPECIAL_SETTINGS = new Set(['gondola', 'car', 'beach', 'airplane', 'restaurant', 'salon', 'garage', 'space', 'library']);
+    const SPECIAL_SETTINGS = new Set(['gondola', 'park-bench', 'car', 'beach', 'airplane', 'restaurant', 'salon', 'garage', 'space', 'library']);
     const setting = customBackground
       ? 'custom'
       : SPECIAL_SETTINGS.has(detectedSetting)
