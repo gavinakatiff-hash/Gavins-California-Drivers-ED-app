@@ -7,7 +7,7 @@
   const FEMALE_VOICES = new Set(['ava', 'emma', 'jenny', 'aria', 'michelle']);
   const MALE_VOICES = new Set(['guy', 'brian', 'christopher', 'eric', 'steffan']);
   const VALID_VOICES = new Set([...FEMALE_VOICES, ...MALE_VOICES]);
-  const VALID_SETTINGS = new Set(['cafe', 'gym', 'office', 'bakery', 'outdoor', 'studio']);
+  const VALID_SETTINGS = new Set(['cafe', 'gym', 'office', 'bakery', 'outdoor', 'studio', 'home', 'street']);
   const VALID_SHOTS = new Set(['two-shot', 'speaker-closeup', 'phone-demo', 'cta-finale']);
   const VALID_EMOTIONS = new Set(['happy', 'curious', 'surprised', 'excited', 'thinking']);
 
@@ -90,7 +90,9 @@
     if (/\b(coffee|cafe|latte|barista|cold brew|espresso|tea|matcha)\b/.test(l)) return 'cafe';
     if (/\b(gym|workout|fitness|pilates|yoga|hiit|lift|reps|protein|trainer|coach)\b/.test(l)) return 'gym';
     if (/\b(bakery|croissant|bread|cake|kitchen|cook|chef|restaurant|pizza|burger|food)\b/.test(l)) return 'bakery';
-    if (/\b(park|outside|outdoor|street|walk|run|beach|travel|car|yard)\b/.test(l)) return 'outdoor';
+    if (/\b(driveway|car|auto|detailing|lawn|yard|landscap|roof|house|porch|street|neighborhood|pressure wash|delivery|mover)\b/.test(l)) return 'street';
+    if (/\b(home|living room|couch|sofa|apartment|family|parent|teen|dmv|permit|study|clean|maid|pet|dog|cat)\b/.test(l)) return 'home';
+    if (/\b(park|outside|outdoor|walk|run|beach|travel|hike|nature)\b/.test(l)) return 'outdoor';
     if (/\b(office|work|coworker|desk|meeting|startup|team|saas|laptop|app|software|website)\b/.test(l)) return 'office';
     return 'studio';
   }
@@ -238,7 +240,7 @@
       '14. Say the brand name 1 to 2 times naturally in the whole script (never spam it). Plain spoken text only: no emojis, no hashtags, no ALL CAPS (except acronyms like DMV, AI), no em dashes, no stage directions or parentheses.',
       '',
       'JSON SCHEMA:',
-      '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Brand/App Name') + '","setting":"cafe|gym|office|bakery|outdoor|studio","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":true/false,"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"short beat","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"two-shot|speaker-closeup|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"Exact natural spoken English line"}]}'
+      '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Brand/App Name') + '","setting":"cafe|gym|office|bakery|outdoor|home|street|studio","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":true/false,"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"short beat","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"two-shot|speaker-closeup|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"Exact natural spoken English line"}]}'
     ].join('\n');
   }
 

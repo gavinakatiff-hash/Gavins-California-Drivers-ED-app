@@ -243,7 +243,7 @@ export async function GET(request) {
   const url = new URL(request.url);
   if (url.searchParams.get("action") === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v4.1",
+      engine: "quick-create-custom-animation-v4.2",
       free: true,
       ttsEngine: "kitten-tts-2",
       voices: Object.keys(VOICE_CHAINS).filter((v) => v !== "andrew"),
@@ -345,7 +345,7 @@ export async function POST(request) {
       const sys = [
         "You are an elite direct-response & viral UGC commercial scriptwriter who makes businesses sound undeniably worth trying.",
         "Return ONLY valid JSON (no markdown fences) matching:",
-        '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Name') + '","setting":"cafe|gym|office|bakery|outdoor|studio","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":true/false,"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"label","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"two-shot|speaker-closeup|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"natural spoken US English"}]}',
+        '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Name') + '","setting":"cafe|gym|office|bakery|outdoor|home|street|studio","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":true/false,"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"label","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"two-shot|speaker-closeup|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"natural spoken US English"}]}',
         "Rules: Make the business sound genuinely impressive through CONCRETE PROOF (visible results, time saved, effortless quality, contrast vs the annoying old way) — NEVER empty hype or weak filler ('it is honestly so easy', 'handles the rest'). For 30s/60s ads, include a realistic customer objection ('Wait, what is the catch?' / cost / hassle) and knock it down with concrete proof. End with a believable friend-level endorsement CTA. NEVER echo meta-prompt instructions aloud. " +
           (quotedBrand ? `EXACT BRAND NAME: "${quotedBrand}" — use this exact spelling verbatim as brand and whenever spoken, never rename it. ` : "Use the exact brand/company name from the prompt verbatim — never rename it. ") +
           "Use natural conversational contractions (it's, don't, you'll) and casual rhythm. If 2 people/friends/guys/girls talking, set isDialogue=true, provide 2 characters in cast with gender-matched voices, and alternate speakerIdx 0 and 1. NEVER say character names in narration and NEVER put 'Name:' prefixes inside narration — names only go in the cast array. Mention the brand 1-2 times naturally. No emojis, hashtags, em dashes, or stage directions in narration. Return exactly " + sceneCount + " scenes with cta-finale on the last scene."
