@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ca-dmv-v76';
+const CACHE_NAME = 'ca-dmv-v77';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

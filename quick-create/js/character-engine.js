@@ -1943,18 +1943,27 @@
     white: '#f8fafc', silver: '#cbd5e1', gray: '#64748b', grey: '#64748b', charcoal: '#334155', black: '#18181b'
   };
 
-  function parseNamedColor(text) {
+  function parseNamedColors(text) {
     const raw = String(text || '').trim();
-    if (!raw) return '';
-    const hexM = raw.match(/#[0-9a-fA-F]{6}\b/);
-    if (hexM) return hexM[0];
+    if (!raw) return [];
+    const found = [];
+    const hexes = raw.match(/#[0-9a-fA-F]{6}\b/g);
+    if (hexes) hexes.forEach((h) => found.push(h));
     const l = raw.toLowerCase();
-    for (const key of Object.keys(NAMED_COLORS)) {
-      if (new RegExp('\\b' + key.replace(/\s+/g, '\\s+') + '\\b', 'i').test(l)) {
-        return NAMED_COLORS[key];
-      }
+    // Sort keys longest-first so "light blue" / "hot pink" match before "blue" / "pink"
+    const keys = Object.keys(NAMED_COLORS).sort((a, b) => b.length - a.length);
+    const hits = [];
+    for (const key of keys) {
+      const m = l.match(new RegExp('\\b' + key.replace(/\s+/g, '\\s+') + '\\b', 'i'));
+      if (m) hits.push({ idx: m.index, hex: NAMED_COLORS[key] });
     }
-    return '';
+    hits.sort((a, b) => a.idx - b.idx);
+    hits.forEach((h) => { if (!found.includes(h.hex)) found.push(h.hex); });
+    return found;
+  }
+
+  function parseNamedColor(text) {
+    return parseNamedColors(text)[0] || '';
   }
 
   function resolveCustomHair(character, isFemale) {
@@ -2009,45 +2018,68 @@
       return {
         outfit: base,
         outfitColorOverride: '',
+        secondaryColor: '',
         jerseyNum: '07',
         isSleeveless: false,
-        isShortSleeve: base === 'tshirt' || base === 'polo'
+        isShortSleeve: base === 'tshirt' || base === 'polo',
+        hasZip: false,
+        hasStripes: false,
+        hasHood: false
       };
     }
 
-    let outfit = base;
-    if (/\b(puffer|ski\s*jacket|snow\s*jacket|parka|winter\s*coat|down\s*jacket|ski\s*suit)\b/.test(q)) outfit = 'puffer';
+    let outfit = '';
+    if (/\b(wind\s*breaker|windbreaker|anorak|rain\s*coat|raincoat|rain\s*jacket|shell|softshell|track\s*jacket|quarter\s*zip|half\s*zip|zip\s*up|fleece|pullover|ski\s*(?:windbreaker|shell|pullover|top|coat|gear|wear)|snowboard\s*(?:jacket|coat|gear))\b/.test(q)) outfit = 'windbreaker';
+    else if (/\b(puffer|puff\s*jacket|ski\s*jacket|snow\s*jacket|parka|winter\s*coat|down\s*jacket|ski\s*suit|snow\s*suit|winter\s*jacket|ski)\b/.test(q)) outfit = 'puffer';
+    else if (/\b(vest|gilet)\b/.test(q)) outfit = 'vest';
     else if (/\b(tuxedo|tux|suit|tie|bowtie|formal)\b/.test(q)) outfit = 'suit';
     else if (/\b(flannel|plaid|checkered|lumberjack)\b/.test(q)) outfit = 'flannel';
-    else if (/\b(leather|moto|biker|denim\s*jacket|jean\s*jacket)\b/.test(q)) outfit = 'leather';
+    else if (/\b(leather|moto|biker|denim\s*jacket|jean\s*jacket|racing\s*jacket)\b/.test(q)) outfit = 'leather';
     else if (/\b(jersey|basketball|football|soccer|baseball\s*shirt)\b/.test(q)) outfit = 'jersey';
     else if (/\b(varsity|letterman|bomber)\b/.test(q)) outfit = 'varsity';
-    else if (/\b(turtleneck|turtle\s*neck|mock\s*neck)\b/.test(q)) outfit = 'turtleneck';
-    else if (/\b(tank\s*top|tank|sleeveless|singlet|crop\s*top)\b/.test(q)) outfit = 'tank';
+    else if (/\b(turtleneck|turtle\s*neck|mock\s*neck|roll\s*neck)\b/.test(q)) outfit = 'turtleneck';
+    else if (/\b(tank\s*top|tank|sleeveless|singlet|crop\s*top|cami)\b/.test(q)) outfit = 'tank';
     else if (/\b(chef|apron|barista|baker)\b/.test(q)) outfit = 'chef';
     else if (/\b(lab\s*coat|doctor|scientist|stethoscope)\b/.test(q)) outfit = 'labcoat';
     else if (/\b(scrubs|nurse|medical)\b/.test(q)) outfit = 'scrubs';
     else if (/\b(overalls|dungarees)\b/.test(q)) outfit = 'overalls';
     else if (/\b(dress|sundress|gown)\b/.test(q)) outfit = 'dress';
+    else if (/\b(wetsuit|rash\s*guard|surf\s*shirt|swim\s*shirt)\b/.test(q)) outfit = 'wetsuit';
+    else if (/\b(camo|camouflage|tactical|military|army)\b/.test(q)) outfit = 'camo';
+    else if (/\b(tie[- ]?dye|psychedelic|rainbow)\b/.test(q)) outfit = 'tiedye';
+    else if (/\b(space\s*suit|astronaut|armor|superhero)\b/.test(q)) outfit = 'spacesuit';
+    else if (/\b(cardigan|trench|overcoat|pea\s*coat|duster|robe)\b/.test(q)) outfit = 'cardigan';
+    else if (/\b(button[- ]?up|button[- ]?down|dress\s*shirt|oxford|henley|work\s*shirt)\b/.test(q)) outfit = 'buttonup';
     else if (/\b(hawaiian|floral|tropical\s*shirt|aloha)\b/.test(q)) outfit = 'hawaiian';
     else if (/\b(striped|stripes)\b/.test(q)) outfit = 'striped';
     else if (/\b(hoodie|sweatshirt)\b/.test(q)) outfit = 'hoodie';
     else if (/\b(blazer|sport\s*coat)\b/.test(q)) outfit = 'blazer';
-    else if (/\b(sweater|crewneck|knit|cardigan)\b/.test(q)) outfit = 'sweater';
+    else if (/\b(sweater|crewneck|knit|jumper)\b/.test(q)) outfit = 'sweater';
     else if (/\b(polo|collared)\b/.test(q)) outfit = 'polo';
     else if (/\b(t-?shirt|tee)\b/.test(q)) outfit = 'tshirt';
-    else if (/\b(jacket|coat)\b/.test(q)) outfit = 'jacket';
+    else if (/\b(jacket|coat|top|long\s*sleeve)\b/.test(q)) outfit = 'windbreaker';
+    else {
+      // Any other unrecognized custom outfit description still transforms into a distinct styled windbreaker/layered top (never silently stuck on T-shirt!)
+      outfit = base === 'tshirt' ? 'windbreaker' : base;
+    }
 
     const numM = q.match(/\b(\d{1,2})\b/);
-    const outfitColorOverride = parseNamedColor(q);
-    const isSleeveless = outfit === 'tank' || outfit === 'jersey' || outfit === 'dress';
-    const isShortSleeve = outfit === 'tshirt' || outfit === 'polo' || outfit === 'scrubs' || outfit === 'hawaiian';
+    const colors = parseNamedColors(q);
+    const outfitColorOverride = colors[0] || '';
+    const secondaryColor = colors[1] || '';
+    const wantsLongSleeve = /\b(long\s*sleeve|jacket|coat|windbreaker|anorak|pullover|fleece|hoodie|sweater|cardigan|puffer|wetsuit|flannel)\b/.test(q);
+    const isSleeveless = !wantsLongSleeve && (outfit === 'tank' || outfit === 'jersey' || outfit === 'dress');
+    const isShortSleeve = !wantsLongSleeve && (outfit === 'tshirt' || outfit === 'polo' || outfit === 'scrubs' || outfit === 'hawaiian');
     return {
       outfit,
       outfitColorOverride,
+      secondaryColor,
       jerseyNum: numM ? numM[1] : '23',
       isSleeveless,
-      isShortSleeve
+      isShortSleeve,
+      hasZip: /\b(zip|zipper|zip-?up|quarter\s*zip|half\s*zip)\b/.test(q),
+      hasStripes: /\b(stripe|striped|stripes|chevron|retro|color[- ]?block)\b/.test(q),
+      hasHood: /\b(hood|hooded)\b/.test(q)
     };
   }
 
@@ -2237,8 +2269,8 @@
       ctx.lineTo(slX, slY);
       ctx.stroke();
     } else {
-      ctx.strokeStyle = outfit === 'varsity' ? '#e2e8f0' : outfit === 'labcoat' || outfit === 'chef' ? '#e2e8f0' : shirtDark;
-      ctx.lineWidth = armWidth * (outfit === 'puffer' ? 1.18 : 1);
+      ctx.strokeStyle = outfit === 'varsity' || outfit === 'vest' ? '#e2e8f0' : outfit === 'labcoat' || outfit === 'chef' || outfit === 'spacesuit' ? '#e2e8f0' : outfit === 'wetsuit' ? (outfitSpec.secondaryColor || shirtDark) : shirtDark;
+      ctx.lineWidth = armWidth * (outfit === 'puffer' || outfit === 'windbreaker' ? 1.14 : 1);
       ctx.beginPath();
       ctx.moveTo(backShX, backShY);
       ctx.lineTo(backElbX, backElbY);
@@ -2716,6 +2748,106 @@
       ctx.lineTo(28 * scale, 22 * scale);
       ctx.closePath();
       ctx.fill();
+    } else if (outfit === 'windbreaker') {
+      // Ski Windbreaker / Anorak / Technical Shell: bold retro color-block chevron + standing zip collar + chest zip pocket!
+      const secCol = outfitSpec.secondaryColor || shadeHex(shirt, 44);
+      const triCol = '#f8fafc';
+      // Upper shoulder color-block yoke
+      ctx.fillStyle = shirtDark;
+      ctx.fillRect(-shoulderW, 0, shoulderW * 2, 46 * scale);
+      // Bold athletic V-chevron panel across chest
+      ctx.fillStyle = secCol;
+      ctx.beginPath();
+      ctx.moveTo(-shoulderW, 38 * scale);
+      ctx.lineTo(0, 78 * scale);
+      ctx.lineTo(shoulderW, 38 * scale);
+      ctx.lineTo(shoulderW, 64 * scale);
+      ctx.lineTo(0, 104 * scale);
+      ctx.lineTo(-shoulderW, 64 * scale);
+      ctx.closePath();
+      ctx.fill();
+      // Crisp white reflective ski piping stripe along chevron edge
+      ctx.strokeStyle = triCol;
+      ctx.lineWidth = 4 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-shoulderW, 64 * scale);
+      ctx.lineTo(0, 104 * scale);
+      ctx.lineTo(shoulderW, 64 * scale);
+      ctx.stroke();
+      // Center waterproof zipper + pull tab
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 3 * scale;
+      ctx.beginPath(); ctx.moveTo(0, 2 * scale); ctx.lineTo(0, 168 * scale); ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      roundRect(ctx, -3.5 * scale, 16 * scale, 7 * scale, 11 * scale, 2 * scale); ctx.fill();
+      // Subtle angled side handwarmer zip pockets
+      ctx.strokeStyle = rgba('#0f172a', 0.45);
+      ctx.lineWidth = 2.4 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-42 * scale, 126 * scale); ctx.lineTo(-22 * scale, 146 * scale);
+      ctx.moveTo(42 * scale, 126 * scale); ctx.lineTo(22 * scale, 146 * scale);
+      ctx.stroke();
+    } else if (outfit === 'vest') {
+      // Quilted Puffer / Utility Vest layered over crisp long-sleeve shirt
+      ctx.strokeStyle = shirtDark;
+      ctx.lineWidth = 2.6 * scale;
+      for (let vy = 32 * scale; vy < 160 * scale; vy += 28 * scale) {
+        ctx.beginPath(); ctx.moveTo(-shoulderW, vy); ctx.lineTo(shoulderW, vy); ctx.stroke();
+      }
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 3 * scale;
+      ctx.beginPath(); ctx.moveTo(0, 6 * scale); ctx.lineTo(0, 168 * scale); ctx.stroke();
+    } else if (outfit === 'buttonup') {
+      // Crisp Button-Up Dress Shirt / Oxford
+      ctx.fillStyle = shirtDark;
+      ctx.fillRect(-3.5 * scale, 16 * scale, 7 * scale, 154 * scale);
+      ctx.fillStyle = '#f8fafc';
+      [34, 60, 86, 112, 138].forEach((by) => { ctx.beginPath(); ctx.arc(0, by * scale, 2.3 * scale, 0, Math.PI * 2); ctx.fill(); });
+      ctx.fillStyle = shirtLight;
+      ctx.beginPath(); ctx.moveTo(-22 * scale, 2 * scale); ctx.lineTo(-4 * scale, 26 * scale); ctx.lineTo(-28 * scale, 20 * scale); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(22 * scale, 2 * scale); ctx.lineTo(4 * scale, 26 * scale); ctx.lineTo(28 * scale, 20 * scale); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = shirtDark; ctx.lineWidth = 1.8 * scale;
+      roundRect(ctx, 20 * scale, 48 * scale, 18 * scale, 20 * scale, 3 * scale); ctx.stroke();
+    } else if (outfit === 'cardigan') {
+      // Open Knit Cardigan / Overcoat over crisp tee
+      ctx.fillStyle = innerTee;
+      ctx.beginPath(); ctx.moveTo(-22 * scale, 0); ctx.lineTo(22 * scale, 0); ctx.lineTo(14 * scale, 168 * scale); ctx.lineTo(-14 * scale, 168 * scale); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = shirtDark; ctx.lineWidth = 5 * scale;
+      ctx.beginPath(); ctx.moveTo(-21 * scale, 2 * scale); ctx.lineTo(-14 * scale, 168 * scale); ctx.moveTo(21 * scale, 2 * scale); ctx.lineTo(14 * scale, 168 * scale); ctx.stroke();
+      ctx.fillStyle = '#78350f';
+      [54, 86, 118].forEach((by) => { ctx.beginPath(); ctx.arc(20 * scale, by * scale, 3.2 * scale, 0, Math.PI * 2); ctx.fill(); });
+    } else if (outfit === 'camo') {
+      // Layered Organic Camo Pattern + Utility Chest Pockets
+      const camoCols = ['#3f6212', '#14532d', '#713f12', '#a89070'];
+      [[-36, 28, 28, 16], [18, 42, 32, 18], [-18, 86, 36, 20], [26, 118, 30, 18], [-32, 140, 28, 16], [4, 22, 24, 14]].forEach(([cx, cy, rx, ry], i) => {
+        ctx.fillStyle = camoCols[i % camoCols.length];
+        ctx.beginPath(); ctx.ellipse(cx * scale, cy * scale, rx * scale, ry * scale, 0.3 * i, 0, Math.PI * 2); ctx.fill();
+      });
+    } else if (outfit === 'tiedye') {
+      // Vibrant Radial Tie-Dye Swirls
+      [[-24, 52, '#ec4899'], [26, 72, '#38bdf8'], [-8, 122, '#facc15'], [20, 140, '#a855f7']].forEach(([tx, ty, tc]) => {
+        const tg = ctx.createRadialGradient(tx * scale, ty * scale, 2, tx * scale, ty * scale, 44 * scale);
+        tg.addColorStop(0, tc); tg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = tg;
+        ctx.fillRect(-shoulderW, 0, shoulderW * 2, 172 * scale);
+      });
+    } else if (outfit === 'wetsuit') {
+      // Fitted Surf Rash Guard / Wetsuit with contrasting raglan stripe
+      ctx.fillStyle = outfitSpec.secondaryColor || '#38bdf8';
+      ctx.fillRect(-shoulderW, 56 * scale, shoulderW * 2, 14 * scale);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-shoulderW, 72 * scale, shoulderW * 2, 5 * scale);
+    } else if (outfit === 'spacesuit') {
+      // Astronaut Spacesuit with harness straps & mission chest console
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(-shoulderW, 0, shoulderW * 2, 172 * scale);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-34 * scale, 0, 11 * scale, 172 * scale);
+      ctx.fillRect(23 * scale, 0, 11 * scale, 172 * scale);
+      roundRect(ctx, -22 * scale, 52 * scale, 44 * scale, 34 * scale, 5 * scale);
+      ctx.fillStyle = '#1e293b'; ctx.fill();
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(-14 * scale, 60 * scale, 14 * scale, 7 * scale);
+      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(10 * scale, 64 * scale, 4 * scale, 0, Math.PI * 2); ctx.fill();
     } else if (outfit === 'puffer') {
       // Ski / Puffer Jacket: quilted horizontal baffles + center zip + high zip collar!
       ctx.strokeStyle = shirtDark;
@@ -2907,8 +3039,19 @@
       ctx.stroke();
     }
 
+    // Optional extra custom modifiers (stripes / zipper) when combined in custom outfit text
+    if (outfitSpec.hasStripes && outfit !== 'striped' && outfit !== 'windbreaker' && outfit !== 'wetsuit') {
+      ctx.fillStyle = rgba(outfitSpec.secondaryColor || '#ffffff', 0.35);
+      for (let sy = 44 * scale; sy < 148 * scale; sy += 26 * scale) ctx.fillRect(-shoulderW, sy, shoulderW * 2, 8 * scale);
+    }
+    if (outfitSpec.hasZip && outfit !== 'windbreaker' && outfit !== 'puffer' && outfit !== 'vest' && outfit !== 'leather') {
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2.6 * scale;
+      ctx.beginPath(); ctx.moveTo(0, 8 * scale); ctx.lineTo(0, 168 * scale); ctx.stroke();
+    }
+
     // Collarbone / neckline skin reveal
-    if (outfit !== 'blazer' && outfit !== 'suit' && outfit !== 'turtleneck' && outfit !== 'puffer' && outfit !== 'tank' && outfit !== 'dress' && outfit !== 'scrubs') {
+    if (outfit !== 'blazer' && outfit !== 'suit' && outfit !== 'turtleneck' && outfit !== 'puffer' && outfit !== 'windbreaker' && outfit !== 'tank' && outfit !== 'dress' && outfit !== 'scrubs' && outfit !== 'wetsuit' && outfit !== 'spacesuit') {
       ctx.fillStyle = skin;
       ctx.beginPath();
       ctx.ellipse(0, 4 * scale, 18 * scale, 13 * scale, 0, 0, Math.PI);
@@ -2916,18 +3059,23 @@
     }
     ctx.restore();
 
-    // Extra collar wrap around neck (hoodie / turtleneck / ski jacket) drawn outside torso clip
-    if (outfit === 'hoodie') {
+    // Extra collar wrap around neck (hoodie / windbreaker standing collar / turtleneck / puffer) drawn outside torso clip
+    if (outfit === 'hoodie' || outfitSpec.hasHood) {
       ctx.strokeStyle = shirtDark;
       ctx.lineWidth = 6 * scale;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.arc(0, 2 * scale, 24 * scale, Math.PI * 0.1, Math.PI * 0.9);
       ctx.stroke();
-    } else if (outfit === 'turtleneck') {
-      ctx.fillStyle = shirt;
-      roundRect(ctx, -19 * scale, -18 * scale, 38 * scale, 26 * scale, 6 * scale);
+    } else if (outfit === 'turtleneck' || outfit === 'windbreaker' || outfit === 'puffer' || outfit === 'wetsuit') {
+      ctx.fillStyle = outfit === 'windbreaker' || outfit === 'puffer' ? shirtDark : shirt;
+      roundRect(ctx, -20 * scale, -14 * scale, 40 * scale, 22 * scale, 6 * scale);
       ctx.fill();
+      if (outfit === 'windbreaker' || outfit === 'puffer') {
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2.6 * scale;
+        ctx.beginPath(); ctx.moveTo(0, -11 * scale); ctx.lineTo(0, 8 * scale); ctx.stroke();
+      }
     }
 
     // ---- 3. ANATOMICAL NECK WITH JAW SHADOW ----
@@ -3171,17 +3319,26 @@
       ctx.closePath();
       ctx.fill();
     } else if (hairStyle === 'curtains') {
-      // Symmetrical middle-part curtains framing both sides of forehead
+      // Full continuous crown + symmetrical middle-part curtains framing both sides (ZERO bald gap!)
       ctx.beginPath();
       ctx.moveTo(-38 * scale, 4 * scale);
-      ctx.bezierCurveTo(-42 * scale, -30 * scale, -24 * scale, -52 * scale, 0, -48 * scale);
+      ctx.bezierCurveTo(-43 * scale, -30 * scale, -26 * scale, -54 * scale, 0, -53 * scale);
+      ctx.bezierCurveTo(26 * scale, -54 * scale, 43 * scale, -30 * scale, 38 * scale, 4 * scale);
+      ctx.bezierCurveTo(24 * scale, -14 * scale, 12 * scale, -26 * scale, 0, -32 * scale);
       ctx.bezierCurveTo(-12 * scale, -26 * scale, -24 * scale, -14 * scale, -34 * scale, 4 * scale);
-      ctx.closePath(); ctx.fill();
+      ctx.closePath();
+      ctx.fill();
+      // Natural center-part line & flowing curtain strand texture
+      ctx.strokeStyle = hairDark;
+      ctx.lineWidth = 2.2 * scale;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, -52 * scale); ctx.lineTo(0, -31 * scale); ctx.stroke();
+      ctx.strokeStyle = hairHighlight;
+      ctx.lineWidth = 1.9 * scale;
       ctx.beginPath();
-      ctx.moveTo(38 * scale, 4 * scale);
-      ctx.bezierCurveTo(42 * scale, -30 * scale, 24 * scale, -52 * scale, 0, -48 * scale);
-      ctx.bezierCurveTo(12 * scale, -26 * scale, 24 * scale, -14 * scale, 34 * scale, 4 * scale);
-      ctx.closePath(); ctx.fill();
+      ctx.moveTo(-6 * scale, -44 * scale); ctx.quadraticCurveTo(-22 * scale, -36 * scale, -32 * scale, -12 * scale);
+      ctx.moveTo(6 * scale, -44 * scale); ctx.quadraticCurveTo(22 * scale, -36 * scale, 32 * scale, -12 * scale);
+      ctx.stroke();
     } else if (hairStyle === 'mullet' || hairStyle === 'braids' || hairStyle === 'pigtails' || hairStyle === 'spacebuns' || hairStyle === 'manbun') {
       ctx.beginPath();
       ctx.moveTo(-36 * scale, -8 * scale);
@@ -3192,78 +3349,127 @@
       ctx.closePath();
       ctx.fill();
     } else if (hairStyle === 'buzz') {
-      // Clean athletic close-cropped buzz cut following skull contour
+      // Clean athletic close-cropped buzz cut following skull contour with subtle stipple depth
       ctx.beginPath();
-      ctx.moveTo(-34 * scale, -14 * scale);
-      ctx.bezierCurveTo(-36 * scale, -36 * scale, -22 * scale, -48 * scale, 1 * scale, -48 * scale);
-      ctx.bezierCurveTo(24 * scale, -48 * scale, 36 * scale, -35 * scale, 35 * scale, -14 * scale);
-      ctx.quadraticCurveTo(22 * scale, -27 * scale, 0, -28 * scale);
-      ctx.quadraticCurveTo(-22 * scale, -27 * scale, -34 * scale, -14 * scale);
+      ctx.moveTo(-35 * scale, -10 * scale);
+      ctx.bezierCurveTo(-37 * scale, -36 * scale, -22 * scale, -49 * scale, 1 * scale, -49 * scale);
+      ctx.bezierCurveTo(24 * scale, -49 * scale, 37 * scale, -35 * scale, 35 * scale, -10 * scale);
+      ctx.quadraticCurveTo(22 * scale, -26 * scale, 0, -27 * scale);
+      ctx.quadraticCurveTo(-22 * scale, -26 * scale, -35 * scale, -10 * scale);
       ctx.closePath();
       ctx.fill();
     } else if (hairStyle === 'fade') {
-      // Crisp taper fade (tight sides, textured top)
+      // Crisp taper fade with full textured top volume & blended temple gradient (ZERO gaps!)
       ctx.beginPath();
-      ctx.moveTo(-34 * scale, -18 * scale);
-      ctx.bezierCurveTo(-36 * scale, -42 * scale, -18 * scale, -54 * scale, 4 * scale, -53 * scale);
-      ctx.bezierCurveTo(24 * scale, -52 * scale, 37 * scale, -40 * scale, 35 * scale, -20 * scale);
-      ctx.quadraticCurveTo(14 * scale, -30 * scale, -14 * scale, -29 * scale);
+      ctx.moveTo(-36 * scale, -8 * scale);
+      ctx.bezierCurveTo(-39 * scale, -38 * scale, -22 * scale, -55 * scale, 3 * scale, -55 * scale);
+      ctx.bezierCurveTo(26 * scale, -54 * scale, 39 * scale, -38 * scale, 36 * scale, -10 * scale);
+      ctx.quadraticCurveTo(16 * scale, -28 * scale, -16 * scale, -27 * scale);
+      ctx.quadraticCurveTo(-28 * scale, -24 * scale, -33 * scale, -8 * scale);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = rgba(hair, 0.35);
-      ctx.fillRect(-36 * scale, -18 * scale, 7 * scale, 16 * scale);
-      ctx.fillRect(29 * scale, -18 * scale, 7 * scale, 14 * scale);
+      ctx.fillStyle = rgba(hair, 0.34);
+      ctx.fillRect(-36 * scale, -10 * scale, 6 * scale, 14 * scale);
+      ctx.fillRect(30 * scale, -10 * scale, 6 * scale, 12 * scale);
+      // Textured top crop strokes
+      ctx.strokeStyle = hairHighlight;
+      ctx.lineWidth = 2 * scale;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-18 * scale, -44 * scale); ctx.quadraticCurveTo(-2 * scale, -49 * scale, 16 * scale, -44 * scale);
+      ctx.moveTo(-12 * scale, -36 * scale); ctx.quadraticCurveTo(4 * scale, -41 * scale, 20 * scale, -35 * scale);
+      ctx.stroke();
       ctx.fillStyle = hair;
     } else if (hairStyle === 'quiff') {
-      // Modern textured quiff / pompadour with swept-up front volume & tapered sides
+      // Modern textured quiff / pompadour with swept-up front volume & layered brush strokes
       ctx.beginPath();
-      ctx.moveTo(-35 * scale, -12 * scale);
-      ctx.bezierCurveTo(-39 * scale, -36 * scale, -26 * scale, -52 * scale, -6 * scale, -55 * scale);
-      ctx.bezierCurveTo(18 * scale, -64 * scale, 38 * scale, -52 * scale, 41 * scale, -30 * scale);
-      ctx.quadraticCurveTo(36 * scale, -18 * scale, 33 * scale, -16 * scale);
-      ctx.quadraticCurveTo(20 * scale, -32 * scale, -12 * scale, -28 * scale);
-      ctx.quadraticCurveTo(-26 * scale, -26 * scale, -33 * scale, -10 * scale);
+      ctx.moveTo(-36 * scale, -8 * scale);
+      ctx.bezierCurveTo(-40 * scale, -36 * scale, -26 * scale, -54 * scale, -6 * scale, -56 * scale);
+      ctx.bezierCurveTo(18 * scale, -65 * scale, 39 * scale, -52 * scale, 41 * scale, -28 * scale);
+      ctx.quadraticCurveTo(37 * scale, -14 * scale, 34 * scale, -10 * scale);
+      ctx.quadraticCurveTo(20 * scale, -30 * scale, -12 * scale, -27 * scale);
+      ctx.quadraticCurveTo(-26 * scale, -25 * scale, -33 * scale, -8 * scale);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = rgba(hair, 0.32);
-      ctx.fillRect(-36 * scale, -14 * scale, 6 * scale, 14 * scale);
-      ctx.fillStyle = hair;
+      ctx.strokeStyle = hairHighlight;
+      ctx.lineWidth = 2.1 * scale;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-18 * scale, -42 * scale); ctx.quadraticCurveTo(4 * scale, -54 * scale, 28 * scale, -44 * scale);
+      ctx.moveTo(-8 * scale, -34 * scale); ctx.quadraticCurveTo(12 * scale, -44 * scale, 31 * scale, -33 * scale);
+      ctx.stroke();
     } else if (hairStyle === 'sidepart') {
-      // Sharp classic executive side-part with clean comb-over sweep
+      // Full, natural sculpted executive side-part: continuous crown coverage (ZERO bald notch!) + layered comb-over texture!
+      // 1. Deep shadow under-volume covering full skull cleanly
+      ctx.fillStyle = hairDark;
+      ctx.beginPath();
+      ctx.moveTo(-37 * scale, -4 * scale);
+      ctx.bezierCurveTo(-41 * scale, -32 * scale, -26 * scale, -53 * scale, 2 * scale, -54 * scale);
+      ctx.bezierCurveTo(28 * scale, -54 * scale, 41 * scale, -34 * scale, 37 * scale, -6 * scale);
+      ctx.quadraticCurveTo(18 * scale, -26 * scale, -14 * scale, -26 * scale);
+      ctx.quadraticCurveTo(-28 * scale, -22 * scale, -34 * scale, -4 * scale);
+      ctx.closePath();
+      ctx.fill();
+
+      // 2. Main sculpted comb-over top wave sweeping smoothly from the left side part across the forehead
+      ctx.fillStyle = hair;
       ctx.beginPath();
       ctx.moveTo(-36 * scale, -6 * scale);
-      ctx.bezierCurveTo(-40 * scale, -32 * scale, -26 * scale, -48 * scale, -12 * scale, -47 * scale);
-      ctx.lineTo(-10 * scale, -36 * scale); // crisp side-part notch
-      ctx.bezierCurveTo(-4 * scale, -52 * scale, 22 * scale, -55 * scale, 37 * scale, -34 * scale);
-      ctx.bezierCurveTo(40 * scale, -24 * scale, 38 * scale, -14 * scale, 35 * scale, -12 * scale);
-      ctx.quadraticCurveTo(18 * scale, -28 * scale, -10 * scale, -28 * scale);
-      ctx.quadraticCurveTo(-25 * scale, -24 * scale, -33 * scale, -6 * scale);
+      ctx.bezierCurveTo(-40 * scale, -30 * scale, -28 * scale, -50 * scale, -14 * scale, -51 * scale);
+      ctx.bezierCurveTo(4 * scale, -57 * scale, 32 * scale, -53 * scale, 38 * scale, -28 * scale);
+      ctx.bezierCurveTo(40 * scale, -18 * scale, 38 * scale, -10 * scale, 35 * scale, -8 * scale);
+      ctx.quadraticCurveTo(18 * scale, -25 * scale, -12 * scale, -25 * scale);
+      ctx.quadraticCurveTo(-26 * scale, -23 * scale, -33 * scale, -6 * scale);
       ctx.closePath();
       ctx.fill();
-    } else if (hairStyle === 'messy') {
-      // Modern messy textured fringe with soft layered tufts across forehead
+
+      // 3. Natural fine side-part crease (hairDark line — NOT a skin cutout!) + directional comb-over strand texture!
+      ctx.strokeStyle = hairDark;
+      ctx.lineWidth = 2.2 * scale;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(-37 * scale, -8 * scale);
+      ctx.moveTo(-16 * scale, -49 * scale);
+      ctx.quadraticCurveTo(-18 * scale, -38 * scale, -15 * scale, -26 * scale);
+      ctx.stroke();
+
+      ctx.strokeStyle = hairHighlight;
+      ctx.lineWidth = 2 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-11 * scale, -46 * scale); ctx.quadraticCurveTo(8 * scale, -51 * scale, 26 * scale, -39 * scale);
+      ctx.moveTo(-10 * scale, -38 * scale); ctx.quadraticCurveTo(10 * scale, -42 * scale, 29 * scale, -29 * scale);
+      ctx.moveTo(-8 * scale, -31 * scale); ctx.quadraticCurveTo(10 * scale, -33 * scale, 25 * scale, -23 * scale);
+      ctx.moveTo(-22 * scale, -38 * scale); ctx.quadraticCurveTo(-30 * scale, -28 * scale, -33 * scale, -14 * scale);
+      ctx.stroke();
+    } else if (hairStyle === 'messy') {
+      // Modern messy textured fringe with full crown & layered forehead tufts + highlight strands
+      ctx.beginPath();
+      ctx.moveTo(-37 * scale, -6 * scale);
       ctx.bezierCurveTo(-41 * scale, -36 * scale, -24 * scale, -56 * scale, 2 * scale, -55 * scale);
-      ctx.bezierCurveTo(28 * scale, -54 * scale, 41 * scale, -36 * scale, 37 * scale, -10 * scale);
-      // Textured fringe tips
+      ctx.bezierCurveTo(28 * scale, -54 * scale, 41 * scale, -36 * scale, 37 * scale, -8 * scale);
       ctx.quadraticCurveTo(28 * scale, -24 * scale, 22 * scale, -14 * scale);
       ctx.quadraticCurveTo(14 * scale, -26 * scale, 6 * scale, -15 * scale);
       ctx.quadraticCurveTo(-2 * scale, -28 * scale, -12 * scale, -16 * scale);
-      ctx.quadraticCurveTo(-22 * scale, -25 * scale, -33 * scale, -8 * scale);
+      ctx.quadraticCurveTo(-22 * scale, -25 * scale, -33 * scale, -6 * scale);
       ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = hairHighlight;
+      ctx.lineWidth = 1.9 * scale;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-18 * scale, -45 * scale); ctx.quadraticCurveTo(-6 * scale, -36 * scale, -10 * scale, -20 * scale);
+      ctx.moveTo(4 * scale, -48 * scale); ctx.quadraticCurveTo(14 * scale, -38 * scale, 8 * scale, -19 * scale);
+      ctx.moveTo(18 * scale, -44 * scale); ctx.quadraticCurveTo(26 * scale, -34 * scale, 22 * scale, -18 * scale);
+      ctx.stroke();
     } else if (hairStyle === 'slickback') {
-      // Confident swept-back hair with clean sideburns & sleek waves
+      // Confident swept-back hair with clean sideburns & sleek comb waves
       ctx.beginPath();
       ctx.moveTo(-36 * scale, -4 * scale);
       ctx.bezierCurveTo(-44 * scale, -30 * scale, -32 * scale, -54 * scale, -2 * scale, -54 * scale);
-      ctx.bezierCurveTo(22 * scale, -54 * scale, 36 * scale, -42 * scale, 36 * scale, -18 * scale);
-      ctx.quadraticCurveTo(22 * scale, -34 * scale, 0, -34 * scale);
-      ctx.quadraticCurveTo(-20 * scale, -34 * scale, -32 * scale, -4 * scale);
+      ctx.bezierCurveTo(22 * scale, -54 * scale, 36 * scale, -42 * scale, 36 * scale, -14 * scale);
+      ctx.quadraticCurveTo(22 * scale, -32 * scale, 0, -32 * scale);
+      ctx.quadraticCurveTo(-20 * scale, -32 * scale, -32 * scale, -4 * scale);
       ctx.closePath();
       ctx.fill();
-      // Subtle slicked-back comb sheen streaks
       ctx.strokeStyle = hairHighlight;
       ctx.lineWidth = 2 * scale;
       ctx.beginPath();
@@ -3272,13 +3478,20 @@
       ctx.stroke();
     } else if (hairStyle === 'short') {
       ctx.beginPath();
-      ctx.moveTo(-36 * scale, -8 * scale);
-      ctx.bezierCurveTo(-40 * scale, -34 * scale, -24 * scale, -52 * scale, 4 * scale, -51 * scale);
-      ctx.bezierCurveTo(28 * scale, -50 * scale, 40 * scale, -34 * scale, 36 * scale, -14 * scale);
+      ctx.moveTo(-36 * scale, -6 * scale);
+      ctx.bezierCurveTo(-40 * scale, -34 * scale, -24 * scale, -52 * scale, 4 * scale, -52 * scale);
+      ctx.bezierCurveTo(28 * scale, -51 * scale, 40 * scale, -34 * scale, 36 * scale, -10 * scale);
       ctx.quadraticCurveTo(14 * scale, -27 * scale, -16 * scale, -24 * scale);
       ctx.quadraticCurveTo(-28 * scale, -22 * scale, -32 * scale, -6 * scale);
       ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = hairHighlight;
+      ctx.lineWidth = 1.9 * scale;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-18 * scale, -42 * scale); ctx.quadraticCurveTo(2 * scale, -47 * scale, 22 * scale, -40 * scale);
+      ctx.moveTo(-12 * scale, -34 * scale); ctx.quadraticCurveTo(6 * scale, -38 * scale, 24 * scale, -31 * scale);
+      ctx.stroke();
     } else if (hairStyle === 'curly') {
       // Soft curly fringe along forehead
       [[-24, -30, 10], [-10, -34, 11], [6, -34, 11], [20, -30, 10]].forEach(([px, py, pr]) => {
@@ -3731,8 +3944,8 @@
       ctx.lineTo(slX, slY);
       ctx.stroke();
     } else {
-      ctx.strokeStyle = outfit === 'varsity' ? '#f8fafc' : outfit === 'labcoat' || outfit === 'chef' ? '#f8fafc' : shirt;
-      ctx.lineWidth = armWidth * (outfit === 'puffer' ? 1.18 : 1);
+      ctx.strokeStyle = outfit === 'varsity' || outfit === 'vest' ? '#f8fafc' : outfit === 'labcoat' || outfit === 'chef' || outfit === 'spacesuit' ? '#f8fafc' : outfit === 'wetsuit' ? (outfitSpec.secondaryColor || shirtDark) : shirt;
+      ctx.lineWidth = armWidth * (outfit === 'puffer' || outfit === 'windbreaker' ? 1.14 : 1);
       ctx.beginPath();
       ctx.moveTo(shX, shY);
       ctx.lineTo(elbX, elbY);
