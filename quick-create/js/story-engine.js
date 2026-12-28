@@ -25,14 +25,19 @@
   ];
 
   const HAIR_STYLES = [
-    { id: 'long', label: 'Long Flowing' },
-    { id: 'bob', label: 'Sleek Bob' },
+    { id: 'long', label: 'Long Layered Waves' },
+    { id: 'bob', label: 'Layered Bob' },
     { id: 'ponytail', label: 'High Ponytail' },
     { id: 'bun', label: 'Top Bun' },
-    { id: 'curly', label: 'Curly / Afro' },
     { id: 'wavy', label: 'Wavy Mid-Length' },
+    { id: 'curly', label: 'Curly / Afro' },
     { id: 'short', label: 'Classic Short' },
-    { id: 'fade', label: 'Taper Fade' }
+    { id: 'fade', label: 'Taper Fade' },
+    { id: 'quiff', label: 'Textured Quiff' },
+    { id: 'sidepart', label: 'Clean Side Part' },
+    { id: 'messy', label: 'Messy Textured Fringe' },
+    { id: 'slickback', label: 'Slick Back' },
+    { id: 'buzz', label: 'Buzz Cut' }
   ];
 
   const OUTFIT_STYLES = [
@@ -71,11 +76,11 @@
     jenny:       { skin: '#fde0c8', hair: '#b78338', hairStyle: 'bob',      outfit: 'blazer',  shirt: '#334155', accent: '#c7d2fe', accessory: 'glasses' },
     aria:        { skin: '#c68658', hair: '#1a1715', hairStyle: 'curly',    outfit: 'hoodie',  shirt: '#9f1239', accent: '#fda4af', accessory: 'none' },
     michelle:    { skin: '#9c6137', hair: '#1a1715', hairStyle: 'bun',      outfit: 'blazer',  shirt: '#10b981', accent: '#a7f3d0', accessory: 'round' },
-    guy:         { skin: '#d99b72', hair: '#1e1b18', hairStyle: 'short',    outfit: 'hoodie',  shirt: '#0ea5e9', accent: '#bae6fd', accessory: 'none' },
+    guy:         { skin: '#d99b72', hair: '#1e1b18', hairStyle: 'quiff',    outfit: 'hoodie',  shirt: '#0ea5e9', accent: '#bae6fd', accessory: 'none' },
     brian:       { skin: '#8d5524', hair: '#161412', hairStyle: 'fade',     outfit: 'jacket',  shirt: '#10b981', accent: '#a7f3d0', accessory: 'none' },
-    christopher: { skin: '#e2ad84', hair: '#3b2417', hairStyle: 'wavy',     outfit: 'blazer',  shirt: '#334155', accent: '#cbd5e1', accessory: 'glasses' },
-    eric:        { skin: '#f1c29b', hair: '#6f3e21', hairStyle: 'short',    outfit: 'polo',    shirt: '#d97706', accent: '#fde68a', accessory: 'none' },
-    steffan:     { skin: '#c68658', hair: '#1a1715', hairStyle: 'fade',     outfit: 'tshirt',  shirt: '#6366f1', accent: '#a5b4fc', accessory: 'none' }
+    christopher: { skin: '#e2ad84', hair: '#3b2417', hairStyle: 'sidepart', outfit: 'blazer',  shirt: '#334155', accent: '#cbd5e1', accessory: 'glasses' },
+    eric:        { skin: '#f1c29b', hair: '#6f3e21', hairStyle: 'messy',    outfit: 'polo',    shirt: '#d97706', accent: '#fde68a', accessory: 'none' },
+    steffan:     { skin: '#c68658', hair: '#1a1715', hairStyle: 'slickback',outfit: 'tshirt',  shirt: '#6366f1', accent: '#a5b4fc', accessory: 'none' }
   };
 
   function normalizeVoiceId(v, fallback = 'ava') {

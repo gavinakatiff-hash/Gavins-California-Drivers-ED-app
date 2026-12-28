@@ -1433,47 +1433,103 @@
     ctx.ellipse(0, -14 * scale, 14 * scale, 7 * scale, 0, 0, Math.PI);
     ctx.fill();
 
-    // ---- 4. SCULPTED HUMAN HEAD (Natural Jawline, 8 Hairstyles, Glasses & Lip-Sync) ----
+    // ---- 4. SCULPTED HUMAN HEAD (Natural Jawline, 13 Realistic Hairstyles, Glasses & Lip-Sync) ----
     ctx.save();
     ctx.translate(0, -64 * scale);
     ctx.rotate(nod);
+    const hairDark = shadeHex(hair, -20);
 
-    // Back hair volume (style-specific)
-    ctx.fillStyle = hair;
+    // Back hair volume (layered organic waves — zero boxy straight lines!)
+    ctx.fillStyle = hairDark;
     if (hairStyle === 'long') {
+      // Deep shadow under-layer with natural wavy layered tips draping over shoulders
       ctx.beginPath();
-      ctx.moveTo(-44 * scale, -26 * scale);
-      ctx.bezierCurveTo(-52 * scale, 20 * scale, -50 * scale, 68 * scale, -34 * scale, 76 * scale);
-      ctx.lineTo(30 * scale, 76 * scale);
-      ctx.bezierCurveTo(46 * scale, 64 * scale, 48 * scale, 18 * scale, 40 * scale, -26 * scale);
+      ctx.moveTo(-42 * scale, -26 * scale);
+      ctx.bezierCurveTo(-55 * scale, 10 * scale, -47 * scale, 42 * scale, -54 * scale, 72 * scale);
+      ctx.quadraticCurveTo(-44 * scale, 84 * scale, -32 * scale, 74 * scale);
+      ctx.quadraticCurveTo(-22 * scale, 88 * scale, -8 * scale, 77 * scale);
+      ctx.quadraticCurveTo(6 * scale, 90 * scale, 20 * scale, 76 * scale);
+      ctx.quadraticCurveTo(34 * scale, 85 * scale, 46 * scale, 70 * scale);
+      ctx.bezierCurveTo(42 * scale, 42 * scale, 51 * scale, 12 * scale, 39 * scale, -26 * scale);
       ctx.closePath();
       ctx.fill();
-    } else if (hairStyle === 'bob') {
+
+      // Main mid-tone flowing wave layer
+      ctx.fillStyle = hair;
       ctx.beginPath();
-      ctx.moveTo(-44 * scale, -28 * scale);
-      ctx.bezierCurveTo(-50 * scale, 12 * scale, -46 * scale, 44 * scale, -26 * scale, 50 * scale);
-      ctx.lineTo(24 * scale, 50 * scale);
-      ctx.bezierCurveTo(44 * scale, 42 * scale, 46 * scale, 10 * scale, 40 * scale, -28 * scale);
+      ctx.moveTo(-40 * scale, -28 * scale);
+      ctx.bezierCurveTo(-50 * scale, 6 * scale, -44 * scale, 36 * scale, -49 * scale, 64 * scale);
+      ctx.quadraticCurveTo(-39 * scale, 74 * scale, -28 * scale, 66 * scale);
+      ctx.quadraticCurveTo(-14 * scale, 78 * scale, 0, 68 * scale);
+      ctx.quadraticCurveTo(16 * scale, 78 * scale, 28 * scale, 66 * scale);
+      ctx.quadraticCurveTo(40 * scale, 72 * scale, 43 * scale, 58 * scale);
+      ctx.bezierCurveTo(40 * scale, 34 * scale, 47 * scale, 8 * scale, 37 * scale, -28 * scale);
+      ctx.closePath();
+      ctx.fill();
+
+      // Soft organic S-wave strand texture lines
+      ctx.strokeStyle = hairHighlight;
+      ctx.lineWidth = 2 * scale;
+      ctx.lineCap = 'round';
+      [[-42, -4, -46, 26, -38, 56], [39, -2, 43, 24, 34, 52]].forEach(([x0, y0, x1, y1, x2, y2]) => {
+        ctx.beginPath();
+        ctx.moveTo(x0 * scale, y0 * scale);
+        ctx.quadraticCurveTo(x1 * scale, y1 * scale, x2 * scale, y2 * scale);
+        ctx.stroke();
+      });
+    } else if (hairStyle === 'bob') {
+      // Feathered layered bob curving naturally inward at the jaw/neck
+      ctx.fillStyle = hairDark;
+      ctx.beginPath();
+      ctx.moveTo(-42 * scale, -28 * scale);
+      ctx.bezierCurveTo(-52 * scale, 6 * scale, -49 * scale, 36 * scale, -33 * scale, 49 * scale);
+      ctx.quadraticCurveTo(-18 * scale, 54 * scale, -4 * scale, 46 * scale);
+      ctx.quadraticCurveTo(12 * scale, 55 * scale, 28 * scale, 48 * scale);
+      ctx.bezierCurveTo(45 * scale, 36 * scale, 47 * scale, 6 * scale, 39 * scale, -28 * scale);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = hair;
+      ctx.beginPath();
+      ctx.moveTo(-40 * scale, -28 * scale);
+      ctx.bezierCurveTo(-48 * scale, 4 * scale, -44 * scale, 32 * scale, -30 * scale, 44 * scale);
+      ctx.quadraticCurveTo(-14 * scale, 48 * scale, 0, 42 * scale);
+      ctx.quadraticCurveTo(16 * scale, 48 * scale, 27 * scale, 42 * scale);
+      ctx.bezierCurveTo(41 * scale, 32 * scale, 43 * scale, 4 * scale, 37 * scale, -28 * scale);
       ctx.closePath();
       ctx.fill();
     } else if (hairStyle === 'ponytail') {
-      // Sweeping ponytail behind head + hair tie
+      // Flowing wavy ponytail with tapered layered tail + hair tie
+      ctx.fillStyle = hair;
       ctx.beginPath();
       ctx.moveTo(-34 * scale, -24 * scale);
-      ctx.bezierCurveTo(-66 * scale, -28 * scale, -72 * scale, 18 * scale, -54 * scale, 66 * scale);
-      ctx.bezierCurveTo(-40 * scale, 56 * scale, -44 * scale, 14 * scale, -30 * scale, -8 * scale);
+      ctx.bezierCurveTo(-66 * scale, -28 * scale, -75 * scale, 12 * scale, -62 * scale, 52 * scale);
+      ctx.quadraticCurveTo(-55 * scale, 68 * scale, -46 * scale, 62 * scale);
+      ctx.quadraticCurveTo(-50 * scale, 46 * scale, -42 * scale, 36 * scale);
+      ctx.bezierCurveTo(-48 * scale, 16 * scale, -44 * scale, -4 * scale, -30 * scale, -10 * scale);
       ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = hairHighlight;
+      ctx.lineWidth = 2 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-46 * scale, -14 * scale);
+      ctx.quadraticCurveTo(-60 * scale, 14 * scale, -52 * scale, 46 * scale);
+      ctx.stroke();
       ctx.fillStyle = shirt;
       ctx.beginPath();
       ctx.ellipse(-34 * scale, -18 * scale, 5 * scale, 8 * scale, -0.35, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = hair;
     } else if (hairStyle === 'bun') {
-      // Stylish high top bun + scrunchie
+      // Textured high top bun with subtle wrapped strand + scrunchie
+      ctx.fillStyle = hair;
       ctx.beginPath();
       ctx.arc(-8 * scale, -57 * scale, 18 * scale, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = hairHighlight;
+      ctx.lineWidth = 2 * scale;
+      ctx.beginPath();
+      ctx.arc(-8 * scale, -57 * scale, 12 * scale, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
       ctx.strokeStyle = shirt;
       ctx.lineWidth = 4 * scale;
       ctx.beginPath();
@@ -1481,6 +1537,7 @@
       ctx.stroke();
     } else if (hairStyle === 'curly') {
       // Full natural curly / afro crown
+      ctx.fillStyle = hair;
       const puffs = [
         [-36, -14, 18], [-38, -32, 18], [-24, -46, 19], [0, -52, 20],
         [24, -46, 19], [37, -30, 17], [36, -12, 16], [-34, 8, 15], [33, 6, 14]
@@ -1491,12 +1548,15 @@
         ctx.fill();
       });
     } else if (hairStyle === 'wavy') {
-      // Textured mid-length wavy back volume
+      // Layered organic mid-length waves curving around ears & neck
+      ctx.fillStyle = hairDark;
       ctx.beginPath();
-      ctx.moveTo(-43 * scale, -24 * scale);
-      ctx.bezierCurveTo(-50 * scale, 2 * scale, -44 * scale, 26 * scale, -36 * scale, 36 * scale);
-      ctx.lineTo(32 * scale, 34 * scale);
-      ctx.bezierCurveTo(44 * scale, 22 * scale, 45 * scale, 0, 39 * scale, -24 * scale);
+      ctx.moveTo(-42 * scale, -24 * scale);
+      ctx.bezierCurveTo(-51 * scale, 0, -47 * scale, 22 * scale, -37 * scale, 35 * scale);
+      ctx.quadraticCurveTo(-24 * scale, 41 * scale, -12 * scale, 34 * scale);
+      ctx.quadraticCurveTo(6 * scale, 40 * scale, 24 * scale, 34 * scale);
+      ctx.quadraticCurveTo(36 * scale, 37 * scale, 39 * scale, 22 * scale);
+      ctx.bezierCurveTo(45 * scale, 8 * scale, 44 * scale, -10 * scale, 39 * scale, -24 * scale);
       ctx.closePath();
       ctx.fill();
     }
@@ -1529,9 +1589,19 @@
     ctx.ellipse(21 * scale, 14 * scale, 8 * scale, 4.5 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Sculpted layered top hair + natural hairline per style
+    // Sculpted layered top hair + natural hairline per style (13 styles!)
     ctx.fillStyle = hair;
-    if (hairStyle === 'fade') {
+    if (hairStyle === 'buzz') {
+      // Clean athletic close-cropped buzz cut following skull contour
+      ctx.beginPath();
+      ctx.moveTo(-34 * scale, -14 * scale);
+      ctx.bezierCurveTo(-36 * scale, -36 * scale, -22 * scale, -48 * scale, 1 * scale, -48 * scale);
+      ctx.bezierCurveTo(24 * scale, -48 * scale, 36 * scale, -35 * scale, 35 * scale, -14 * scale);
+      ctx.quadraticCurveTo(22 * scale, -27 * scale, 0, -28 * scale);
+      ctx.quadraticCurveTo(-22 * scale, -27 * scale, -34 * scale, -14 * scale);
+      ctx.closePath();
+      ctx.fill();
+    } else if (hairStyle === 'fade') {
       // Crisp taper fade (tight sides, textured top)
       ctx.beginPath();
       ctx.moveTo(-34 * scale, -18 * scale);
@@ -1540,11 +1610,66 @@
       ctx.quadraticCurveTo(14 * scale, -30 * scale, -14 * scale, -29 * scale);
       ctx.closePath();
       ctx.fill();
-      // Subtle shaved taper side fade gradient
       ctx.fillStyle = rgba(hair, 0.35);
       ctx.fillRect(-36 * scale, -18 * scale, 7 * scale, 16 * scale);
       ctx.fillRect(29 * scale, -18 * scale, 7 * scale, 14 * scale);
       ctx.fillStyle = hair;
+    } else if (hairStyle === 'quiff') {
+      // Modern textured quiff / pompadour with swept-up front volume & tapered sides
+      ctx.beginPath();
+      ctx.moveTo(-35 * scale, -12 * scale);
+      ctx.bezierCurveTo(-39 * scale, -36 * scale, -26 * scale, -52 * scale, -6 * scale, -55 * scale);
+      ctx.bezierCurveTo(18 * scale, -64 * scale, 38 * scale, -52 * scale, 41 * scale, -30 * scale);
+      ctx.quadraticCurveTo(36 * scale, -18 * scale, 33 * scale, -16 * scale);
+      ctx.quadraticCurveTo(20 * scale, -32 * scale, -12 * scale, -28 * scale);
+      ctx.quadraticCurveTo(-26 * scale, -26 * scale, -33 * scale, -10 * scale);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = rgba(hair, 0.32);
+      ctx.fillRect(-36 * scale, -14 * scale, 6 * scale, 14 * scale);
+      ctx.fillStyle = hair;
+    } else if (hairStyle === 'sidepart') {
+      // Sharp classic executive side-part with clean comb-over sweep
+      ctx.beginPath();
+      ctx.moveTo(-36 * scale, -6 * scale);
+      ctx.bezierCurveTo(-40 * scale, -32 * scale, -26 * scale, -48 * scale, -12 * scale, -47 * scale);
+      ctx.lineTo(-10 * scale, -36 * scale); // crisp side-part notch
+      ctx.bezierCurveTo(-4 * scale, -52 * scale, 22 * scale, -55 * scale, 37 * scale, -34 * scale);
+      ctx.bezierCurveTo(40 * scale, -24 * scale, 38 * scale, -14 * scale, 35 * scale, -12 * scale);
+      ctx.quadraticCurveTo(18 * scale, -28 * scale, -10 * scale, -28 * scale);
+      ctx.quadraticCurveTo(-25 * scale, -24 * scale, -33 * scale, -6 * scale);
+      ctx.closePath();
+      ctx.fill();
+    } else if (hairStyle === 'messy') {
+      // Modern messy textured fringe with soft layered tufts across forehead
+      ctx.beginPath();
+      ctx.moveTo(-37 * scale, -8 * scale);
+      ctx.bezierCurveTo(-41 * scale, -36 * scale, -24 * scale, -56 * scale, 2 * scale, -55 * scale);
+      ctx.bezierCurveTo(28 * scale, -54 * scale, 41 * scale, -36 * scale, 37 * scale, -10 * scale);
+      // Textured fringe tips
+      ctx.quadraticCurveTo(28 * scale, -24 * scale, 22 * scale, -14 * scale);
+      ctx.quadraticCurveTo(14 * scale, -26 * scale, 6 * scale, -15 * scale);
+      ctx.quadraticCurveTo(-2 * scale, -28 * scale, -12 * scale, -16 * scale);
+      ctx.quadraticCurveTo(-22 * scale, -25 * scale, -33 * scale, -8 * scale);
+      ctx.closePath();
+      ctx.fill();
+    } else if (hairStyle === 'slickback') {
+      // Confident swept-back hair with clean sideburns & sleek waves
+      ctx.beginPath();
+      ctx.moveTo(-36 * scale, -4 * scale);
+      ctx.bezierCurveTo(-44 * scale, -30 * scale, -32 * scale, -54 * scale, -2 * scale, -54 * scale);
+      ctx.bezierCurveTo(22 * scale, -54 * scale, 36 * scale, -42 * scale, 36 * scale, -18 * scale);
+      ctx.quadraticCurveTo(22 * scale, -34 * scale, 0, -34 * scale);
+      ctx.quadraticCurveTo(-20 * scale, -34 * scale, -32 * scale, -4 * scale);
+      ctx.closePath();
+      ctx.fill();
+      // Subtle slicked-back comb sheen streaks
+      ctx.strokeStyle = hairHighlight;
+      ctx.lineWidth = 2 * scale;
+      ctx.beginPath();
+      ctx.moveTo(12 * scale, -44 * scale); ctx.quadraticCurveTo(-6 * scale, -46 * scale, -24 * scale, -34 * scale);
+      ctx.moveTo(22 * scale, -36 * scale); ctx.quadraticCurveTo(4 * scale, -40 * scale, -18 * scale, -28 * scale);
+      ctx.stroke();
     } else if (hairStyle === 'short') {
       ctx.beginPath();
       ctx.moveTo(-36 * scale, -8 * scale);
@@ -1562,17 +1687,17 @@
         ctx.fill();
       });
     } else if (hairStyle === 'wavy') {
-      // Swept wavy fringe
+      // Swept wavy fringe with layered side waves
       ctx.beginPath();
-      ctx.moveTo(-38 * scale, -2 * scale);
-      ctx.bezierCurveTo(-42 * scale, -34 * scale, -20 * scale, -54 * scale, 6 * scale, -53 * scale);
-      ctx.bezierCurveTo(30 * scale, -52 * scale, 42 * scale, -32 * scale, 37 * scale, -10 * scale);
+      ctx.moveTo(-38 * scale, 2 * scale);
+      ctx.bezierCurveTo(-43 * scale, -34 * scale, -20 * scale, -54 * scale, 6 * scale, -53 * scale);
+      ctx.bezierCurveTo(30 * scale, -52 * scale, 42 * scale, -32 * scale, 37 * scale, -6 * scale);
       ctx.bezierCurveTo(20 * scale, -26 * scale, 4 * scale, -18 * scale, -12 * scale, -26 * scale);
-      ctx.quadraticCurveTo(-28 * scale, -22 * scale, -34 * scale, -2 * scale);
+      ctx.quadraticCurveTo(-28 * scale, -22 * scale, -34 * scale, 2 * scale);
       ctx.closePath();
       ctx.fill();
     } else if (hairStyle === 'ponytail' || hairStyle === 'bun') {
-      // Sleek pulled-back crown
+      // Sleek pulled-back crown + soft face-framing wisps
       ctx.beginPath();
       ctx.moveTo(-37 * scale, -6 * scale);
       ctx.bezierCurveTo(-40 * scale, -32 * scale, -24 * scale, -49 * scale, 2 * scale, -49 * scale);
@@ -1581,24 +1706,49 @@
       ctx.quadraticCurveTo(-26 * scale, -24 * scale, -34 * scale, -6 * scale);
       ctx.closePath();
       ctx.fill();
-    } else {
-      // Long / Bob side-parted front sweep
+      // Delicate curved face-framing strands
+      ctx.strokeStyle = hair;
+      ctx.lineWidth = 2.6 * scale;
       ctx.beginPath();
-      ctx.moveTo(-38 * scale, 4 * scale);
-      ctx.bezierCurveTo(-44 * scale, -28 * scale, -26 * scale, -51 * scale, 2 * scale, -50 * scale);
-      ctx.bezierCurveTo(28 * scale, -49 * scale, 42 * scale, -30 * scale, 37 * scale, -4 * scale);
-      ctx.quadraticCurveTo(18 * scale, -26 * scale, -6 * scale, -25 * scale);
-      ctx.quadraticCurveTo(-24 * scale, -22 * scale, -34 * scale, 4 * scale);
+      ctx.moveTo(-32 * scale, -12 * scale); ctx.quadraticCurveTo(-38 * scale, 4 * scale, -30 * scale, 16 * scale);
+      ctx.moveTo(33 * scale, -10 * scale); ctx.quadraticCurveTo(38 * scale, 4 * scale, 31 * scale, 15 * scale);
+      ctx.stroke();
+    } else {
+      // Long Layered / Layered Bob: natural off-center part + organic face-framing flowing locks!
+      ctx.beginPath();
+      ctx.moveTo(-39 * scale, 10 * scale);
+      ctx.bezierCurveTo(-45 * scale, -26 * scale, -28 * scale, -52 * scale, 2 * scale, -51 * scale);
+      ctx.bezierCurveTo(28 * scale, -50 * scale, 43 * scale, -30 * scale, 38 * scale, 6 * scale);
+      ctx.quadraticCurveTo(22 * scale, -26 * scale, -4 * scale, -26 * scale);
+      ctx.quadraticCurveTo(-24 * scale, -24 * scale, -33 * scale, 10 * scale);
+      ctx.closePath();
+      ctx.fill();
+
+      // Left & right sculpted face-framing curtain locks curving smoothly past the jawline
+      const lockLen = hairStyle === 'long' ? 62 : 38;
+      ctx.beginPath();
+      ctx.moveTo(-36 * scale, -12 * scale);
+      ctx.bezierCurveTo(-45 * scale, 12 * scale, -41 * scale, (lockLen * 0.65) * scale, -30 * scale, lockLen * scale);
+      ctx.bezierCurveTo(-30 * scale, (lockLen * 0.55) * scale, -34 * scale, 16 * scale, -29 * scale, -8 * scale);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(35 * scale, -10 * scale);
+      ctx.bezierCurveTo(43 * scale, 12 * scale, 39 * scale, (lockLen * 0.62) * scale, 28 * scale, (lockLen - 4) * scale);
+      ctx.bezierCurveTo(29 * scale, (lockLen * 0.52) * scale, 33 * scale, 14 * scale, 29 * scale, -6 * scale);
       ctx.closePath();
       ctx.fill();
     }
-    // Subtle hair sheen highlight
-    ctx.strokeStyle = hairHighlight;
-    ctx.lineWidth = 3 * scale;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.arc(0, -28 * scale, 22 * scale, Math.PI * 1.18, Math.PI * 1.65);
-    ctx.stroke();
+    // Subtle hair sheen highlight (skip on buzz cut & slickback which has custom streaks)
+    if (hairStyle !== 'buzz' && hairStyle !== 'slickback') {
+      ctx.strokeStyle = hairHighlight;
+      ctx.lineWidth = 3 * scale;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, -28 * scale, 22 * scale, Math.PI * 1.18, Math.PI * 1.65);
+      ctx.stroke();
+    }
 
     // Expressive natural eyebrows
     const browY = -14 * scale + (emotion === 'surprised' || emotion === 'curious' ? -3.5 * scale : emotion === 'excited' ? -2 * scale : 0);
