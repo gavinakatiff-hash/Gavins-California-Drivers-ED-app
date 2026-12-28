@@ -1078,7 +1078,7 @@
   // ---- Anatomically Natural, Stylish Modern Human Character ----
   function drawCharacter(ctx, opts) {
     const {
-      x, y, scale, facing, character, isSpeaking, voiceEnergy, emotion, elapsed, localTime, charSeed, lookAtCamera
+      x, y, scale, facing, character, isSpeaking, voiceEnergy, emotion, elapsed, localTime, charSeed, lookAtCamera, showGroundShadow
     } = opts;
 
     const isFemale = character.gender ? character.gender === 'female' : FEMALE_VOICES.has(character.voice);
@@ -1172,6 +1172,86 @@
       ctx.stroke();
     }
     ctx.restore();
+
+    // ---- 1b. NATURAL STANDING LEGS, OUTFIT-MATCHED PANTS, BELT & SHOES ----
+    // Always drawn underneath the waist hem so characters never look cut off in open scenes (park, driveway, closeups)!
+    {
+      const darkTop = shirt.toLowerCase() === '#334155' || shirt.toLowerCase() === '#1e293b';
+      const pantsColor =
+        outfit === 'polo' ? '#8c7a62' :
+        outfit === 'blazer' ? (darkTop ? '#475569' : '#1e293b') :
+        outfit === 'hoodie' || outfit === 'tshirt' ? '#284266' :
+        '#24344c';
+      const pantsBack = shadeHex(pantsColor, -22);
+      const shoeColor = outfit === 'blazer' ? '#1c1917' : '#f8fafc';
+      const shoeTrim = outfit === 'blazer' ? '#44403c' : '#cbd5e1';
+
+      const hipY = 160 * scale;
+      const footY = 336 * scale;
+      const hipHalf = waistW * 1.03;
+
+      // Ground contact shadow when standing in open outdoor / driveway scenes
+      if (showGroundShadow) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+        ctx.beginPath();
+        ctx.ellipse(2 * scale, footY + 3 * scale, hipHalf * 1.08, 11 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Back leg (slightly stepped back & shaded for natural 3/4 depth)
+      ctx.fillStyle = pantsBack;
+      ctx.beginPath();
+      ctx.moveTo(-hipHalf + 2 * scale, hipY);
+      ctx.lineTo(-4 * scale, hipY);
+      ctx.bezierCurveTo(-6 * scale, 224 * scale, -12 * scale, 276 * scale, -14 * scale, footY - 12 * scale);
+      ctx.lineTo(-42 * scale, footY - 12 * scale);
+      ctx.bezierCurveTo(-46 * scale, 276 * scale, -hipHalf - 2 * scale, 224 * scale, -hipHalf + 2 * scale, hipY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Back shoe
+      ctx.fillStyle = shadeHex(shoeColor, -14);
+      roundRect(ctx, -45 * scale, footY - 16 * scale, 44 * scale, 16 * scale, 7 * scale);
+      ctx.fill();
+      ctx.fillStyle = shoeTrim;
+      ctx.fillRect(-45 * scale, footY - 4 * scale, 44 * scale, 4 * scale);
+
+      // Front leg (grounded casually forward)
+      ctx.fillStyle = pantsColor;
+      ctx.beginPath();
+      ctx.moveTo(-6 * scale, hipY);
+      ctx.lineTo(hipHalf - 2 * scale, hipY);
+      ctx.bezierCurveTo(hipHalf + 3 * scale, 226 * scale, 48 * scale, 278 * scale, 44 * scale, footY - 10 * scale);
+      ctx.lineTo(14 * scale, footY - 10 * scale);
+      ctx.bezierCurveTo(10 * scale, 278 * scale, 2 * scale, 226 * scale, -6 * scale, hipY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Hip / pelvis union + subtle trouser fold shading
+      ctx.fillStyle = pantsColor;
+      ctx.fillRect(-hipHalf + 2 * scale, hipY, hipHalf * 2 - 4 * scale, 32 * scale);
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.16)';
+      ctx.lineWidth = 2 * scale;
+      ctx.beginPath();
+      ctx.moveTo(2 * scale, hipY + 26 * scale);
+      ctx.quadraticCurveTo(4 * scale, hipY + 56 * scale, 10 * scale, hipY + 84 * scale);
+      ctx.stroke();
+
+      // Front shoe with crisp midsole
+      ctx.fillStyle = shoeColor;
+      roundRect(ctx, 11 * scale, footY - 14 * scale, 48 * scale, 17 * scale, 7.5 * scale);
+      ctx.fill();
+      ctx.fillStyle = shoeTrim;
+      roundRect(ctx, 11 * scale, footY - 3 * scale, 48 * scale, 5 * scale, 2 * scale);
+      ctx.fill();
+
+      // Subtle waist belt + buckle peek right at shirt hem
+      ctx.fillStyle = '#1e1b18';
+      ctx.fillRect(-waistW, 162 * scale, waistW * 2, 7 * scale);
+      ctx.fillStyle = '#cbd5e1';
+      roundRect(ctx, -6 * scale, 163 * scale, 12 * scale, 5 * scale, 1.5 * scale);
+      ctx.fill();
+    }
 
     // ---- 2. NATURAL ANATOMICAL TORSO + CUSTOM OUTFIT ----
     ctx.save();
@@ -1994,31 +2074,37 @@
     const cast = plan.cast || [];
     const activeChar = cast[scene.speakerIdx] || cast[0];
     const shot = scene.shot || 'two-shot';
-    const charY = h * (isVert ? 0.62 : 0.63);
+    const isOpenScene = plan.setting === 'outdoor' || plan.setting === 'street';
+    const charY = isOpenScene
+      ? h * (isVert ? 0.54 : 0.58)
+      : h * (isVert ? 0.62 : 0.63);
+    const standScaleMul = isOpenScene ? (isVert ? 0.85 : 0.96) : 1.0;
 
     if (shot === 'phone-demo') {
       if (isVert) {
-        drawLiveProductMockup(ctx, w * 0.5, h * 0.33, scale * 0.92, plan, scene.demoStepIdx, localTime);
+        drawLiveProductMockup(ctx, w * 0.5, h * 0.31, scale * 0.9, plan, scene.demoStepIdx, localTime);
+        const py = isOpenScene ? h * 0.63 : h * 0.71;
+        const pScale = scale * (isOpenScene ? 0.76 : 0.85);
         if (plan.isDialogue && cast.length >= 2) {
           drawCharacter(ctx, {
-            x: w * 0.25, y: h * 0.71, scale: scale * 0.85, facing: 1,
+            x: w * 0.25, y: py, scale: pScale, facing: 1, showGroundShadow: isOpenScene,
             character: cast[0], isSpeaking: scene.speakerIdx === 0, voiceEnergy: scene.speakerIdx === 0 ? voiceEnergy : 0,
             emotion: scene.speakerIdx === 0 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: false
           });
           drawCharacter(ctx, {
-            x: w * 0.75, y: h * 0.71, scale: scale * 0.85, facing: -1,
+            x: w * 0.75, y: py, scale: pScale, facing: -1, showGroundShadow: isOpenScene,
             character: cast[1], isSpeaking: scene.speakerIdx === 1, voiceEnergy: scene.speakerIdx === 1 ? voiceEnergy : 0,
             emotion: scene.speakerIdx === 1 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 2, lookAtCamera: false
           });
         } else {
           drawCharacter(ctx, {
-            x: w * 0.5, y: h * 0.71, scale: scale * 0.88, facing: 1,
+            x: w * 0.5, y: py, scale: pScale * 1.03, facing: 1, showGroundShadow: isOpenScene,
             character: activeChar, isSpeaking: true, voiceEnergy, emotion: scene.emotion, elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: true
           });
         }
       } else {
         drawCharacter(ctx, {
-          x: w * 0.28, y: charY, scale: scale * 1.0, facing: 1,
+          x: w * 0.28, y: charY, scale: scale * standScaleMul, facing: 1, showGroundShadow: isOpenScene,
           character: activeChar, isSpeaking: true, voiceEnergy, emotion: scene.emotion, elapsed: elapsedSec, localTime, charSeed: scene.speakerIdx + 1, lookAtCamera: false
         });
         drawLiveProductMockup(ctx, w * 0.68, h * 0.39, scale * 0.78, plan, scene.demoStepIdx, localTime);
@@ -2026,22 +2112,24 @@
     } else if (shot === 'speaker-closeup') {
       drawCharacter(ctx, {
         x: w * 0.5, y: h * (isVert ? 0.56 : 0.6), scale: scale * (isVert ? 1.42 : 1.26),
-        facing: scene.speakerIdx === 1 ? -1 : 1,
+        facing: scene.speakerIdx === 1 ? -1 : 1, showGroundShadow: false,
         character: activeChar, isSpeaking: true, voiceEnergy, emotion: scene.emotion, elapsed: elapsedSec, localTime, charSeed: scene.speakerIdx + 1, lookAtCamera: true
       });
     } else if (shot === 'cta-finale') {
+      const cy = isOpenScene ? h * (isVert ? 0.58 : 0.61) : h * (isVert ? 0.66 : 0.67);
+      const cScale = scale * (isOpenScene ? (isVert ? 0.82 : 0.88) : 0.94);
       if (plan.isDialogue && cast.length >= 2) {
         drawCharacter(ctx, {
-          x: w * 0.27, y: h * (isVert ? 0.66 : 0.67), scale: scale * 0.94, facing: 1,
+          x: w * 0.27, y: cy, scale: cScale, facing: 1, showGroundShadow: isOpenScene,
           character: cast[0], isSpeaking: scene.speakerIdx === 0, voiceEnergy: scene.speakerIdx === 0 ? voiceEnergy : 0, emotion: 'excited', elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: true
         });
         drawCharacter(ctx, {
-          x: w * 0.73, y: h * (isVert ? 0.66 : 0.67), scale: scale * 0.94, facing: -1,
+          x: w * 0.73, y: cy, scale: cScale, facing: -1, showGroundShadow: isOpenScene,
           character: cast[1], isSpeaking: scene.speakerIdx === 1, voiceEnergy: scene.speakerIdx === 1 ? voiceEnergy : 0, emotion: 'excited', elapsed: elapsedSec, localTime, charSeed: 2, lookAtCamera: true
         });
       } else {
         drawCharacter(ctx, {
-          x: w * 0.5, y: h * (isVert ? 0.66 : 0.67), scale: scale * 1.04, facing: 1,
+          x: w * 0.5, y: cy, scale: cScale * 1.08, facing: 1, showGroundShadow: isOpenScene,
           character: cast[0], isSpeaking: true, voiceEnergy, emotion: 'excited', elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: true
         });
       }
@@ -2049,18 +2137,18 @@
       // Natural 2-Person Conversation Two-Shot
       if (plan.isDialogue && cast.length >= 2) {
         drawCharacter(ctx, {
-          x: w * 0.27, y: charY, scale: scale * (isVert ? 1.04 : 1.12), facing: 1,
+          x: w * 0.27, y: charY, scale: scale * (isVert ? 1.04 : 1.12) * standScaleMul, facing: 1, showGroundShadow: isOpenScene,
           character: cast[0], isSpeaking: scene.speakerIdx === 0, voiceEnergy: scene.speakerIdx === 0 ? voiceEnergy : 0,
           emotion: scene.speakerIdx === 0 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: false
         });
         drawCharacter(ctx, {
-          x: w * 0.73, y: charY, scale: scale * (isVert ? 1.04 : 1.12), facing: -1,
+          x: w * 0.73, y: charY, scale: scale * (isVert ? 1.04 : 1.12) * standScaleMul, facing: -1, showGroundShadow: isOpenScene,
           character: cast[1], isSpeaking: scene.speakerIdx === 1, voiceEnergy: scene.speakerIdx === 1 ? voiceEnergy : 0,
           emotion: scene.speakerIdx === 1 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 2, lookAtCamera: false
         });
       } else {
         drawCharacter(ctx, {
-          x: w * 0.5, y: charY, scale: scale * 1.16, facing: 1,
+          x: w * 0.5, y: charY, scale: scale * 1.16 * standScaleMul, facing: 1, showGroundShadow: isOpenScene,
           character: cast[0], isSpeaking: true, voiceEnergy, emotion: scene.emotion, elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: true
         });
       }
