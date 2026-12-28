@@ -371,6 +371,7 @@
     $('resultTitle').textContent = `${plan.brand} — ${plan.isDialogue ? '2-Person Dialogue' : 'Animated Commercial'}`;
     $('resultMeta').textContent = `${state.aspectRatio} · ${durLabel} (${formatTime(state.totalDuration)}) · ${castNames}`;
     $('settingPicker').value = plan.setting || 'studio';
+    if ($('exportRatioPicker')) $('exportRatioPicker').value = state.aspectRatio;
     $('socialCaptionText').textContent = plan.caption;
 
     $('sceneList').innerHTML = plan.scenes.map((s, idx) => `
@@ -597,17 +598,25 @@
       }
     });
 
+    function applyAspectRatio(ratio) {
+      state.aspectRatio = ratio;
+      $('ratioGroup').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.ratio === ratio));
+      if ($('exportRatioPicker')) $('exportRatioPicker').value = ratio;
+      if (state.plan) {
+        state.plan.aspectRatio = ratio;
+        syncCanvasSize();
+        refreshPlanUI();
+        drawAt(state.currentElapsed);
+      }
+    }
+
     $('ratioGroup').querySelectorAll('.seg-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.aspectRatio = btn.dataset.ratio;
-        $('ratioGroup').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
-        if (state.plan) {
-          state.plan.aspectRatio = state.aspectRatio;
-          syncCanvasSize();
-          drawAt(state.currentElapsed);
-        }
-      });
+      btn.addEventListener('click', () => applyAspectRatio(btn.dataset.ratio));
     });
+
+    if ($('exportRatioPicker')) {
+      $('exportRatioPicker').addEventListener('change', (e) => applyAspectRatio(e.target.value));
+    }
 
     $('durationGroup').querySelectorAll('.seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {

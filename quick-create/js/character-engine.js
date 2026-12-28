@@ -4,10 +4,10 @@
   const QuickCreate = (global.QuickCreate = global.QuickCreate || {});
 
   const RATIO_CONFIG = {
-    '9:16': { previewW: 540, previewH: 960, exportW: 720, exportH: 1280, cssClass: 'ratio-9-16' },
-    '4:5':  { previewW: 540, previewH: 675, exportW: 720, exportH: 900,  cssClass: 'ratio-4-5' },
-    '1:1':  { previewW: 720, previewH: 720, exportW: 900, exportH: 900,  cssClass: 'ratio-1-1' },
-    '16:9': { previewW: 960, previewH: 540, exportW: 1280, exportH: 720, cssClass: 'ratio-16-9' }
+    '9:16': { previewW: 540, previewH: 960, exportW: 1080, exportH: 1920, cssClass: 'ratio-9-16' },
+    '4:5':  { previewW: 540, previewH: 675, exportW: 1080, exportH: 1350, cssClass: 'ratio-4-5' },
+    '1:1':  { previewW: 640, previewH: 640, exportW: 1080, exportH: 1080, cssClass: 'ratio-1-1' },
+    '16:9': { previewW: 960, previewH: 540, exportW: 1280, exportH: 720,  cssClass: 'ratio-16-9' }
   };
 
   function clamp01(v) { return Math.max(0, Math.min(1, v)); }
@@ -77,7 +77,7 @@
   }
 
   const VOICE_LEAD_IN = 0.02; // Instant 20ms pickup for seamless conversational flow
-  const VOICE_PITCH_RATE = 0.955; // Subtle -4.5% natural pitch deepening (~0.8 semitones) for richer, smoother vocal tone
+  const VOICE_PITCH_RATE = 1.0; // Pure 1.0x native playback — zero resampling blur or robotic artifacts!
   const FEMALE_VOICES = new Set(['ava', 'emma', 'jenny', 'aria', 'michelle']);
 
   function sampleVoiceEnergy(scene, localTime) {
@@ -934,7 +934,8 @@
     if (setting === 'outdoor' || setting === 'street') return;
     ctx.save();
     const isTallReels = h > w * 1.45;
-    const tableY = isTallReels ? h * 0.725 : h * 0.75;
+    const isPortraitPost = !isTallReels && h > w * 1.15;
+    const tableY = isTallReels ? h * 0.70 : isPortraitPost ? h * 0.76 : h * 0.75;
 
     if (setting === 'cafe') {
       // Rich wood-grain cafe table
@@ -2121,12 +2122,13 @@
     const localHighlight = activeWordIdx - chunkIdx * chunkSize;
 
     const isTallReels = h > w * 1.45;
-    const fontSize = Math.round((isTallReels ? 21 : 23) * scale);
+    const isPortraitPost = !isTallReels && h > w * 1.15;
+    const fontSize = Math.round((isTallReels ? 19.5 : isPortraitPost ? 20.5 : 22) * scale);
     ctx.save();
     ctx.font = `800 ${fontSize}px "Inter", sans-serif`;
 
-    // Keep captions comfortably inside Instagram Reels / TikTok safe width (clears right-side Like/Comment buttons!)
-    const maxLineW = w * (isTallReels ? 0.74 : 0.84);
+    // Keep captions comfortably inside Instagram Reels, 4:5 Post & 1:1 crop safe width!
+    const maxLineW = w * (isTallReels ? 0.74 : 0.82);
     const spaceW = ctx.measureText(' ').width;
     const lines = [];
     let cur = [], curW = 0;
@@ -2145,14 +2147,14 @@
     if (cur.length) lines.push(cur);
 
     const lineH = Math.round(fontSize * 1.34);
-    const padY = Math.round(11 * scale);
-    const padX = Math.round(16 * scale);
+    const padY = Math.round(10 * scale);
+    const padX = Math.round(15 * scale);
     const boxH = lines.length * lineH + padY * 2;
     const widest = lines.reduce((m, ln) => Math.max(m, ln.reduce((s, x) => s + x.w, 0) + spaceW * (ln.length - 1)), 0);
-    const boxW = Math.min(w * (isTallReels ? 0.82 : 0.9), widest + padX * 2);
+    const boxW = Math.min(w * (isTallReels ? 0.82 : 0.88), widest + padX * 2);
     const bx = (w - boxW) / 2;
-    // Lift captions above Instagram Reels' bottom ~22% overlay (username, description, audio bar)!
-    const bottomSafe = isTallReels ? Math.round(h * 0.215) : Math.round((h > w ? 52 : 44) * scale);
+    // On 9:16 Reels keep bottom edge above 77% (inside 1:1, 4:5 & IG Reels safe core!); on 4:5 keep 8% bottom safe margin
+    const bottomSafe = isTallReels ? Math.round(h * 0.23) : isPortraitPost ? Math.round(h * 0.075) : Math.round(42 * scale);
     const by = h - bottomSafe - boxH;
 
     if (plan.isDialogue && scene.speaker) {
@@ -2228,30 +2230,30 @@
     // 1. Background Environment
     drawEnvironment(ctx, w, h, plan.setting, plan.accent, elapsedSec, scale);
 
-    // 2. Grounded Characters at ONE Steady, Balanced Camera Distance (100% Inside IG Reels & 4:5 Safe Zones!)
+    // 2. Grounded Characters at ONE Steady, Balanced Camera Distance (100% Inside IG Post 4:5, 1:1 & Reels Safe Core!)
     const cast = plan.cast || [];
     const activeChar = cast[scene.speakerIdx] || cast[0];
     const shot = scene.shot || 'two-shot';
     const isOpenScene = plan.setting === 'outdoor' || plan.setting === 'street';
     const charY = isTallReels
-      ? h * (isOpenScene ? 0.56 : 0.61)
+      ? h * (isOpenScene ? 0.555 : 0.59)
       : isVert
-      ? h * (isOpenScene ? 0.57 : 0.63)
+      ? h * (isOpenScene ? 0.59 : 0.65)
       : h * (isOpenScene ? 0.58 : 0.63);
     const steadyScale = scale * (isTallReels
-      ? (isOpenScene ? 0.80 : 0.90)
+      ? (isOpenScene ? 0.72 : 0.82)
       : isVert
-      ? (isOpenScene ? 0.86 : 0.98)
-      : (isOpenScene ? 0.96 : 1.08));
+      ? (isOpenScene ? 0.76 : 0.86)
+      : (isOpenScene ? 0.92 : 1.04));
     // Nudge 2-person cast slightly inward on 9:16 Reels so right-side Like/Comment buttons never cover Person 2
-    const leftX = w * (isTallReels ? 0.29 : 0.27);
-    const rightX = w * (isTallReels ? 0.71 : 0.73);
+    const leftX = w * (isTallReels ? 0.30 : 0.27);
+    const rightX = w * (isTallReels ? 0.70 : 0.73);
     const lookFront = shot === 'cta-finale' || shot === 'speaker-closeup' || !plan.isDialogue;
 
     if (shot === 'phone-demo') {
       if (isVert) {
-        const phoneY = isTallReels ? h * 0.335 : h * 0.29;
-        const phoneScale = scale * (isTallReels ? 0.68 : 0.64);
+        const phoneY = isTallReels ? h * 0.37 : h * 0.29;
+        const phoneScale = scale * (isTallReels ? 0.56 : 0.55);
         drawLiveProductMockup(ctx, w * 0.5, phoneY, phoneScale, plan, scene.demoStepIdx, localTime);
         if (plan.isDialogue && cast.length >= 2) {
           drawCharacter(ctx, {
@@ -2304,15 +2306,15 @@
     // 3. Foreground Table / Desk / Props (locked at exact same height from frame 1 to end!)
     drawForegroundTable(ctx, w, h, plan.setting, plan.accent, elapsedSec, scale);
 
-    // 4. CTA Card (drawn cleanly inside Instagram Reels & 4:5 safe zone!)
+    // 4. CTA Card (drawn cleanly inside Instagram Post 4:5, 1:1 & Reels safe core!)
     if (shot === 'cta-finale') {
       const enter = easeOutBack(localTime / 0.48);
-      const cardY = isTallReels ? h * 0.305 : h * (isVert ? 0.27 : 0.25);
+      const cardY = isTallReels ? h * 0.355 : h * (isVert ? 0.28 : 0.25);
       ctx.save();
       ctx.translate(w / 2, cardY);
       ctx.scale(enter, enter);
 
-      const cardW = Math.min(w * (isTallReels ? 0.78 : 0.84), 410 * scale);
+      const cardW = Math.min(w * (isTallReels ? 0.76 : 0.82), 400 * scale);
       const hasBadge = Boolean(plan.offerBadge && plan.offerBadge.trim());
       const cardH = Math.round((hasBadge ? 172 : 148) * scale);
       roundRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 20 * scale);
@@ -2360,9 +2362,9 @@
       ctx.restore();
     }
 
-    // 5. Top Progress Segments + Brand Pill (positioned inside IG Reels top safe zone so never hidden by Reels header!)
-    const pad = Math.round((isTallReels ? 32 : 18) * scale);
-    const topSafeY = isTallReels ? Math.round(h * 0.115) : Math.round(14 * scale);
+    // 5. Top Progress Segments + Brand Pill (on 9:16 kept inside y=20%+ so even an IG 1:1/4:5 Post crop never cuts it off!)
+    const pad = Math.round((isTallReels ? 32 : 20) * scale);
+    const topSafeY = isTallReels ? Math.round(h * 0.205) : isVert ? Math.round(h * 0.045) : Math.round(14 * scale);
     const gap = Math.round(5 * scale);
     const segW = (w - pad * 2 - gap * (scenes.length - 1)) / scenes.length;
     const barH = Math.max(3, Math.round(3.5 * scale));
@@ -2423,45 +2425,39 @@
         this.masterGain = this.ctx.createGain();
         this.masterGain.gain.value = 0.94;
 
-        // Silky 5-stage podcast mastering chain:
-        // 65Hz rumble cut -> +3.6dB chest warmth -> -3.4dB de-harshness -> -4.5dB silky top-end -> 9kHz soft roll-off -> opto leveler
+        // Clean, transparent broadcast vocal EQ tailored for 44.1kHz CD-quality Supertonic-3 WAV
+        // (warm chest body + gentle de-harshness, preserving natural airy human crispness!)
         const hp = this.ctx.createBiquadFilter();
         hp.type = 'highpass';
         hp.frequency.value = 65;
 
         const warmth = this.ctx.createBiquadFilter();
         warmth.type = 'lowshelf';
-        warmth.frequency.value = 210;
-        warmth.gain.value = 3.6;
+        warmth.frequency.value = 190;
+        warmth.gain.value = 2.8;
 
         const deHarsh = this.ctx.createBiquadFilter();
         deHarsh.type = 'peaking';
-        deHarsh.frequency.value = 3400;
-        deHarsh.Q.value = 1.1;
-        deHarsh.gain.value = -3.4;
+        deHarsh.frequency.value = 3500;
+        deHarsh.Q.value = 1.0;
+        deHarsh.gain.value = -2.2;
 
         const silkyTop = this.ctx.createBiquadFilter();
         silkyTop.type = 'highshelf';
-        silkyTop.frequency.value = 5600;
-        silkyTop.gain.value = -4.5;
-
-        const smoothLP = this.ctx.createBiquadFilter();
-        smoothLP.type = 'lowpass';
-        smoothLP.frequency.value = 9000;
-        smoothLP.Q.value = 0.55;
+        silkyTop.frequency.value = 7500;
+        silkyTop.gain.value = -2.5;
 
         const comp = this.ctx.createDynamicsCompressor();
         comp.threshold.value = -18;
-        comp.knee.value = 18;
-        comp.ratio.value = 2.5;
+        comp.knee.value = 20;
+        comp.ratio.value = 2.2;
         comp.attack.value = 0.015;
         comp.release.value = 0.22;
 
         hp.connect(warmth);
         warmth.connect(deHarsh);
         deHarsh.connect(silkyTop);
-        silkyTop.connect(smoothLP);
-        smoothLP.connect(comp);
+        silkyTop.connect(comp);
         comp.connect(this.masterGain);
         this.voiceBus = hp;
 
@@ -2480,7 +2476,7 @@
       const sr = audioBuffer.sampleRate;
       const chCount = audioBuffer.numberOfChannels || 1;
       const len = audioBuffer.length;
-      const edgeThresh = 0.007; // Sensitive enough to preserve soft opening 's', 'h', 'f', 'th' consonants
+      const edgeThresh = 0.006; // Sensitive enough to preserve soft opening 's', 'h', 'f', 'th' consonants
       let start = 0;
       let end = len - 1;
 
@@ -2504,17 +2500,18 @@
         }
       }
 
-      // 1. Trim leading & trailing dead silence cleanly (keep crisp 45ms lead-in + 55ms breath tail)
-      const trimStart = Math.max(0, start - Math.floor(sr * 0.045));
-      const trimEnd = Math.min(len, end + Math.floor(sr * 0.055));
+      // 1. Trim leading & trailing dead silence cleanly (keep crisp 50ms lead-in + 65ms natural breath tail)
+      const trimStart = Math.max(0, start - Math.floor(sr * 0.05));
+      const trimEnd = Math.min(len, end + Math.floor(sr * 0.065));
       if (trimEnd - trimStart < Math.floor(sr * 0.18)) return audioBuffer;
 
-      // 2. Compress awkward mid-speech dead pauses (>135ms) down to a natural 110ms breath with 12ms crossfade!
+      // 2. Gently compress ONLY genuinely awkward dead pauses (>=260ms of real silence) to a natural 155ms breath
+      //    using a smooth half-cosine crossfade — NEVER cuts inside soft syllables or quiet consonants!
       const win = Math.max(64, Math.floor(sr * 0.01)); // 10ms analysis windows
-      const midThresh = 0.012;
-      const maxSilentWins = 14; // >140ms triggers compression
-      const keepSilentSamples = Math.floor(sr * 0.11); // keep natural 110ms breath
-      const fadeSamples = Math.max(32, Math.floor(sr * 0.012)); // 12ms click-free crossfade
+      const midThresh = 0.008;
+      const maxSilentWins = 26; // >=260ms real silence triggers compression
+      const keepSilentSamples = Math.floor(sr * 0.155); // natural 155ms conversational breath
+      const fadeSamples = Math.max(64, Math.floor(sr * 0.024)); // 24ms silky half-cosine crossfade
 
       const segments = [];
       let segStart = trimStart;
@@ -2574,7 +2571,7 @@
             const ov = Math.min(fadeSamples, segLen, writePos);
             const ovStart = writePos - ov;
             for (let k = 0; k < ov; k++) {
-              const t = k / ov;
+              const t = 0.5 - 0.5 * Math.cos((Math.PI * k) / ov);
               dst[ovStart + k] = dst[ovStart + k] * (1 - t) + src[a + k] * t;
             }
             if (segLen > ov) {

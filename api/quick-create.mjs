@@ -3,10 +3,10 @@
  *
  * Endpoints:
  *   GET  /api/quick-create?action=config  -> returns engine capabilities
- *   POST /api/quick-create action="tts"   -> Ultra-human neural voices:
- *                                            Tier 1: KittenML KittenTTS-2 (10 curated English conversational/podcast voices, 24kHz WAV)
- *                                            Tier 2: Supertone Supertonic-3 (10 human English voices F1-F5/M1-M5, WAV)
- *                                            Tier 3: Microsoft en-US Neural safety net (MP3)
+ *   POST /api/quick-create action="tts"   -> Studio-grade 44.1kHz human neural voices:
+ *                                            Tier 1: Supertone Supertonic-3 (10 CD-quality 44.1kHz WAV human voices F1-F5/M1-M5)
+ *                                            Tier 2: KittenML KittenTTS-2 at pure 1.0x native speed (24kHz WAV)
+ *                                            Tier 3: Microsoft Multilingual / en-US Neural safety net (MP3)
  *   POST /api/quick-create action="script"-> Free AI scriptwriter backup
  */
 
@@ -201,13 +201,13 @@ function smoothTextForSpeech(text) {
 
 async function callKittenTts(text, voiceKey) {
   const voiceId = KITTEN_VOICES[voiceKey] || KITTEN_VOICES.ava;
-  // 1.16x native neural duration pairs with 0.955x client pitch deepening = ~1.11x smooth, deep, natural flow!
-  return callGradioAudio(KITTEN_TTS_BASE, "synthesize", [smoothTextForSpeech(text), "kitten-tts-2", voiceId, 1.16, "en"], 16000);
+  // Keep pure 1.0x native speed to avoid neural time-compression robotic artifacts
+  return callGradioAudio(KITTEN_TTS_BASE, "synthesize", [smoothTextForSpeech(text), "kitten-tts-2", voiceId, 1.0, "en"], 16000);
 }
 
 async function callSupertonicTts(text, voiceKey) {
   const voiceId = SUPERTONIC_VOICES[voiceKey] || SUPERTONIC_VOICES.ava;
-  return callGradioAudio(SUPERTONIC_BASE, "generate_speech", [text, voiceId, "English"], 20000);
+  return callGradioAudio(SUPERTONIC_BASE, "generate_speech", [smoothTextForSpeech(text), voiceId, "English"], 22000);
 }
 
 async function callEdgeTtsOnce(text, voice, rate) {
@@ -253,9 +253,9 @@ export async function GET(request) {
   const url = new URL(request.url);
   if (url.searchParams.get("action") === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v4.11",
+      engine: "quick-create-custom-animation-v5.0",
       free: true,
-      ttsEngine: "kitten-tts-2",
+      ttsEngine: "supertonic-3",
       voices: Object.keys(VOICE_CHAINS).filter((v) => v !== "andrew"),
     });
   }
@@ -267,9 +267,9 @@ export async function POST(request) {
     const body = await request.json().catch(() => null);
     if (!body) return jsonResponse({ error: "Invalid JSON body" }, 400);
 
-    // 1. Ultra-Human Conversational Voice Stack:
-    //    Tier 1: KittenML KittenTTS-2 (10 curated podcast/conversational WAV voices, retried once for consistency)
-    //    Tier 2: Supertone Supertonic-3 (10 human English WAV voices)
+    // 1. Studio-Grade 44.1kHz Human Voice Stack:
+    //    Tier 1: Supertone Supertonic-3 (44.1kHz CD-quality uncompressed WAV, zero vocoder warble!)
+    //    Tier 2: KittenML KittenTTS-2 at pure 1.0x native speed (24kHz WAV)
     //    Tier 3: Microsoft en-US Neural safety net
     //    Tier 4: Google TTS last resort
     if (body.action === "tts") {
@@ -281,31 +281,31 @@ export async function POST(request) {
 
       let audioBytes = null;
       let contentType = "audio/wav";
-      let providerUsed = "kitten-tts-2";
+      let providerUsed = "supertonic-3";
 
-      // Tier 1: KittenTTS-2 (try twice to preserve exact character voice on transient hiccups)
+      // Tier 1: Supertone Supertonic-3 (try twice to preserve exact character voice on transient hiccups)
       for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          const res = await callKittenTts(text, voiceKey);
-          audioBytes = res.bytes;
-          contentType = res.contentType;
-          providerUsed = "kitten-tts-2";
-          break;
-        } catch (err) {
-          console.warn(`[KittenTTS attempt ${attempt + 1} failed]`, err.message);
-          if (attempt === 0) await new Promise((r) => setTimeout(r, 350));
-        }
-      }
-
-      // Tier 2: Supertone Supertonic-3 human backup
-      if (!audioBytes) {
         try {
           const res = await callSupertonicTts(text, voiceKey);
           audioBytes = res.bytes;
           contentType = res.contentType;
           providerUsed = "supertonic-3";
+          break;
         } catch (err) {
-          console.warn("[Supertonic-3 failed]", err.message);
+          console.warn(`[Supertonic-3 attempt ${attempt + 1} failed]`, err.message);
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 350));
+        }
+      }
+
+      // Tier 2: KittenML KittenTTS-2 at pure 1.0x speed
+      if (!audioBytes) {
+        try {
+          const res = await callKittenTts(text, voiceKey);
+          audioBytes = res.bytes;
+          contentType = res.contentType;
+          providerUsed = "kitten-tts-2";
+        } catch (err) {
+          console.warn("[KittenTTS-2 failed]", err.message);
         }
       }
 

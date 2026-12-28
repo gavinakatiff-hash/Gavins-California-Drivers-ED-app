@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/quick-create/styles.css?v=27" />
+  <link rel="stylesheet" href="/quick-create/styles.css?v=28" />
 </head>
 <body>
   <div class="app-shell">
@@ -108,7 +108,7 @@
           <div id="progressFill" class="progress-fill"></div>
         </div>
         <div class="status-foot">
-          <span id="progressDetail" class="muted-xs">Custom 2D Character Studio · KittenTTS-2 Human Voices</span>
+          <span id="progressDetail" class="muted-xs">Custom 2D Character Studio · Supertonic-3 44.1kHz Studio Voices</span>
           <button id="cancelBtn" type="button" class="btn btn-ghost btn-xs">Cancel</button>
         </div>
       </section>
@@ -154,6 +154,12 @@
           </div>
 
           <div class="player-right">
+            <select id="exportRatioPicker" class="inline-select" title="Switch video format for Instagram Posts, Reels, or Wide">
+              <option value="9:16">Format: 9:16 Reels</option>
+              <option value="4:5">Format: 4:5 IG Post</option>
+              <option value="1:1">Format: 1:1 IG Square</option>
+              <option value="16:9">Format: 16:9 Wide</option>
+            </select>
             <select id="settingPicker" class="inline-select" title="Change illustrated background">
               <option value="cafe">Setting: Coffee Shop</option>
               <option value="office">Setting: Modern Office</option>
@@ -217,7 +223,7 @@
             <li><strong>Live animated phone mockup</strong> visually showcasing your actual app/business features</li>
             <li><strong>8 detailed illustrated environments</strong> (Coffee Shop, Modern Office, Living Room, Neighborhood Driveway, Fitness Gym, Artisan Bakery, Sunlit Park, Podcast Studio)</li>
             <li><strong>Full character customization</strong> — 13 realistic hairstyles, 6 outfits, skin &amp; color swatches, glasses, and custom names</li>
-            <li><strong>10 lifelike human conversational voices</strong> powered by KittenTTS-2 (Ava, Emma, Jenny, Aria, Michelle, Guy, Brian, Christopher, Eric, Steffan) &amp; crisp turn-taking with MP4 export</li>
+            <li><strong>10 studio-grade 44.1kHz human voices</strong> powered by Supertone Supertonic-3 + native 1080p export for Instagram Posts (4:5 &amp; 1:1), Reels (9:16), and YouTube (16:9)</li>
           </ul>
         </div>
         <div class="modal-footer">
@@ -230,8 +236,8 @@
   <!-- Toast -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script defer src="/quick-create/js/story-engine.js?v=27"></script>
-  <script defer src="/quick-create/js/character-engine.js?v=27"></script>
-  <script defer src="/quick-create/js/app.js?v=27"></script>
+  <script defer src="/quick-create/js/story-engine.js?v=28"></script>
+  <script defer src="/quick-create/js/character-engine.js?v=28"></script>
+  <script defer src="/quick-create/js/app.js?v=28"></script>
 </body>
 </html>
