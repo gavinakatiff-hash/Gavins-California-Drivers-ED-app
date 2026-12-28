@@ -60,14 +60,24 @@
   const HAIR_SWATCHES = ['#1a1715', '#3b2417', '#6f3e21', '#b78338', '#993d26', '#cbd5e1'];
   const OUTFIT_SWATCHES = ['#6366f1', '#ec4899', '#0ea5e9', '#10b981', '#334155', '#d97706', '#9f1239', '#e2e8f0'];
 
-  const ANGLES = [
+  const DIALOGUE_ANGLES = [
     'RESULT-FIRST ENVY HOOK: Open with Speaker A genuinely blown away by an undeniable result Speaker B just got — then reveal the business as the secret.',
-    'SKEPTIC-TO-BELIEVER ARC: Open with the #1 annoying headache of the old way, have one person act skeptical ("Wait, what is the catch?"), and win them over with concrete proof.',
+    'SKEPTIC-TO-BELIEVER ARC: Open with the #1 annoying headache of the old way, have one person act skeptical ("What is the catch?"), and win them over with concrete proof.',
     'CAUGHT-IN-THE-ACT DISCOVERY: Open mid-moment as one person sees the other getting an effortless win right in front of them, leading straight into how this business delivers.',
     'BEFORE-VS-AFTER CONTRAST: Contrast how slow, frustrating, or overpriced the old way is against how noticeably better this business makes it.',
     'INSIDER RECOMMENDATION: Open like a friend letting you in on the best-kept secret they wish they had found months ago, backed by concrete specifics.',
     'OBJECTION-BUSTER: Open with a bold, believable result from this business, immediately voice the #1 customer doubt (cost, time, or quality), and knock it down naturally.'
   ];
+
+  const SOLO_ANGLES = [
+    'HONEST CREATOR CONFESSION: Talk straight to the camera in first person ("I used to waste..." -> "until I switched to...") like a real person recommending something they genuinely love.',
+    'DIRECT PROBLEM CALLOUT: Call out the viewer\'s #1 daily frustration directly ("If you\'re still dealing with...") and immediately show how this business solves it cleanly.',
+    'SKEPTIC-TURNED-FAN (SOLO): Admit you were skeptical at first ("I honestly didn\'t expect much until I tried it myself"), then walk through the exact proof that won you over.',
+    'BEFORE-VS-AFTER STORY: Contrast your frustrating old routine against how smooth and high-quality life feels after switching to this business, talking directly to "you".',
+    'QUICK INSIDER WALKTHROUGH: Speak like a helpful friend sharing a hidden gem ("Let me put you onto something that actually delivers") with concrete results and zero fluff.'
+  ];
+
+  const DIALOGUE_PROMPT_RE = /\b(2\s*(?:ppl|people|friends|guys|girls|men|women|coworkers|buddies)|two\s*(?:people|friends|guys|girls|men|women|coworkers)|talking|chatting|conversation|dialogue|interview|skit|podcast)\b/i;
 
   // Rich default looks per voice so characters automatically start with distinct hair & outfits
   const CHARACTER_STYLES = {
@@ -222,17 +232,28 @@
     return '';
   }
 
-  function buildSystemPrompt(durationSec, defaultVoice, seed, quotedBrand) {
+  function buildSystemPrompt(durationSec, defaultVoice, seed, quotedBrand, isDialogueHint) {
     const sceneCount = durationSec === 10 ? 3 : durationSec === 30 ? 6 : 9;
     const wordTarget = durationSec === 10 ? '26-34' : durationSec === 30 ? '74-94' : '148-178';
     const perSceneSec = Number((durationSec / sceneCount).toFixed(1));
-    const angle = ANGLES[seed % ANGLES.length];
+    const angleList = isDialogueHint ? DIALOGUE_ANGLES : SOLO_ANGLES;
+    const angle = angleList[seed % angleList.length];
 
-    const structureGuide = durationSec === 10
-      ? '3-SCENE ARC: Scene 1 = Stop-scroll hook about a vivid result or pain -> Scene 2 = Concrete proof of what makes this business standout -> Scene 3 = Genuine personal endorsement + low-friction CTA.'
-      : durationSec === 30
-      ? '6-SCENE PERSUASION ARC: Scene 1 = Stop-scroll result/pain hook -> Scene 2 = Specific reveal of what the business actually does -> Scene 3 = Realistic customer skepticism/objection ("Wait, what is the catch?" / cost / effort / quality doubt) -> Scene 4 = Concrete proof that crushes the doubt -> Scene 5 = Undeniable emotional/practical payoff -> Scene 6 = Confident friend-level endorsement + compelling CTA.'
-      : '9-SCENE PERSUASION ARC: Scene 1 = Stop-scroll hook -> Scene 2 = Relatable frustration of the old way -> Scene 3 = Specific reveal of the business -> Scene 4 = Concrete walkthrough of how smooth/high-quality it is -> Scene 5 = Realistic customer objection -> Scene 6 = Proof knockdown -> Scene 7 = Standout bonus detail/quality -> Scene 8 = Trust & social proof ("everyone I told switched") -> Scene 9 = Confident personal endorsement + clear CTA.';
+    const structureGuide = isDialogueHint
+      ? (durationSec === 10
+          ? '3-SCENE DIALOGUE ARC: Scene 1 = Stop-scroll hook about a vivid result or pain -> Scene 2 = Concrete proof of what makes this business standout -> Scene 3 = Genuine personal endorsement + low-friction CTA.'
+          : durationSec === 30
+          ? '6-SCENE DIALOGUE ARC: Scene 1 = Stop-scroll result/pain hook -> Scene 2 = Specific reveal of what the business actually does -> Scene 3 = Realistic customer skepticism/objection (cost / effort / quality doubt) -> Scene 4 = Concrete proof that crushes the doubt -> Scene 5 = Undeniable emotional/practical payoff -> Scene 6 = Confident friend-level endorsement + compelling CTA.'
+          : '9-SCENE DIALOGUE ARC: Scene 1 = Stop-scroll hook -> Scene 2 = Relatable frustration of the old way -> Scene 3 = Specific reveal of the business -> Scene 4 = Concrete walkthrough of how smooth/high-quality it is -> Scene 5 = Realistic customer objection -> Scene 6 = Proof knockdown -> Scene 7 = Standout bonus detail/quality -> Scene 8 = Trust & social proof -> Scene 9 = Confident personal endorsement + clear CTA.')
+      : (durationSec === 10
+          ? '3-SCENE SOLO DIRECT-TO-CAMERA ARC: Scene 1 = First-person hook directly to the viewer ("you") -> Scene 2 = Concrete proof of what this business delivers -> Scene 3 = Personal endorsement + clear CTA to the viewer.'
+          : durationSec === 30
+          ? '6-SCENE SOLO DIRECT-TO-CAMERA ARC: Scene 1 = Stop-scroll hook talking directly to "you" -> Scene 2 = Reveal the business and what it actually does -> Scene 3 = Voice the viewer\'s doubt yourself ("Now I know what you might be thinking...") -> Scene 4 = Crush that doubt with concrete proof -> Scene 5 = Real-world payoff you feel right away -> Scene 6 = Confident personal recommendation + clear CTA.'
+          : '9-SCENE SOLO DIRECT-TO-CAMERA ARC: Scene 1 = Hook directly to "you" -> Scene 2 = Frustration of the old way -> Scene 3 = Introduce the business -> Scene 4 = Concrete walkthrough -> Scene 5 = Address the viewer\'s #1 doubt rhetorically -> Scene 6 = Proof knockdown -> Scene 7 = Standout quality detail -> Scene 8 = Why everyone you tell switches -> Scene 9 = Confident endorsement + clear CTA.');
+
+    const povRule = isDialogueHint
+      ? '2. PROVEN CONVERSION ARC & CONTINUITY: ' + structureGuide + ' CRITICAL: Keep strict conversational continuity — never have a speaker react to a feature or brand the other speaker has not introduced yet!'
+      : '2. STRICT SOLO FIRST-PERSON POV: ' + structureGuide + ' CRITICAL: There is ONLY ONE speaker talking straight to the camera ("I" / "we" talking directly to "you"). NEVER speak in third person ("he", "she", "this guy", "someone", or referring to yourself by name). NEVER reply as if a second invisible person asked a question (no "Not at all!", "Hands down yes!", "Send me the link!").';
 
     return [
       'You are an elite direct-response & viral UGC ad scriptwriter who turns businesses into must-try brands.',
@@ -240,24 +261,25 @@
       '',
       'PERSUASION & CRAFT RULES:',
       '1. MAKE THE BUSINESS SOUND UNDENIABLY GREAT: Position the business as the smartest, highest-quality, most reliable choice in its space through CONCRETE PROOF (visible results, time saved, effortless convenience, standout craftsmanship, or specific details from the prompt) — NEVER empty corporate hype ("revolutionary", "game-changer", "world-class", "cutting-edge", "unmatched").',
-      '2. PROVEN CONVERSION ARC & CONTINUITY: ' + structureGuide + ' CRITICAL: Keep strict conversational continuity — never have a speaker react to a feature or brand the other speaker has not introduced yet!',
+      povRule,
       '3. HOOK ANGLE: ' + angle,
       '4. ZERO WEAK FILLER: NEVER write generic lines like "it\'s honestly so easy", "I use it every day", "this new thing", "handles the rest", "looking for something better", "stop scrolling", or "made with real care". Every single line must make the viewer want THIS specific business more.',
       '5. NEVER ECHO PROMPT DIRECTIONS: Never repeat meta-instructions aloud (no "2 people talking", "make sure it...", "in a coffee shop", "sound natural"). Talk ONLY about the real product/business.',
       '6. EXACT BRAND NAME: ' + (quotedBrand
         ? 'The user explicitly specified the exact company/product name "' + quotedBrand + '". You MUST set "brand" to "' + quotedBrand + '" verbatim and use that EXACT name whenever mentioned — NEVER rename, spell differently, or invent another company name.'
         : 'Use the EXACT company/app/product name from the prompt as "brand" — NEVER rename, alter, or invent a different brand name.'),
-      '7. CAST & DIALOGUE: If the prompt mentions 2 people / 2 ppl / two friends / 2 guys / 2 girls / coworkers / talking / chatting / conversation / interview / skit, set isDialogue=true and create 2 characters in "cast" with distinct voices (female: ava/emma/jenny/aria/michelle; male: guy/brian/christopher/eric/steffan — e.g. "2 guys" -> guy & brian; "2 women" -> ava & emma; default 2 people -> ava & guy). Alternate speakerIdx (0 and 1) naturally across scenes!',
-      '8. If solo (no 2 people requested), set isDialogue=false, put 1 character in "cast" using voice "' + normalizeVoiceId(defaultVoice) + '", and use speakerIdx=0 for all scenes.',
-      '9. ON-SCREEN PROOF CARD ("appDemo" & "offerBadge"): Fill "appDemo" with 3 crisp, persuasive, benefit-first proof points tailored to this exact business (max 34 chars each — e.g., "Comes right to your driveway", "Spotless interior & exterior", "Booked online in 60 seconds") and a sharp "demoTitle" (max 24 chars). Set "offerBadge" to the prompt\'s promo if given, or a punchy trust badge like "Top-Rated Quality" / "Fast & Hassle-Free" / "Free to Try".',
-      '10. CAMERA SHOTS: Mix shots naturally: "two-shot" (both talking), "speaker-closeup" (active speaker close-up), "phone-demo" (character beside live on-screen proof card), and "cta-finale" (final scene ONLY).',
-      '11. PACING: Return EXACTLY ' + sceneCount + ' scenes totaling ' + durationSec + 's (~' + perSceneSec + 's each), ' + wordTarget + ' total spoken words.',
-      '12. FLOWY, NATURAL HUMAN SPEECH: Use contractions (it\'s, you\'re, I\'ve, don\'t, didn\'t) and write smooth, connected sentences that roll effortlessly off the tongue. Avoid choppy one-word fragments, ellipses (...), or excessive commas (don\'t write "Wait, seriously? Like, really?"). Keep each scene to 1-2 flowing sentences that directly react to the previous line. Vary length naturally (5-19 words).',
-      '13. NEVER SAY CHARACTER NAMES OUT LOUD AND NEVER PUT "Name:" PREFIXES IN NARRATION. Put ONLY spoken words in "narration" — no "Marcus: ...", no "Hey Chloe", no "Right, Sam?". Names belong ONLY in the cast array.',
-      '14. Say the brand name 1 to 2 times naturally in the whole script (never spam it). Speak to the viewer in natural second person ("your") on recommendations and CTAs — ALWAYS say "Start your ad today" / "Book your spot", NEVER "Start my ad" or "Book my spot", and always spell "ad" (advertisement) with one "d". Plain spoken text only: no emojis, no hashtags, no ALL CAPS (except acronyms like DMV, AI), no em dashes, no stage directions or parentheses.',
+      '7. CAST & DIALOGUE: ' + (isDialogueHint
+        ? 'Set isDialogue=true and create 2 characters in "cast" with distinct voices (female: ava/emma/jenny/aria/michelle; male: guy/brian/christopher/eric/steffan — e.g. "2 guys" -> guy & brian; "2 women" -> ava & emma; default 2 people -> ava & guy). Alternate speakerIdx (0 and 1) naturally across scenes!'
+        : 'Set isDialogue=false, put ONLY 1 character in "cast" using voice "' + normalizeVoiceId(defaultVoice) + '", and set speakerIdx=0 for EVERY scene.'),
+      '8. ON-SCREEN PROOF CARD ("appDemo" & "offerBadge"): Fill "appDemo" with 3 crisp, persuasive, benefit-first proof points tailored to this exact business (max 34 chars each — e.g., "Comes right to your driveway", "Spotless interior & exterior", "Booked online in 60 seconds") and a sharp "demoTitle" (max 24 chars). Set "offerBadge" to the prompt\'s promo if given, or a punchy trust badge like "Top-Rated Quality" / "Fast & Hassle-Free" / "Free to Try".',
+      '9. CAMERA SHOTS: Mix shots naturally: ' + (isDialogueHint ? '"two-shot" (both talking), "speaker-closeup", "phone-demo" (live on-screen proof card), and "cta-finale" (final scene ONLY).' : '"speaker-closeup" (direct to camera), "phone-demo" (beside live on-screen proof card), and "cta-finale" (final scene ONLY).'),
+      '10. PACING: Return EXACTLY ' + sceneCount + ' scenes totaling ' + durationSec + 's (~' + perSceneSec + 's each), ' + wordTarget + ' total spoken words.',
+      '11. FLOWY, NATURAL HUMAN SPEECH: Use contractions (it\'s, you\'re, I\'ve, don\'t, didn\'t) and write smooth, connected sentences that roll effortlessly off the tongue. Avoid choppy one-word fragments, ellipses (...), or excessive commas. Keep each scene to 1-2 flowing sentences (5-19 words).',
+      '12. NEVER SAY CHARACTER NAMES OUT LOUD AND NEVER PUT "Name:" OR "Host:" PREFIXES IN NARRATION. Put ONLY spoken words in "narration" — no "Marcus: ...", no "Voiceover: ...", no "Hey Chloe", no "Right, Sam?". Names belong ONLY in the cast array.',
+      '13. Say the brand name 1 to 2 times naturally in the whole script (never spam it). Speak to the viewer in natural second person ("your") on recommendations and CTAs — ALWAYS say "Start your ad today" / "Book your spot", NEVER "Start my ad" or "Book my spot", and always spell "ad" (advertisement) with one "d". Plain spoken text only: no emojis, no hashtags, no ALL CAPS (except acronyms like DMV, AI), no em dashes, no stage directions or parentheses.',
       '',
       'JSON SCHEMA:',
-      '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Brand/App Name') + '","setting":"cafe|gym|office|bakery|outdoor|home|street|studio","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":true/false,"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"short beat","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"two-shot|speaker-closeup|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"Exact natural spoken English line"}]}'
+      '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Brand/App Name') + '","setting":"cafe|gym|office|bakery|outdoor|home|street|studio","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":' + (isDialogueHint ? 'true' : 'false') + ',"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"short beat","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"' + (isDialogueHint ? 'two-shot' : 'speaker-closeup') + '|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"Exact natural spoken English line"}]}'
     ].join('\n');
   }
 
@@ -266,15 +288,17 @@
   }
 
   // Make every spoken line sound fluent & human for the TTS voice:
-  //  - strips script-style speaker prefixes ("Marcus: ...", "Chloe - ...", "Person 1: ...")
+  //  - strips script-style speaker/narrator prefixes ("Marcus: ...", "Voiceover: ...", "Host: ...", "Person 1: ...")
   //  - strips ALL vocative character names (including own name & repeated partner names)
-  //    while never touching words that belong to the user's brand name
-  //  - removes emojis, hashtags, stage directions, and symbols TTS reads awkwardly
-  function sanitizeSpokenLine(text, names, brand) {
+  //  - in solo mode, fixes accidental third-person self-narration ("He switched..." / "Marcus found...")
+  //    and removes phantom replies to an invisible second speaker ("Not at all, ...", "Hands down yes, ...")
+  //  - fixes imperative CTA pronoun slips ("Start my ad" -> "Start your ad") & "add"->"ad" typos
+  function sanitizeSpokenLine(text, names, brand, opts) {
+    const isSolo = Boolean(opts && opts.isSolo);
     let s = String(text || '').trim();
 
-    // 1. Strip script-format leading speaker prefix ("Chloe: ...", "Marcus - ...", "Speaker 1: ...")
-    s = s.replace(/^(?:(?:speaker|person)\s*\d+|[A-Z][a-z]{1,15}(?:\s+[A-Z][a-z]{1,15})?)\s*:\s*/i, '');
+    // 1. Strip script-format leading speaker/narrator/stage prefixes
+    s = s.replace(/^(?:(?:speaker|person|scene)\s*\d+|voiceover|narrator|host|announcer|on\s+screen|cut\s+to|[A-Z][a-z]{1,15}(?:\s+[A-Z][a-z]{1,15})?)\s*:\s*/i, '');
 
     s = s
       .replace(/\([^)]*\)|\[[^\]]*\]|\*[^*]*\*/g, ' ')
@@ -294,6 +318,35 @@
         .map((n) => String(n || '').trim())
         .filter((n) => n.length > 1 && (!brandLower || !new RegExp('\\b' + escapeRegex(n.toLowerCase()) + '\\b').test(brandLower)))
     ));
+
+    // In solo mode, convert accidental third-person self-narration into natural first-person ("I")!
+    if (isSolo) {
+      const thirdVerbs = {
+        switches: 'switch', switched: 'switched', uses: 'use', used: 'used',
+        loves: 'love', loved: 'loved', tries: 'try', tried: 'tried',
+        finds: 'find', found: 'found', gets: 'get', got: 'got',
+        wants: 'want', wanted: 'wanted', needs: 'need', needed: 'needed',
+        saves: 'save', saved: 'saved', keeps: 'keep', kept: 'kept',
+        starts: 'start', started: 'started', books: 'book', booked: 'booked',
+        has: 'have', had: 'had', was: 'was', is: 'am',
+        couldn: 'couldn', didn: 'didn', doesn: 'don', won: 'won', can: 'can'
+      };
+      const verbList = Object.keys(thirdVerbs).join('|');
+      const subjectNames = safeNames.length ? '|(?:' + safeNames.map(escapeRegex).join('|') + ')' : '';
+      const thirdRe = new RegExp('(^|[.!?]\\s+)(?:he|she' + subjectNames + ')\\s+(?:just\\s+|finally\\s+|recently\\s+|honestly\\s+|always\\s+)?(' + verbList + ')\\b', 'gi');
+      s = s.replace(thirdRe, (m, lead, verb) => {
+        const advMatch = m.match(/\b(just|finally|recently|honestly|always)\b/i);
+        const mapped = thirdVerbs[verb.toLowerCase()] || verb;
+        return lead + 'I ' + (advMatch ? advMatch[1].toLowerCase() + ' ' : '') + mapped;
+      });
+      // Fix "He's been..." / "She's been..." / "He's using..." at start of sentence in solo mode
+      s = s.replace(/(^|[.!?]\s+)(?:he|she)'s\s+(been|using|loving|switching|booking|trying|saving|getting|finally|so|really)\b/gi,
+        (m, lead, next) => lead + (next.toLowerCase() === 'been' ? "I've been" : "I'm " + next));
+      // Fix "his/her" following a converted solo "I ..." sentence when clearly self-referential ("I switched... and got his car" -> "my car")
+      s = s.replace(/(\bI\b[^.!?]{0,48}\b(?:got|switched|booked|upgraded|cleaned|saved|passed|finished|fixed|love|loved|used)\s+)(?:his|her)\b/gi, '$1my');
+      // Strip phantom replies to an invisible partner at the start of a solo line
+      s = s.replace(/^(?:not at all|not even close|hands down yes|yeah|yep|totally|right|wait|hold on|say less|send me the link)[,!?.]\s+/i, '');
+    }
 
     const starters = 'hey|hi|oh|okay|ok|so|yo|look|listen|well|wow|wait|hold on|come on|seriously|really|dude|man|honestly|right|yeah|no|trust me|believe me|tell me|see|guess what|you know|i mean|actually';
 
@@ -453,7 +506,7 @@
         return {
           ...s,
           speakerIdx: resolvedIdx,
-          narration: sanitizeSpokenLine(fixBrand(rawText), scrubNames, finalBrand)
+          narration: sanitizeSpokenLine(fixBrand(rawText), scrubNames, finalBrand, { isSolo: !isDialogue })
         };
       })
       .filter((s) => s && String(s.narration || '').trim().length > 1);
@@ -500,9 +553,11 @@
     const seed = Math.floor(Math.random() * 999999);
     const sceneCount = durationSec === 10 ? 3 : durationSec === 30 ? 6 : 9;
     const quotedBrand = extractQuotedBrand(prompt);
-    const sysPrompt = buildSystemPrompt(durationSec, voice, seed, quotedBrand);
+    const isDialogueHint = DIALOGUE_PROMPT_RE.test(String(prompt || ''));
+    const sysPrompt = buildSystemPrompt(durationSec, voice, seed, quotedBrand, isDialogueHint);
     const brandNote = quotedBrand ? `\nExact company/product name (use verbatim): "${quotedBrand}"` : '';
-    const userMsg = `Variation #${seed}. Length: ${durationSec}s (${sceneCount} scenes, ${aspectRatio}). Default solo voice: ${voice}.${brandNote}\n\nUser prompt: ${prompt}`;
+    const modeNote = isDialogueHint ? 'Mode: 2-person conversation (isDialogue=true).' : 'Mode: Solo 1-person direct-to-camera ad (isDialogue=false, FIRST PERSON "I" talking to "you", NEVER third person!).';
+    const userMsg = `Variation #${seed}. Length: ${durationSec}s (${sceneCount} scenes, ${aspectRatio}). ${modeNote} Default solo voice: ${voice}.${brandNote}\n\nUser prompt: ${prompt}`;
 
     // 1. Browser-direct free LLM (openai-fast is the reliable free tier; retry once on transient 503!)
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -543,7 +598,7 @@
       const res = await fetch('/api/quick-create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'script', prompt, durationSec, aspectRatio, voice, seed, quotedBrand }),
+        body: JSON.stringify({ action: 'script', prompt, durationSec, aspectRatio, voice, seed, quotedBrand, isDialogueHint }),
         signal
       });
       if (res.ok) {
@@ -561,7 +616,7 @@
 
   function buildLocalFallback({ prompt, durationSec, aspectRatio, voice }) {
     const raw = String(prompt || '').trim();
-    const isDialogue = /\b(2\s*(?:ppl|people|friends|guys|girls|men|women|coworkers|buddies)|two\s*(?:people|friends|guys|girls|men|women|coworkers)|talking|chatting|conversation|dialogue|interview|skit|podcast)\b/i.test(raw);
+    const isDialogue = DIALOGUE_PROMPT_RE.test(raw);
     const twoGuys = /\b(2|two)\s*(guys|men|bros|dudes|boys)\b/i.test(raw);
     const twoWomen = /\b(2|two)\s*(girls|women|ladies|sisters)\b/i.test(raw);
 
@@ -597,7 +652,8 @@
         dObj: [`Be honest though, is it actually worth the hype or just pretty for photos?`, `Wait is it actually that good or are you exaggerating?`],
         dProof: [`I'm serious, one bite and you taste the difference right away because everything's made fresh with zero shortcuts.`, `Not even close, you can tell they really care about quality and the prices are totally fair too.`],
         dPayoff: [`Alright I'm heading over there before they sell out today.`, `Say less, I'm definitely grabbing some this weekend.`],
-        sHook: [`If you haven't tried ${hasBrand ? brand : 'this place'} yet, you are seriously missing out.`]
+        sHook: [`If you haven't tried ${hasBrand ? brand : 'this place'} yet, you are seriously missing out.`],
+        sProof: [`One bite and you taste the difference right away because everything is made fresh with real ingredients and zero shortcuts.`]
       },
       service: {
         cta: 'Book in 60 Sec',
@@ -607,7 +663,8 @@
         dObj: [`Let me guess though, it cost a fortune and took forever to book?`, `What's the catch because good service usually has a three-week waitlist?`],
         dProof: [`That's the crazy part, booking took under a minute and they showed up right on time with next-level attention to detail.`, `Zero catch, it's fair upfront pricing with a super dependable crew that leaves everything spotless.`],
         dPayoff: [`That saves me hours of headache, send me their info right now.`, `Finding people you can actually trust is rare so I'm booking them this week.`],
-        sHook: [`Stop wasting your whole weekend dealing with unreliable companies.`]
+        sHook: [`I used to waste my whole weekend dealing with unreliable companies until I found a better way.`],
+        sProof: [`Booking took me under a minute, they showed up right on time, and the attention to detail genuinely blew me away.`]
       },
       fitness: {
         cta: 'Start Training Today',
@@ -617,7 +674,8 @@
         dObj: [`I've tried fitness stuff before and I always burn out after two weeks.`, `Isn't that only for hardcore gym people with two hours a day?`],
         dProof: [`Not at all, it fits straight into a busy schedule and keeps you locked in so you see real progress fast.`, `That's why I actually stuck with it because there's zero fluff and every session really counts.`],
         dPayoff: [`That's exactly what I've been needing so I'm trying it today.`, `You officially convinced me, send me the link right now.`],
-        sHook: [`If you're tired of putting in the work and barely seeing results, look at what fixed it for me.`]
+        sHook: [`If you're tired of putting in the work and barely seeing results, look at what fixed it for me.`],
+        sProof: [`I finally stuck with it because it fits straight into a busy schedule with zero fluff, and every session actually counts.`]
       },
       edu: {
         cta: 'Start Learning Free',
@@ -627,7 +685,8 @@
         dObj: [`Isn't it just another boring wall of text you forget five minutes later?`, `Most study tools waste hours on stuff that isn't even on the real test.`],
         dProof: [`Not this one, it breaks everything down clearly and drills the exact areas you miss so it actually sticks.`, `Zero boring filler, every single minute prepares you directly for the real thing.`],
         dPayoff: [`No wonder you breezed right through it, I definitely need that before my test.`, `That would save me so much stress so I'm signing up right now.`],
-        sHook: [`Passing doesn't have to take weeks of boring cramming when you prep the smart way.`]
+        sHook: [`Passing doesn't have to take weeks of boring cramming when you prep the smart way.`],
+        sProof: [`Instead of wasting your time on walls of text, it breaks everything down clearly and drills the exact areas that actually matter.`]
       },
       app: {
         cta: 'Try It Free',
@@ -637,7 +696,8 @@
         dObj: [`What's the catch because tools like that are usually clunky or cost a fortune?`, `Don't you need a whole tutorial just to get something like that set up?`],
         dProof: [`Not at all, you jump straight in and get polished results in seconds while saving hours every week.`, `Zero setup headache, it does the heavy lifting automatically so everything comes out looking pro.`],
         dPayoff: [`That alone would save me half my week, send me the link right now.`, `That's a complete no-brainer so I'm switching today.`],
-        sHook: [`Why spend hours doing this the hard way when you can get better results in a fraction of the time?`]
+        sHook: [`Why spend hours doing this the hard way when you can get better results in a fraction of the time?`],
+        sProof: [`You jump straight in with zero setup headache, get polished results in seconds, and save hours every single week.`]
       },
       general: {
         cta: 'Check It Out',
@@ -647,7 +707,8 @@
         dObj: [`Be honest though, what's the catch because quality like that usually costs way too much?`, `Is it actually worth switching from what everyone else uses?`],
         dProof: [`Zero catch, the quality speaks for itself with fair pricing and they actually deliver what they promise.`, `Hands down yes, once you see how smooth and reliable they are you never go back.`],
         dPayoff: [`Alright I'm sold, send me their link right now.`, `No wonder everyone keeps recommending them, I'm checking them out today.`],
-        sHook: [`Once you see the difference real quality makes, it's hard to settle for anything less.`]
+        sHook: [`Once you see the difference real quality makes, it's hard to settle for anything less.`],
+        sProof: [`I know you might wonder what the catch is, but the quality genuinely speaks for itself with fair pricing and zero hassle.`]
       }
     };
 
@@ -696,7 +757,7 @@
       const pool = [
         { beat: 'Hook', speakerIdx: 0, emotion: 'excited', shot: 'speaker-closeup', demoStepIdx: 0, narration: pick(cc.sHook) },
         { beat: 'Reveal', speakerIdx: 0, emotion: 'happy', shot: 'phone-demo', demoStepIdx: 0, narration: hasDoes ? (hasBrand ? `${brand} ${doesText}, with the kind of quality you notice immediately.` : `It ${doesText}, with the kind of quality you notice immediately.`) : (hasBrand ? `${brand} delivers the kind of standout quality and reliability you notice from day one.` : `It delivers the kind of standout quality and reliability you notice from day one.`) },
-        { beat: 'Proof', speakerIdx: 0, emotion: 'curious', shot: 'speaker-closeup', demoStepIdx: 1, narration: pick(cc.dProof) },
+        { beat: 'Proof', speakerIdx: 0, emotion: 'curious', shot: 'speaker-closeup', demoStepIdx: 1, narration: pick(cc.sProof) },
         { beat: 'Value', speakerIdx: 0, emotion: 'excited', shot: 'phone-demo', demoStepIdx: 1, narration: `No hidden hoops, no wasted time, and zero compromises on the final result.` },
         { beat: 'Trust', speakerIdx: 0, emotion: 'happy', shot: 'speaker-closeup', demoStepIdx: 2, narration: `It's the reason people who try it once end up recommending it to everyone they know.` },
         { beat: 'Difference', speakerIdx: 0, emotion: 'excited', shot: 'phone-demo', demoStepIdx: 0, narration: `You get fast turnaround, fair pricing, and results you're genuinely proud to show off.` },
