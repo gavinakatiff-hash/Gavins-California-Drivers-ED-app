@@ -927,13 +927,12 @@
     ctx.restore();
   }
 
-  // Foreground table / desk / studio mics drawn IN FRONT OF lower waist so characters stay consistently behind the counter on EVERY shot!
+  // Foreground table / desk / studio mics drawn IN FRONT OF lower waist at one locked height across the entire ad!
   // Open places (outdoor, street) have no counter so characters always stay out in the open.
-  function drawForegroundTable(ctx, w, h, setting, accent, elapsed, scale, isCloseup) {
+  function drawForegroundTable(ctx, w, h, setting, accent, elapsed, scale) {
     if (setting === 'outdoor' || setting === 'street') return;
     ctx.save();
-    const tableY = isCloseup ? h * 0.80 : h * 0.75;
-    if (isCloseup) scale = scale * 1.12;
+    const tableY = h * 0.75;
 
     if (setting === 'cafe') {
       // Rich wood-grain cafe table
@@ -2222,92 +2221,72 @@
     // 1. Background Environment
     drawEnvironment(ctx, w, h, plan.setting, plan.accent, elapsedSec, scale);
 
-    // 2. Grounded Characters & Dynamic Camera Framing
+    // 2. Grounded Characters at ONE Steady, Balanced Camera Distance Across the Entire Ad!
     const cast = plan.cast || [];
     const activeChar = cast[scene.speakerIdx] || cast[0];
     const shot = scene.shot || 'two-shot';
     const isOpenScene = plan.setting === 'outdoor' || plan.setting === 'street';
     const charY = isOpenScene
-      ? h * (isVert ? 0.54 : 0.58)
-      : h * (isVert ? 0.62 : 0.63);
-    const standScaleMul = isOpenScene ? (isVert ? 0.85 : 0.96) : 1.0;
+      ? h * (isVert ? 0.59 : 0.58)
+      : h * (isVert ? 0.65 : 0.63);
+    const steadyScale = scale * (isOpenScene
+      ? (isVert ? 0.90 : 0.96)
+      : (isVert ? 1.02 : 1.08));
+    const lookFront = shot === 'cta-finale' || shot === 'speaker-closeup' || !plan.isDialogue;
 
     if (shot === 'phone-demo') {
       if (isVert) {
-        drawLiveProductMockup(ctx, w * 0.5, h * 0.31, scale * 0.9, plan, scene.demoStepIdx, localTime);
-        const py = isOpenScene ? h * 0.63 : h * 0.71;
-        const pScale = scale * (isOpenScene ? 0.76 : 0.85);
+        drawLiveProductMockup(ctx, w * 0.5, h * (isOpenScene ? 0.26 : 0.28), scale * (isOpenScene ? 0.78 : 0.84), plan, scene.demoStepIdx, localTime);
         if (plan.isDialogue && cast.length >= 2) {
           drawCharacter(ctx, {
-            x: w * 0.25, y: py, scale: pScale, facing: 1, showGroundShadow: isOpenScene,
+            x: w * 0.27, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isOpenScene,
             character: cast[0], isSpeaking: scene.speakerIdx === 0, voiceEnergy: scene.speakerIdx === 0 ? voiceEnergy : 0,
             emotion: scene.speakerIdx === 0 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: false
           });
           drawCharacter(ctx, {
-            x: w * 0.75, y: py, scale: pScale, facing: -1, showGroundShadow: isOpenScene,
+            x: w * 0.73, y: charY, scale: steadyScale, facing: -1, showGroundShadow: isOpenScene,
             character: cast[1], isSpeaking: scene.speakerIdx === 1, voiceEnergy: scene.speakerIdx === 1 ? voiceEnergy : 0,
             emotion: scene.speakerIdx === 1 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 2, lookAtCamera: false
           });
         } else {
           drawCharacter(ctx, {
-            x: w * 0.5, y: py, scale: pScale * 1.03, facing: 1, showGroundShadow: isOpenScene,
+            x: w * 0.5, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isOpenScene,
             character: activeChar, isSpeaking: true, voiceEnergy, emotion: scene.emotion, elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: true
           });
         }
       } else {
         drawCharacter(ctx, {
-          x: w * 0.28, y: charY, scale: scale * standScaleMul, facing: 1, showGroundShadow: isOpenScene,
+          x: w * 0.27, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isOpenScene,
           character: activeChar, isSpeaking: true, voiceEnergy, emotion: scene.emotion, elapsed: elapsedSec, localTime, charSeed: scene.speakerIdx + 1, lookAtCamera: false
         });
-        drawLiveProductMockup(ctx, w * 0.68, h * 0.39, scale * 0.78, plan, scene.demoStepIdx, localTime);
+        drawLiveProductMockup(ctx, w * 0.69, h * 0.39, scale * 0.78, plan, scene.demoStepIdx, localTime);
       }
-    } else if (shot === 'speaker-closeup') {
+    } else if (plan.isDialogue && cast.length >= 2) {
+      // Steady 2-Person Conversation Framing (exact same distance & position across intro, middle, closeups & CTA finale!)
       drawCharacter(ctx, {
-        x: w * 0.5, y: h * (isVert ? 0.56 : 0.6), scale: scale * (isVert ? 1.42 : 1.26),
-        facing: scene.speakerIdx === 1 ? -1 : 1, showGroundShadow: false,
-        character: activeChar, isSpeaking: true, voiceEnergy, emotion: scene.emotion, elapsed: elapsedSec, localTime, charSeed: scene.speakerIdx + 1, lookAtCamera: true
+        x: w * 0.27, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isOpenScene,
+        character: cast[0], isSpeaking: scene.speakerIdx === 0, voiceEnergy: scene.speakerIdx === 0 ? voiceEnergy : 0,
+        emotion: shot === 'cta-finale' ? 'excited' : (scene.speakerIdx === 0 ? scene.emotion : 'curious'),
+        elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: lookFront
       });
-    } else if (shot === 'cta-finale') {
-      const cy = isOpenScene ? h * (isVert ? 0.58 : 0.61) : h * (isVert ? 0.66 : 0.67);
-      const cScale = scale * (isOpenScene ? (isVert ? 0.82 : 0.88) : 0.94);
-      if (plan.isDialogue && cast.length >= 2) {
-        drawCharacter(ctx, {
-          x: w * 0.27, y: cy, scale: cScale, facing: 1, showGroundShadow: isOpenScene,
-          character: cast[0], isSpeaking: scene.speakerIdx === 0, voiceEnergy: scene.speakerIdx === 0 ? voiceEnergy : 0, emotion: 'excited', elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: true
-        });
-        drawCharacter(ctx, {
-          x: w * 0.73, y: cy, scale: cScale, facing: -1, showGroundShadow: isOpenScene,
-          character: cast[1], isSpeaking: scene.speakerIdx === 1, voiceEnergy: scene.speakerIdx === 1 ? voiceEnergy : 0, emotion: 'excited', elapsed: elapsedSec, localTime, charSeed: 2, lookAtCamera: true
-        });
-      } else {
-        drawCharacter(ctx, {
-          x: w * 0.5, y: cy, scale: cScale * 1.08, facing: 1, showGroundShadow: isOpenScene,
-          character: cast[0], isSpeaking: true, voiceEnergy, emotion: 'excited', elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: true
-        });
-      }
+      drawCharacter(ctx, {
+        x: w * 0.73, y: charY, scale: steadyScale, facing: -1, showGroundShadow: isOpenScene,
+        character: cast[1], isSpeaking: scene.speakerIdx === 1, voiceEnergy: scene.speakerIdx === 1 ? voiceEnergy : 0,
+        emotion: shot === 'cta-finale' ? 'excited' : (scene.speakerIdx === 1 ? scene.emotion : 'curious'),
+        elapsed: elapsedSec, localTime, charSeed: 2, lookAtCamera: lookFront
+      });
     } else {
-      // Natural 2-Person Conversation Two-Shot
-      if (plan.isDialogue && cast.length >= 2) {
-        drawCharacter(ctx, {
-          x: w * 0.27, y: charY, scale: scale * (isVert ? 1.04 : 1.12) * standScaleMul, facing: 1, showGroundShadow: isOpenScene,
-          character: cast[0], isSpeaking: scene.speakerIdx === 0, voiceEnergy: scene.speakerIdx === 0 ? voiceEnergy : 0,
-          emotion: scene.speakerIdx === 0 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: false
-        });
-        drawCharacter(ctx, {
-          x: w * 0.73, y: charY, scale: scale * (isVert ? 1.04 : 1.12) * standScaleMul, facing: -1, showGroundShadow: isOpenScene,
-          character: cast[1], isSpeaking: scene.speakerIdx === 1, voiceEnergy: scene.speakerIdx === 1 ? voiceEnergy : 0,
-          emotion: scene.speakerIdx === 1 ? scene.emotion : 'curious', elapsed: elapsedSec, localTime, charSeed: 2, lookAtCamera: false
-        });
-      } else {
-        drawCharacter(ctx, {
-          x: w * 0.5, y: charY, scale: scale * 1.16 * standScaleMul, facing: 1, showGroundShadow: isOpenScene,
-          character: cast[0], isSpeaking: true, voiceEnergy, emotion: scene.emotion, elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: true
-        });
-      }
+      // Steady Solo Framing (one balanced distance from start to finish!)
+      drawCharacter(ctx, {
+        x: w * 0.5, y: charY, scale: steadyScale, facing: 1, showGroundShadow: isOpenScene,
+        character: cast[0], isSpeaking: true, voiceEnergy,
+        emotion: shot === 'cta-finale' ? 'excited' : scene.emotion,
+        elapsed: elapsedSec, localTime, charSeed: 1, lookAtCamera: true
+      });
     }
 
-    // 3. Foreground Table / Desk / Props (grounds characters naturally in the scene!)
-    drawForegroundTable(ctx, w, h, plan.setting, plan.accent, elapsedSec, scale, shot === 'speaker-closeup');
+    // 3. Foreground Table / Desk / Props (locked at exact same height from frame 1 to end!)
+    drawForegroundTable(ctx, w, h, plan.setting, plan.accent, elapsedSec, scale);
 
     // 4. CTA Card (drawn cleanly above foreground in cta-finale)
     if (shot === 'cta-finale') {
