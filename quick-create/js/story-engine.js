@@ -7,7 +7,21 @@
   const FEMALE_VOICES = new Set(['ava', 'emma', 'jenny', 'aria', 'michelle']);
   const MALE_VOICES = new Set(['guy', 'brian', 'christopher', 'eric', 'steffan']);
   const VALID_VOICES = new Set([...FEMALE_VOICES, ...MALE_VOICES]);
-  const VALID_SETTINGS = new Set(['cafe', 'gym', 'office', 'bakery', 'outdoor', 'studio', 'home', 'street', 'custom']);
+  const VALID_SETTINGS = new Set([
+    'cafe', 'gym', 'office', 'bakery', 'outdoor', 'studio', 'home', 'street',
+    'gondola', 'car', 'beach', 'airplane', 'restaurant', 'salon', 'garage', 'space', 'library',
+    'custom'
+  ]);
+  const VALID_MUSIC_VIBES = new Set(['upbeat', 'lofi', 'hiphop', 'acoustic', 'tropical', 'cinematic', 'none']);
+  const MUSIC_VIBES = [
+    { id: 'upbeat',    label: 'Beat: Upbeat Pop' },
+    { id: 'lofi',      label: 'Beat: Chill Lo-Fi' },
+    { id: 'hiphop',    label: 'Beat: Hip-Hop / Trap' },
+    { id: 'acoustic',  label: 'Beat: Indie Acoustic' },
+    { id: 'tropical',  label: 'Beat: Tropical Chill' },
+    { id: 'cinematic', label: 'Beat: Electronic Pulse' },
+    { id: 'none',      label: 'Beat: No Music' }
+  ];
   const VALID_SHOTS = new Set(['two-shot', 'speaker-closeup', 'phone-demo', 'cta-finale']);
   const VALID_EMOTIONS = new Set(['happy', 'curious', 'surprised', 'excited', 'thinking']);
 
@@ -100,9 +114,9 @@
     return VALID_VOICES.has(fallback) ? fallback : 'ava';
   }
 
-  // Detect when the user's prompt asks for a specific custom location outside the 8 built-ins (e.g. "ski gondola", "bowling alley", "barbershop", "tropical beach")
-  const BUILTIN_PLACE_RE = /\b(coffee\s*shop|cafe|office|coworking|gym|fitness|bakery|park|living\s*room|driveway|podcast\s*studio|studio)\b/i;
-  const NON_PLACE_RE = /\b(second|seconds|minute|minutes|moment|row|general|detail|short|brief|public|private|person|real\s*life|action|time|budget|phone|pocket|hand|hands|app|ad|ads|video|commercial|prompt|quote|quotes|background|way|end|start|first|last|fraction|style|tone|voice|charge|front|back|mind|place|world|life|line|stock|demand|touch|sync|turn|need|return|advance|fact|case)\b/i;
+  // Detect when the user's prompt asks for a specific custom location outside the built-ins
+  const BUILTIN_PLACE_RE = /\b(coffee\s*shop|cafe|office|coworking|gym|fitness|bakery|park|living\s*room|driveway|podcast\s*studio|studio|ski\s*gondola|gondola|chairlift|car|truck|suv|beach|airplane|plane|restaurant|bistro|diner|barbershop|salon|garage|workshop|space\s*station|spaceship|library|bookstore)\b/i;
+  const NON_PLACE_RE = /\b(second|seconds|minute|minutes|moment|row|general|detail|short|brief|public|private|person|real\s*life|action|time|budget|phone|pocket|hand|hands|app|ad|ads|video|commercial|prompt|quote|quotes|background|way|end|start|first|last|fraction|style|tone|voice|charge|front|back|mind|place|world|life|line|stock|demand|touch|sync|turn|need|return|advance|fact|case|beat|music|song|track|vibe)\b/i;
 
   function extractCustomBackground(prompt) {
     const raw = String(prompt || '').trim();
@@ -112,7 +126,7 @@
       const cand = explicit[1].trim();
       if (cand.length >= 3 && !BUILTIN_PLACE_RE.test(cand) && !NON_PLACE_RE.test(cand)) return cand;
     }
-    // Natural location phrasing: "in a ski gondola", "inside a barbershop", "on a yacht", "at a bowling alley"
+    // Natural location phrasing: "in a bowling alley", "on a yacht", "at a rooftop pool"
     const locRe = /\b(?:inside|riding\s+(?:in|on)?|on\s+board|at|in|on)\s+(?:a|an|the)\s+([a-z][a-z\s-]{2,30}?)(?=\s+(?:talking|chatting|discussing|about|for|with|and|that|which|where|while|promoting|showing|explaining|holding)\b|[.,!?;"]|$)/gi;
     let m;
     while ((m = locRe.exec(raw)) !== null) {
@@ -127,14 +141,44 @@
 
   function detectSetting(prompt) {
     const l = String(prompt || '').toLowerCase();
+    // Specific 2D illustrated interiors first so "in a ski gondola" or "inside a car" always wins cleanly!
+    if (/\b(ski\s*gondola|gondola|chairlift|ski\s*lift|skiing|snowboard|ski\s*resort)\b/.test(l)) return 'gondola';
+    if (/\b((?:in|inside)\s+(?:a|an|the|his|her|my|their|our)\s+(?:car|truck|suv|jeep|van|tesla|vehicle|sedan)|driving\s+(?:a\s+)?(?:car|truck|around|down)|road\s*trip|commut(?:e|ing)|driver'?s?\s+seat)\b/.test(l)) return 'car';
+    if (/\b(beach|ocean|surf|tropical|island|yacht|boardwalk|sunset\s*coast)\b/.test(l)) return 'beach';
+    if (/\b(airplane|plane|flight|private\s*jet|airport\s*lounge)\b/.test(l)) return 'airplane';
+    if (/\b(barber|barbershop|hair\s*salon|salon|spa|boutique|nail\s*studio)\b/.test(l)) return 'salon';
+    if (/\b(space\s*station|spaceship|rocket|astronaut|mars|outer\s*space)\b/.test(l)) return 'space';
+    if (/\b(library|bookstore|classroom|lecture\s*hall|study\s*hall)\b/.test(l)) return 'library';
+    if (/\b(auto\s*shop|mechanic|workshop|repair\s*shop|in\s+(?:a|the|his|my)\s+garage)\b/.test(l)) return 'garage';
     if (/\b(coffee|cafe|latte|barista|cold brew|espresso|tea|matcha)\b/.test(l)) return 'cafe';
     if (/\b(gym|workout|fitness|pilates|yoga|hiit|lift|reps|protein|trainer|coach)\b/.test(l)) return 'gym';
-    if (/\b(bakery|croissant|bread|cake|kitchen|cook|chef|restaurant|pizza|burger|food)\b/.test(l)) return 'bakery';
-    if (/\b(driveway|car|auto|detailing|lawn|yard|landscap|roof|house|porch|street|neighborhood|pressure wash|delivery|mover)\b/.test(l)) return 'street';
+    if (/\b(bakery|croissant|bread|cake|pastry|cookie)\b/.test(l)) return 'bakery';
+    if (/\b(restaurant|bistro|diner|steakhouse|sushi|pizza|burger|taco|bar|pub|lounge|chef|food)\b/.test(l)) return 'restaurant';
+    if (/\b(driveway|car\s*wash|auto|detailing|lawn|yard|landscap|roof|house|porch|street|neighborhood|pressure wash|delivery|mover)\b/.test(l)) return 'street';
     if (/\b(home|living room|couch|sofa|apartment|family|parent|teen|dmv|permit|study|clean|maid|pet|dog|cat)\b/.test(l)) return 'home';
-    if (/\b(park|outside|outdoor|walk|run|beach|travel|hike|nature)\b/.test(l)) return 'outdoor';
+    if (/\b(park|outside|outdoor|walk|run|travel|hike|nature)\b/.test(l)) return 'outdoor';
     if (/\b(office|work|coworker|desk|meeting|startup|team|saas|laptop|app|software|website)\b/.test(l)) return 'office';
     return 'studio';
+  }
+
+  function detectMusicVibe(prompt, setting) {
+    const l = String(prompt || '').toLowerCase();
+    // 1. Respect explicit music / beat requests in the user's prompt first!
+    if (/\b(no\s+music|without\s+music|voices?\s+only|mute\s+music|silent\s+background)\b/.test(l)) return 'none';
+    if (/\b(hip[- ]?hop|trap|rap\s*beat|808|boom[- ]?bap|drill|hard\s+beat|hype\s+beat)\b/.test(l)) return 'hiphop';
+    if (/\b(lo[- ]?fi|chill\s*(?:beat|music|vibe)?|jazzy?|mellow|relaxed|calm\s*(?:beat|music)|study\s*beat)\b/.test(l)) return 'lofi';
+    if (/\b(acoustic|guitar|indie|folk|country|warm\s*(?:beat|music)|cozy\s*(?:beat|music))\b/.test(l)) return 'acoustic';
+    if (/\b(tropical|island|summer\s*(?:beat|music|vibe)|reggae|marimba|vacation\s*(?:beat|music))\b/.test(l)) return 'tropical';
+    if (/\b(electronic|edm|synth|cyber|cinematic|epic|house\s*beat|techno|phonk|driving\s*beat|futuristic\s*music)\b/.test(l)) return 'cinematic';
+    if (/\b(upbeat|pop\s*(?:beat|music)|energetic|fun\s*(?:beat|music)|happy\s*(?:beat|music)|catchy\s*(?:beat|music))\b/.test(l)) return 'upbeat';
+
+    // 2. Otherwise match the vibe naturally to the setting & business
+    if (setting === 'cafe' || setting === 'library' || setting === 'home') return 'lofi';
+    if (setting === 'gym' || setting === 'garage') return 'hiphop';
+    if (setting === 'gondola' || setting === 'bakery' || setting === 'outdoor' || setting === 'street') return 'acoustic';
+    if (setting === 'beach' || setting === 'restaurant') return 'tropical';
+    if (setting === 'car' || setting === 'space' || setting === 'airplane' || setting === 'office') return 'cinematic';
+    return 'upbeat';
   }
 
   // Extract exact brand/company name when the user puts it in quotes (e.g. "Acme Co", 'Quick Create')
@@ -304,7 +348,7 @@
       '13. Say the brand name 1 to 2 times naturally in the whole script (never spam it). Speak to the viewer in natural second person ("your") on recommendations and CTAs — ALWAYS say "Start your ad today" / "Book your spot", NEVER "Start my ad" or "Book my spot", and always spell "ad" (advertisement) with one "d". Plain spoken text only: no emojis, no hashtags, no ALL CAPS (except acronyms like DMV, AI), no em dashes, no stage directions or parentheses.',
       '',
       'JSON SCHEMA:',
-      '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Brand/App Name') + '","setting":"cafe|gym|office|bakery|outdoor|home|street|studio","customBackground":"2-4 word place ONLY if prompt specifies a custom location outside the 8 built-ins (e.g. ski gondola, beach, barbershop, bowling alley) else empty string","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":' + (isDialogueHint ? 'true' : 'false') + ',"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"short beat","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"' + (isDialogueHint ? 'two-shot' : 'speaker-closeup') + '|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"Exact natural spoken English line"}]}'
+      '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Brand/App Name') + '","setting":"gondola|car|beach|airplane|restaurant|salon|garage|space|library|cafe|gym|office|bakery|outdoor|home|street|studio","customBackground":"2-4 word place ONLY if prompt specifies a location outside the 17 built-ins else empty string","musicVibe":"upbeat|lofi|hiphop|acoustic|tropical|cinematic|none","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":' + (isDialogueHint ? 'true' : 'false') + ',"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific benefit 1","Specific benefit 2","Specific benefit 3"]},"scenes":[{"beat":"short beat","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"' + (isDialogueHint ? 'two-shot' : 'speaker-closeup') + '|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"Exact natural spoken English line"}]}'
     ].join('\n');
   }
 
@@ -482,11 +526,24 @@
     });
 
     const aiCustomBg = String(rawPlan.customBackground || '').trim().slice(0, 48);
+    const detectedSetting = detectSetting(prompt);
     const detectedCustomBg = extractCustomBackground(prompt);
     const customBackground = (aiCustomBg && !BUILTIN_PLACE_RE.test(aiCustomBg)) ? aiCustomBg : detectedCustomBg;
+    // If prompt specifically mentions gondola/car/beach/airplane/etc., prioritize that exact 2D illustrated setting!
+    const SPECIAL_SETTINGS = new Set(['gondola', 'car', 'beach', 'airplane', 'restaurant', 'salon', 'garage', 'space', 'library']);
     const setting = customBackground
       ? 'custom'
-      : (VALID_SETTINGS.has(rawPlan.setting) && rawPlan.setting !== 'custom' ? rawPlan.setting : detectSetting(prompt));
+      : SPECIAL_SETTINGS.has(detectedSetting)
+      ? detectedSetting
+      : (VALID_SETTINGS.has(rawPlan.setting) && rawPlan.setting !== 'custom' ? rawPlan.setting : detectedSetting);
+
+    // Explicit music request in prompt always wins; otherwise use AI suggestion or smart setting-matched beat!
+    const promptMusicMatch = /\b(no\s+music|without\s+music|voices?\s+only|hip[- ]?hop|trap|808|boom[- ]?bap|lo[- ]?fi|chill|jazzy?|acoustic|guitar|indie|tropical|reggae|electronic|edm|synth|cinematic|house\s*beat|upbeat|pop\s*(?:beat|music))\b/i.test(String(prompt || ''));
+    const detectedMusic = detectMusicVibe(prompt, setting);
+    const aiMusic = String(rawPlan.musicVibe || '').toLowerCase().trim();
+    const musicVibe = promptMusicMatch
+      ? detectedMusic
+      : (VALID_MUSIC_VIBES.has(aiMusic) && aiMusic !== 'none' ? aiMusic : detectedMusic);
 
     // Enforce exact quoted brand name if the user explicitly put their company name in quotes!
     const quotedBrand = extractQuotedBrand(prompt);
@@ -567,9 +624,7 @@
       brand: finalBrand,
       setting,
       customBackground,
-      customBgImages: [],
-      customBgIdx: 0,
-      customBgImage: null,
+      musicVibe,
       accent,
       cta: String(rawPlan.cta || 'Try It Now').slice(0, 26),
       offerBadge: String(rawPlan.offerBadge || '').slice(0, 36),
@@ -810,6 +865,7 @@
       {
         brand,
         setting,
+        musicVibe: detectMusicVibe(raw, setting),
         accentColor: '#6366f1',
         cta: cc.cta,
         offerBadge: cc.badge,
@@ -836,10 +892,13 @@
     extractBrandFromPrompt,
     extractProductPitch,
     extractCustomBackground,
+    detectSetting,
+    detectMusicVibe,
     buildLocalFallback,
     normalizePlan,
     normalizeVoiceId,
     VOICE_CATALOG,
+    MUSIC_VIBES,
     HAIR_STYLES,
     OUTFIT_STYLES,
     ACCESSORIES,

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/quick-create/styles.css?v=29" />
+  <link rel="stylesheet" href="/quick-create/styles.css?v=30" />
 </head>
 <body>
   <div class="app-shell">
@@ -160,16 +160,34 @@
               <option value="1:1">Format: 1:1 IG Square</option>
               <option value="16:9">Format: 16:9 Wide</option>
             </select>
-            <select id="settingPicker" class="inline-select" title="Change background scene">
-              <option value="custom">Setting: Custom Scene</option>
-              <option value="cafe">Setting: Coffee Shop</option>
-              <option value="office">Setting: Modern Office</option>
-              <option value="home">Setting: Cozy Living Room</option>
-              <option value="street">Setting: Neighborhood Driveway</option>
-              <option value="gym">Setting: Fitness Gym</option>
-              <option value="bakery">Setting: Artisan Bakery</option>
-              <option value="outdoor">Setting: Sunlit City Park</option>
-              <option value="studio">Setting: Podcast Studio</option>
+            <select id="settingPicker" class="inline-select" title="Change 2D illustrated scene">
+              <option value="gondola">Scene: Ski Gondola</option>
+              <option value="car">Scene: Inside a Car</option>
+              <option value="beach">Scene: Tropical Beach</option>
+              <option value="airplane">Scene: Airplane Cabin</option>
+              <option value="restaurant">Scene: Restaurant / Bar</option>
+              <option value="salon">Scene: Barbershop / Salon</option>
+              <option value="garage">Scene: Auto Garage</option>
+              <option value="space">Scene: Space Station</option>
+              <option value="library">Scene: Cozy Library</option>
+              <option value="cafe">Scene: Coffee Shop</option>
+              <option value="office">Scene: Modern Office</option>
+              <option value="home">Scene: Cozy Living Room</option>
+              <option value="street">Scene: Neighborhood Driveway</option>
+              <option value="gym">Scene: Fitness Gym</option>
+              <option value="bakery">Scene: Artisan Bakery</option>
+              <option value="outdoor">Scene: Sunlit City Park</option>
+              <option value="studio">Scene: Podcast Studio</option>
+              <option value="custom">Scene: Custom Illustrated</option>
+            </select>
+            <select id="musicPicker" class="inline-select" title="Change background beat &amp; music vibe">
+              <option value="upbeat">Beat: Upbeat Pop</option>
+              <option value="lofi">Beat: Chill Lo-Fi</option>
+              <option value="hiphop">Beat: Hip-Hop / Trap</option>
+              <option value="acoustic">Beat: Indie Acoustic</option>
+              <option value="tropical">Beat: Tropical Chill</option>
+              <option value="cinematic">Beat: Electronic Pulse</option>
+              <option value="none">Beat: No Music</option>
             </select>
             <button id="downloadVideoBtn" type="button" class="btn btn-export btn-sm">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -181,12 +199,11 @@
 
         <input type="range" id="timelineScrubber" min="0" max="10" step="0.05" value="0" aria-label="Video timeline" />
 
-        <!-- Custom Prompt Background Picker (type any location: ski gondola, beach, barbershop, etc.) -->
+        <!-- Custom Prompt Background Picker (creates cohesive 2D illustrated scenes: ski gondola, inside a car, etc.) -->
         <div class="custom-bg-bar">
-          <span class="custom-bg-label">Custom Background</span>
-          <input id="customBgInput" type="text" class="custom-bg-input" placeholder="Type any place (e.g. ski gondola, tropical beach, barbershop, bowling alley)..." maxlength="60" />
+          <span class="custom-bg-label">Custom 2D Scene</span>
+          <input id="customBgInput" type="text" class="custom-bg-input" placeholder="Type any scene (e.g. ski gondola, inside a car, airplane, beach, space station)..." maxlength="60" />
           <button id="applyCustomBgBtn" type="button" class="btn btn-secondary btn-sm">Use Scene</button>
-          <button id="nextCustomBgBtn" type="button" class="btn btn-ghost btn-sm hidden" title="Try another photo of this scene">↻ Next Photo</button>
         </div>
 
         <!-- Live Cast Customization Studio -->
@@ -230,7 +247,8 @@
           <ul>
             <li><strong>Audio-driven lip-sync characters</strong> that talk back &amp; forth in 2-person dialogues (blinking, head movement, gestures)</li>
             <li><strong>Live animated phone mockup</strong> visually showcasing your actual app/business features</li>
-            <li><strong>Any custom background from your prompt</strong> (ski gondola, beach, barbershop, rooftop, etc.) plus 8 built-in illustrated locations</li>
+            <li><strong>17+ cohesive 2D illustrated environments</strong> — puts characters inside a ski gondola, moving car, airplane, beach, cafe, studio, and any custom scene from your prompt</li>
+            <li><strong>Custom multi-track beat studio</strong> — real drums, bass &amp; chords auto-matched to your prompt (Upbeat Pop, Chill Lo-Fi, Hip-Hop / Trap, Indie Acoustic, Tropical, Electronic, or No Music)</li>
             <li><strong>Full character customization</strong> — 13 realistic hairstyles, 6 outfits, skin &amp; color swatches, glasses, and custom names</li>
             <li><strong>10 expressive Kokoro-82M human voices</strong> + native 1080p export for Instagram Posts (4:5 &amp; 1:1), Reels (9:16), and YouTube (16:9)</li>
           </ul>
@@ -245,8 +263,8 @@
   <!-- Toast -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script defer src="/quick-create/js/story-engine.js?v=29"></script>
-  <script defer src="/quick-create/js/character-engine.js?v=29"></script>
-  <script defer src="/quick-create/js/app.js?v=29"></script>
+  <script defer src="/quick-create/js/story-engine.js?v=30"></script>
+  <script defer src="/quick-create/js/character-engine.js?v=30"></script>
+  <script defer src="/quick-create/js/app.js?v=30"></script>
 </body>
 </html>

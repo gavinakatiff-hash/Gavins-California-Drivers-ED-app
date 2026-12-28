@@ -132,133 +132,560 @@
     ctx.restore();
   }
 
-  function drawCustomThemedFallback(ctx, w, h, query, accent, elapsed, scale) {
-    const q = String(query || '').toLowerCase();
-    if (/\b(ski|gondola|mountain|alps|snow|chairlift|resort|winter|cabin|lodge)\b/.test(q)) {
-      // Illustrated Alpine Ski Gondola looking out at snowy peaks & pine trees
-      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.68);
-      sky.addColorStop(0, '#0369a1');
-      sky.addColorStop(0.55, '#38bdf8');
-      sky.addColorStop(1, '#e0f2fe');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, h);
+  // Map any custom background phrase (e.g. "ski gondola", "in a car", "airplane", "space station")
+  // into our cohesive 2D illustrated vector scene engine (never clashes with a pasted stock photo!)
+  function resolveIllustratedSetting(setting, customBg) {
+    if (setting && setting !== 'custom') return setting;
+    const q = String(customBg || '').toLowerCase();
+    if (/\b(ski|gondola|chairlift|ski\s*lift|snowboard|alps|snow|mountain|lodge)\b/.test(q)) return 'gondola';
+    if (/\b(car|driving|road\s*trip|suv|truck|vehicle|sedan|tesla|uber|commute|dashboard|minivan|jeep)\b/.test(q)) return 'car';
+    if (/\b(beach|ocean|sea|surf|island|tropical|yacht|boat|sunset|coast|pool|boardwalk)\b/.test(q)) return 'beach';
+    if (/\b(plane|airplane|flight|jet|airport|train|subway|bus|cabin)\b/.test(q)) return 'airplane';
+    if (/\b(restaurant|diner|bar|pub|sushi|pizza|taco|bistro|rooftop|lounge|steakhouse|cafe\s*patio)\b/.test(q)) return 'restaurant';
+    if (/\b(barber|barbershop|salon|haircut|boutique|store|shop|mall|clinic|dentist|spa|retail)\b/.test(q)) return 'salon';
+    if (/\b(garage|mechanic|workshop|repair|tools|warehouse|woodshop)\b/.test(q)) return 'garage';
+    if (/\b(space|spaceship|rocket|astronaut|mars|moon|galaxy|planet|sci-?fi|futuristic)\b/.test(q)) return 'space';
+    if (/\b(library|book|bookstore|classroom|school|university|college|study|dorm)\b/.test(q)) return 'library';
+    if (/\b(coffee|cafe|latte|espresso|matcha)\b/.test(q)) return 'cafe';
+    if (/\b(gym|workout|fitness|weights)\b/.test(q)) return 'gym';
+    if (/\b(bakery|croissant|pastry|kitchen)\b/.test(q)) return 'bakery';
+    if (/\b(office|desk|cowork|meeting|boardroom)\b/.test(q)) return 'office';
+    if (/\b(living\s*room|couch|sofa|home|apartment)\b/.test(q)) return 'home';
+    if (/\b(driveway|yard|lawn|porch|neighborhood|street)\b/.test(q)) return 'street';
+    if (/\b(park|forest|woods|trail|hike|nature|outside|outdoor)\b/.test(q)) return 'outdoor';
+    return 'custom';
+  }
 
-      // Snow-capped alpine mountain range
-      ctx.fillStyle = '#94a3b8';
-      ctx.beginPath();
-      ctx.moveTo(0, h * 0.64);
-      ctx.lineTo(w * 0.18, h * 0.28);
-      ctx.lineTo(w * 0.4, h * 0.52);
-      ctx.lineTo(w * 0.64, h * 0.22);
-      ctx.lineTo(w * 0.86, h * 0.48);
-      ctx.lineTo(w, h * 0.34);
-      ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
-      ctx.fill();
-
-      // Bright sunlit snow caps
-      ctx.fillStyle = '#f8fafc';
-      [[0.18, 0.28, 0.08], [0.64, 0.22, 0.1]].forEach(([px, py, sp]) => {
-        ctx.beginPath();
-        ctx.moveTo(w * px, h * py);
-        ctx.lineTo(w * (px - sp), h * (py + 0.13));
-        ctx.lineTo(w * (px - sp * 0.3), h * (py + 0.1));
-        ctx.lineTo(w * (px + sp * 0.15), h * (py + 0.14));
-        ctx.lineTo(w * (px + sp), h * (py + 0.12));
-        ctx.closePath();
-        ctx.fill();
-      });
-
-      // Snowy lower slope & evergreen pines
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(0, h * 0.62, w, h * 0.38);
-      ctx.fillStyle = '#14532d';
-      [0.08, 0.22, 0.78, 0.91].forEach((tx, idx) => {
-        const ty = h * (0.58 + (idx % 2) * 0.04);
-        ctx.beginPath();
-        ctx.moveTo(w * tx, ty - 48 * scale);
-        ctx.lineTo(w * tx - 22 * scale, ty + 14 * scale);
-        ctx.lineTo(w * tx + 22 * scale, ty + 14 * scale);
-        ctx.closePath();
-        ctx.fill();
-      });
-
-      // Overhead gondola steel cable & subtle cabin panoramic window frame
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 4 * scale;
-      ctx.beginPath();
-      ctx.moveTo(0, h * 0.14);
-      ctx.lineTo(w, h * 0.08);
-      ctx.stroke();
-
-      // Gondola interior window mullions + warm wooden rail
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 10 * scale;
-      ctx.strokeRect(4 * scale, 4 * scale, w - 8 * scale, h - 8 * scale);
-      ctx.lineWidth = 5 * scale;
-      ctx.beginPath();
-      ctx.moveTo(w * 0.08, 0); ctx.lineTo(w * 0.08, h * 0.78);
-      ctx.moveTo(w * 0.92, 0); ctx.lineTo(w * 0.92, h * 0.78);
-      ctx.stroke();
-      return;
-    }
-
-    if (/\b(beach|ocean|sea|surf|island|tropical|yacht|boat|sunset|coast|pool)\b/.test(q)) {
-      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.62);
-      sky.addColorStop(0, '#0284c7');
-      sky.addColorStop(0.55, '#fb923c');
-      sky.addColorStop(1, '#fde68a');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#0ea5e9';
-      ctx.fillRect(0, h * 0.56, w, h * 0.2);
-      ctx.fillStyle = '#f3d5a5';
-      ctx.fillRect(0, h * 0.72, w, h * 0.28);
-      return;
-    }
-
-    // Warm atmospheric evening lounge / custom space fallback
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#0f172a');
-    bg.addColorStop(0.55, '#1e293b');
-    bg.addColorStop(1, '#090d16');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-    const glow = ctx.createRadialGradient(w * 0.5, h * 0.35, 10, w * 0.5, h * 0.35, Math.max(w, h) * 0.6);
-    glow.addColorStop(0, rgba(accent, 0.32));
-    glow.addColorStop(1, rgba(accent, 0));
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, w, h);
+  function isOpenFloorSetting(resolved) {
+    return resolved === 'outdoor' || resolved === 'street' || resolved === 'beach';
   }
 
   function drawEnvironment(ctx, w, h, setting, accent, elapsed, scale, plan) {
     ctx.save();
-    if (setting === 'custom') {
-      const img = plan && plan.customBgImage;
-      if (img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
-        // Cover-fit real custom background photo with soft DSLR depth-of-field so characters pop naturally!
-        const coverScale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-        const dw = img.naturalWidth * coverScale;
-        const dh = img.naturalHeight * coverScale;
-        const dx = (w - dw) / 2;
-        const dy = (h - dh) / 2;
-        ctx.save();
-        try { ctx.filter = 'blur(2.6px) saturate(1.1) brightness(0.9)'; } catch {}
-        ctx.drawImage(img, dx - 6, dy - 6, dw + 12, dh + 12);
-        ctx.restore();
+    const resolved = resolveIllustratedSetting(setting, plan && plan.customBackground);
 
-        // Subtle cinematic vignette + gentle color depth so foreground characters & captions stay crisp
-        const vig = ctx.createRadialGradient(w * 0.5, h * 0.45, Math.min(w, h) * 0.22, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
-        vig.addColorStop(0, 'rgba(9, 12, 20, 0.06)');
-        vig.addColorStop(1, 'rgba(9, 12, 20, 0.46)');
-        ctx.fillStyle = vig;
-        ctx.fillRect(0, 0, w, h);
-      } else {
-        drawCustomThemedFallback(ctx, w, h, plan && plan.customBackground, accent, elapsed, scale);
+    if (resolved === 'gondola') {
+      // ---- 2D ILLUSTRATED SKI GONDOLA INTERIOR (riding up snowy alpine peaks!) ----
+      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.68);
+      sky.addColorStop(0, '#0369a1');
+      sky.addColorStop(0.52, '#38bdf8');
+      sky.addColorStop(0.9, '#bae6fd');
+      sky.addColorStop(1, '#f0f9ff');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Gentle drifting alpine clouds
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      [0.2, 0.72].forEach((cx, i) => {
+        const px = ((w * cx + elapsed * (4 + i * 2)) % (w + 140 * scale)) - 70 * scale;
+        const py = h * (0.19 + i * 0.06);
+        ctx.beginPath();
+        ctx.arc(px, py, 16 * scale, 0, Math.PI * 2);
+        ctx.arc(px + 18 * scale, py - 6 * scale, 21 * scale, 0, Math.PI * 2);
+        ctx.arc(px + 38 * scale, py, 15 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Distant jagged snow-capped alpine peaks (with subtle parallax drift as gondola rises!)
+      const drift = Math.sin(elapsed * 0.25) * 8 * scale;
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.moveTo(-20, h * 0.66);
+      ctx.lineTo(w * 0.14 + drift, h * 0.31);
+      ctx.lineTo(w * 0.34 + drift, h * 0.5);
+      ctx.lineTo(w * 0.56 + drift, h * 0.24);
+      ctx.lineTo(w * 0.78 + drift, h * 0.46);
+      ctx.lineTo(w * 0.94 + drift, h * 0.3);
+      ctx.lineTo(w + 20, h * 0.58);
+      ctx.lineTo(w + 20, h); ctx.lineTo(-20, h); ctx.closePath();
+      ctx.fill();
+
+      // Sunlit bright white snow caps & shadow ridges
+      ctx.fillStyle = '#f8fafc';
+      [[0.14, 0.31, 0.09], [0.56, 0.24, 0.12], [0.94, 0.3, 0.08]].forEach(([px, py, sp]) => {
+        const mx = w * px + drift;
+        ctx.beginPath();
+        ctx.moveTo(mx, h * py);
+        ctx.lineTo(mx - w * sp, h * (py + 0.14));
+        ctx.lineTo(mx - w * sp * 0.35, h * (py + 0.11));
+        ctx.lineTo(mx + w * sp * 0.1, h * (py + 0.15));
+        ctx.lineTo(mx + w * sp, h * (py + 0.12));
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // Distant overhead gondola steel cable & passing red gondola cabin!
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.5 * scale;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.27);
+      ctx.lineTo(w, h * 0.17);
+      ctx.stroke();
+
+      const otherX = ((w * 0.85 - elapsed * 14 * scale) % (w + 90 * scale) + (w + 90 * scale)) % (w + 90 * scale) - 45 * scale;
+      const otherY = h * 0.27 - (otherX / w) * (h * 0.1);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2 * scale;
+      ctx.beginPath(); ctx.moveTo(otherX, otherY); ctx.lineTo(otherX, otherY + 18 * scale); ctx.stroke();
+      ctx.fillStyle = '#dc2626';
+      roundRect(ctx, otherX - 15 * scale, otherY + 16 * scale, 30 * scale, 24 * scale, 6 * scale);
+      ctx.fill();
+      ctx.fillStyle = '#bae6fd';
+      roundRect(ctx, otherX - 11 * scale, otherY + 20 * scale, 22 * scale, 10 * scale, 2 * scale);
+      ctx.fill();
+
+      // Snowy lower ski slope & evergreen pine trees below
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.56);
+      ctx.quadraticCurveTo(w * 0.5, h * 0.51, w, h * 0.58);
+      ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+      ctx.fill();
+
+      [0.12, 0.24, 0.42, 0.74, 0.88].forEach((tx, idx) => {
+        const ty = h * (0.57 + (idx % 2) * 0.03);
+        const ts = (0.75 + (idx % 3) * 0.18) * scale;
+        ctx.fillStyle = '#14532d';
+        ctx.beginPath();
+        ctx.moveTo(w * tx, ty - 38 * ts);
+        ctx.lineTo(w * tx - 16 * ts, ty + 10 * ts);
+        ctx.lineTo(w * tx + 16 * ts, ty + 10 * ts);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.moveTo(w * tx, ty - 38 * ts);
+        ctx.lineTo(w * tx - 7 * ts, ty - 18 * ts);
+        ctx.lineTo(w * tx + 7 * ts, ty - 18 * ts);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // Gondola panoramic glass glare stripes
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.11)';
+      [0.18, 0.62].forEach((gx) => {
+        ctx.beginPath();
+        ctx.moveTo(w * gx, 0); ctx.lineTo(w * (gx + 0.08), 0);
+        ctx.lineTo(w * (gx - 0.1), h * 0.72); ctx.lineTo(w * (gx - 0.18), h * 0.72);
+        ctx.closePath(); ctx.fill();
+      });
+
+      // Gondola cabin interior roof, rounded corner pillars & dark window rubber gaskets!
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, w, h * 0.11);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, h * 0.095, w, h * 0.02);
+      // Overhead cabin dome light
+      ctx.fillStyle = '#fef3c7';
+      roundRect(ctx, w * 0.42, h * 0.085, w * 0.16, 8 * scale, 4 * scale);
+      ctx.fill();
+      // Left & right structural gondola corner pillars
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, w * 0.065, h);
+      ctx.fillRect(w * 0.935, 0, w * 0.065, h);
+      // Center rear window mullion + warm padded ski bench behind characters
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+      ctx.fillRect(w * 0.495, h * 0.11, w * 0.012, h * 0.56);
+      // Cabin interior lower rear wall + padded seat backrest
+      ctx.fillStyle = '#273449';
+      ctx.fillRect(0, h * 0.61, w, h * 0.39);
+      ctx.fillStyle = '#b91c1c'; // classic alpine gondola bench upholstery!
+      roundRect(ctx, w * 0.08, h * 0.63, w * 0.84, h * 0.13, 10 * scale);
+      ctx.fill();
+    } else if (resolved === 'car') {
+      // ---- 2D ILLUSTRATED INSIDE A MOVING CAR (passing scenery, headrests, dashboard & steering wheel!) ----
+      // Bright daytime sky seen through car windows
+      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.56);
+      sky.addColorStop(0, '#0284c7');
+      sky.addColorStop(0.6, '#38bdf8');
+      sky.addColorStop(1, '#e0f2fe');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Gently scrolling roadside hills & trees outside the moving car windows!
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(0, h * 0.44, w, h * 0.25);
+      const scroll = (elapsed * 42 * scale) % (w + 180 * scale);
+      for (let i = 0; i < 6; i++) {
+        const tx = ((i * 155 * scale - scroll) % (w + 180 * scale) + (w + 180 * scale)) % (w + 180 * scale) - 90 * scale;
+        const ty = h * 0.44;
+        ctx.fillStyle = '#713f12';
+        ctx.fillRect(tx - 5 * scale, ty - 10 * scale, 10 * scale, 34 * scale);
+        ctx.fillStyle = i % 2 === 0 ? '#15803d' : '#166534';
+        ctx.beginPath();
+        ctx.arc(tx, ty - 22 * scale, 26 * scale, 0, Math.PI * 2);
+        ctx.arc(tx - 16 * scale, ty - 10 * scale, 19 * scale, 0, Math.PI * 2);
+        ctx.arc(tx + 16 * scale, ty - 10 * scale, 19 * scale, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.restore();
-      return;
-    }
-    if (setting === 'cafe') {
+      // Passing telephone pole / street lamp silhouette for lively road-trip feel
+      const poleX = ((w * 0.7 - elapsed * 75 * scale) % (w + 220 * scale) + (w + 220 * scale)) % (w + 220 * scale) - 110 * scale;
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.45)';
+      ctx.fillRect(poleX, h * 0.14, 5 * scale, h * 0.42);
+
+      // Subtle glass tint & diagonal reflection across rear/side windows
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+      ctx.fillRect(0, 0, w, h * 0.65);
+
+      // Car interior headliner roof, visors, rearview mirror & A/B pillars
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, w, h * 0.12);
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.12);
+      ctx.quadraticCurveTo(w * 0.5, h * 0.16, w, h * 0.12);
+      ctx.lineTo(w, 0); ctx.lineTo(0, 0); ctx.closePath();
+      ctx.fill();
+      // Left & right sloped car pillars
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(w * 0.1, 0); ctx.lineTo(w * 0.055, h * 0.65); ctx.lineTo(0, h * 0.65); ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(w, 0); ctx.lineTo(w * 0.9, 0); ctx.lineTo(w * 0.945, h * 0.65); ctx.lineTo(w, h * 0.65); ctx.closePath(); ctx.fill();
+      // Rearview mirror hanging from top center
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(w * 0.494, h * 0.1, w * 0.012, h * 0.045);
+      roundRect(ctx, w * 0.41, h * 0.138, w * 0.18, 22 * scale, 6 * scale);
+      ctx.fill();
+      ctx.fillStyle = '#334155';
+      roundRect(ctx, w * 0.422, h * 0.143, w * 0.156, 14 * scale, 4 * scale);
+      ctx.fill();
+
+      // Car interior cabin lower door panels + cushioned leather seats & headrests behind the characters!
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(0, h * 0.54, w, h * 0.46);
+      const seatXs = (plan && plan.isDialogue) ? [w * 0.28, w * 0.72] : [w * 0.5];
+      seatXs.forEach((sx) => {
+        // Headrest
+        ctx.fillStyle = '#1f2937';
+        roundRect(ctx, sx - 36 * scale, h * 0.43, 72 * scale, 52 * scale, 16 * scale);
+        ctx.fill();
+        ctx.strokeStyle = '#374151';
+        ctx.lineWidth = 2 * scale;
+        ctx.stroke();
+        // Seat posts
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(sx - 16 * scale, h * 0.43 + 50 * scale, 4 * scale, 16 * scale);
+        ctx.fillRect(sx + 12 * scale, h * 0.43 + 50 * scale, 4 * scale, 16 * scale);
+        // Leather seat backrest with bolster stitching
+        ctx.fillStyle = '#1f2937';
+        roundRect(ctx, sx - 64 * scale, h * 0.52, 128 * scale, h * 0.26, 22 * scale);
+        ctx.fill();
+        ctx.strokeStyle = '#374151';
+        ctx.stroke();
+      });
+    } else if (resolved === 'beach') {
+      // ---- 2D ILLUSTRATED TROPICAL SUNSET BEACH ----
+      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.58);
+      sky.addColorStop(0, '#0284c7');
+      sky.addColorStop(0.5, '#fb923c');
+      sky.addColorStop(0.88, '#fde047');
+      sky.addColorStop(1, '#fef9c3');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Glowing setting sun over the ocean
+      const sunX = w * 0.5, sunY = h * 0.46;
+      const sg = ctx.createRadialGradient(sunX, sunY, 10 * scale, sunX, sunY, 120 * scale);
+      sg.addColorStop(0, 'rgba(254, 249, 195, 0.98)');
+      sg.addColorStop(0.4, 'rgba(251, 146, 60, 0.45)');
+      sg.addColorStop(1, 'rgba(251, 146, 60, 0)');
+      ctx.fillStyle = sg;
+      ctx.fillRect(sunX - 130 * scale, sunY - 130 * scale, 260 * scale, 260 * scale);
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath(); ctx.arc(sunX, sunY, 34 * scale, 0, Math.PI * 2); ctx.fill();
+
+      // Shimmering turquoise ocean with gentle animated wave sparkles
+      const sea = ctx.createLinearGradient(0, h * 0.49, 0, h * 0.72);
+      sea.addColorStop(0, '#0284c7');
+      sea.addColorStop(1, '#14b8a6');
+      ctx.fillStyle = sea;
+      ctx.fillRect(0, h * 0.49, w, h * 0.25);
+
+      ctx.strokeStyle = 'rgba(254, 249, 195, 0.55)';
+      ctx.lineWidth = 2.5 * scale;
+      for (let i = 0; i < 5; i++) {
+        const wy = h * (0.52 + i * 0.036);
+        const ww = (80 - i * 10) * scale;
+        const shift = Math.sin(elapsed * 2 + i) * 8 * scale;
+        ctx.beginPath(); ctx.moveTo(w * 0.5 - ww + shift, wy); ctx.lineTo(w * 0.5 + ww + shift, wy); ctx.stroke();
+      }
+
+      // Warm golden beach sand + gentle foam shoreline
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.67);
+      ctx.quadraticCurveTo(w * 0.5, h * 0.63 + Math.sin(elapsed * 1.4) * 4 * scale, w, h * 0.68);
+      ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#e7c288';
+      ctx.fillRect(0, h * 0.7, w, h * 0.3);
+
+      // Framing swaying palm trees on left & right
+      [[w * 0.04, 1], [w * 0.96, -1]].forEach(([px, dir], idx) => {
+        const sway = Math.sin(elapsed * 1.1 + idx) * 4 * scale;
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 14 * scale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(px, h * 0.78);
+        ctx.quadraticCurveTo(px + dir * 26 * scale, h * 0.48, px + dir * 48 * scale + sway, h * 0.24);
+        ctx.stroke();
+        const topX = px + dir * 48 * scale + sway, topY = h * 0.24;
+        ctx.fillStyle = '#15803d';
+        [-1.1, -0.5, 0.1, 0.7, 1.3].forEach((ang) => {
+          ctx.save();
+          ctx.translate(topX, topY);
+          ctx.rotate(ang);
+          ctx.beginPath();
+          ctx.ellipse(26 * scale * dir, 0, 32 * scale, 9 * scale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      });
+    } else if (resolved === 'airplane') {
+      // ---- 2D ILLUSTRATED AIRPLANE CABIN ----
+      const wall = ctx.createLinearGradient(0, 0, 0, h);
+      wall.addColorStop(0, '#cbd5e1');
+      wall.addColorStop(0.55, '#e2e8f0');
+      wall.addColorStop(1, '#94a3b8');
+      ctx.fillStyle = wall;
+      ctx.fillRect(0, 0, w, h);
+
+      // Overhead luggage bins + blue cabin mood strip
+      ctx.fillStyle = '#f8fafc';
+      roundRect(ctx, -10, 0, w + 20, h * 0.18, 22 * scale);
+      ctx.fill();
+      ctx.fillStyle = rgba(accent, 0.45);
+      ctx.fillRect(0, h * 0.17, w, 4 * scale);
+
+      // Oval airplane windows with bright sky & drifting clouds outside
+      [0.2, 0.5, 0.8].forEach((rx, i) => {
+        const wx = w * rx, wy = h * 0.34;
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(wx, wy, 36 * scale, 52 * scale, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fill();
+        ctx.clip();
+        ctx.fillStyle = '#f8fafc';
+        const cx = wx - 25 * scale + ((elapsed * 12 + i * 30) % (80 * scale));
+        ctx.beginPath();
+        ctx.arc(cx, wy + 18 * scale, 18 * scale, 0, Math.PI * 2);
+        ctx.arc(cx + 18 * scale, wy + 14 * scale, 22 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 6 * scale;
+        ctx.beginPath();
+        ctx.ellipse(wx, wy, 36 * scale, 52 * scale, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Plush navy airline seats behind characters
+      ctx.fillStyle = '#1e3a8a';
+      roundRect(ctx, w * 0.08, h * 0.48, w * 0.38, h * 0.32, 18 * scale); ctx.fill();
+      roundRect(ctx, w * 0.54, h * 0.48, w * 0.38, h * 0.32, 18 * scale); ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      roundRect(ctx, w * 0.14, h * 0.5, w * 0.26, 22 * scale, 6 * scale); ctx.fill();
+      roundRect(ctx, w * 0.6, h * 0.5, w * 0.26, 22 * scale, 6 * scale); ctx.fill();
+    } else if (resolved === 'restaurant') {
+      // ---- 2D ILLUSTRATED COZY RESTAURANT / BISTRO / ROOFTOP BAR ----
+      const wall = ctx.createLinearGradient(0, 0, 0, h);
+      wall.addColorStop(0, '#1c1210');
+      wall.addColorStop(0.6, '#2d1c17');
+      wall.addColorStop(1, '#120b09');
+      ctx.fillStyle = wall;
+      ctx.fillRect(0, 0, w, h);
+
+      // Warm festoon string lights draped across top
+      ctx.strokeStyle = '#0f0a08';
+      ctx.lineWidth = 2 * scale;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.13);
+      ctx.quadraticCurveTo(w * 0.5, h * 0.22, w, h * 0.13);
+      ctx.stroke();
+      for (let i = 1; i <= 7; i++) {
+        const t = i / 8;
+        const lx = w * t;
+        const ly = h * (0.13 + 0.09 * (1 - Math.pow(2 * t - 1, 2)));
+        const g = ctx.createRadialGradient(lx, ly, 2, lx, ly, 34 * scale);
+        g.addColorStop(0, 'rgba(253, 224, 71, 0.7)');
+        g.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(lx - 36 * scale, ly - 36 * scale, 72 * scale, 72 * scale);
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath(); ctx.arc(lx, ly, 4.5 * scale, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Backlit bistro shelves with warm bottles & glassware
+      [0.32, 0.45].forEach((ry) => {
+        ctx.fillStyle = '#4a2c1d';
+        ctx.fillRect(w * 0.12, h * ry, w * 0.76, 6 * scale);
+        for (let b = 0; b < 9; b++) {
+          const bx = w * (0.16 + b * 0.082);
+          ctx.fillStyle = b % 3 === 0 ? '#15803d' : b % 3 === 1 ? '#b45309' : '#9f1239';
+          roundRect(ctx, bx, h * ry - 26 * scale, 10 * scale, 26 * scale, 3 * scale);
+          ctx.fill();
+        }
+      });
+
+      // Leather restaurant booth backrest behind characters
+      ctx.fillStyle = '#7f1d1d';
+      roundRect(ctx, w * 0.05, h * 0.56, w * 0.9, h * 0.24, 16 * scale);
+      ctx.fill();
+    } else if (resolved === 'salon') {
+      // ---- 2D ILLUSTRATED BARBERSHOP / SALON / BOUTIQUE SHOP ----
+      const wall = ctx.createLinearGradient(0, 0, 0, h);
+      wall.addColorStop(0, '#1e293b');
+      wall.addColorStop(0.6, '#334155');
+      wall.addColorStop(1, '#0f172a');
+      ctx.fillStyle = wall;
+      ctx.fillRect(0, 0, w, h);
+
+      // Arched illuminated salon / barbershop mirrors
+      [0.24, 0.76].forEach((rx) => {
+        const mx = w * rx, my = h * 0.36;
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.arc(mx, my - 46 * scale, 48 * scale, Math.PI, 0);
+        ctx.lineTo(mx + 48 * scale, my + 56 * scale);
+        ctx.lineTo(mx - 48 * scale, my + 56 * scale);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = 4 * scale;
+        ctx.stroke();
+      });
+
+      // Center display shelf with tidy products & potted plant
+      ctx.fillStyle = '#78350f';
+      roundRect(ctx, w * 0.4, h * 0.35, w * 0.2, 6 * scale, 2 * scale); ctx.fill();
+      roundRect(ctx, w * 0.4, h * 0.48, w * 0.2, 6 * scale, 2 * scale); ctx.fill();
+      drawPottedPlant(ctx, w * 0.5, h * 0.32, scale * 0.72, '#f8fafc');
+    } else if (resolved === 'garage') {
+      // ---- 2D ILLUSTRATED AUTO GARAGE / WORKSHOP ----
+      const wall = ctx.createLinearGradient(0, 0, 0, h);
+      wall.addColorStop(0, '#1e293b');
+      wall.addColorStop(1, '#0f172a');
+      ctx.fillStyle = wall;
+      ctx.fillRect(0, 0, w, h);
+
+      // Open sunlit roll-up garage bay door (left)
+      const bx = w * 0.08, by = h * 0.14, bw = w * 0.42, bh = h * 0.48;
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(bx, by, bw, bh * 0.24);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 4 * scale;
+      ctx.strokeRect(bx, by, bw, bh);
+
+      // Pegboard tool wall (right)
+      const px = w * 0.56, py = h * 0.18, pw = w * 0.36, ph = h * 0.38;
+      ctx.fillStyle = '#78350f';
+      roundRect(ctx, px, py, pw, ph, 6 * scale);
+      ctx.fill();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 3 * scale;
+      for (let t = 0; t < 5; t++) {
+        const tx = px + pw * (0.14 + t * 0.18);
+        ctx.beginPath(); ctx.moveTo(tx, py + 24 * scale); ctx.lineTo(tx, py + (68 + (t % 2) * 20) * scale); ctx.stroke();
+      }
+    } else if (resolved === 'space') {
+      // ---- 2D ILLUSTRATED SPACE STATION VIEWPORT ----
+      ctx.fillStyle = '#040711';
+      ctx.fillRect(0, 0, w, h);
+      // Twinkling stars
+      for (let i = 0; i < 42; i++) {
+        const sx = ((i * 97) % 100) / 100 * w;
+        const sy = ((i * 53) % 66) / 100 * h;
+        const tw = 0.4 + 0.6 * Math.sin(elapsed * 2.5 + i);
+        ctx.fillStyle = `rgba(255, 255, 255, ${tw})`;
+        ctx.beginPath(); ctx.arc(sx, sy, (1.2 + (i % 3) * 0.6) * scale, 0, Math.PI * 2); ctx.fill();
+      }
+      // Glowing ringed planet outside viewport
+      const px = w * 0.68, py = h * 0.3;
+      const pg = ctx.createRadialGradient(px - 10 * scale, py - 10 * scale, 6, px, py, 52 * scale);
+      pg.addColorStop(0, '#60a5fa');
+      pg.addColorStop(1, '#1e3a8a');
+      ctx.fillStyle = pg;
+      ctx.beginPath(); ctx.arc(px, py, 44 * scale, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(191, 219, 254, 0.65)';
+      ctx.lineWidth = 5 * scale;
+      ctx.beginPath(); ctx.ellipse(px, py, 74 * scale, 16 * scale, -0.25, 0, Math.PI * 2); ctx.stroke();
+      // Metallic spaceship hull frame
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 14 * scale;
+      ctx.strokeRect(4 * scale, 4 * scale, w - 8 * scale, h * 0.72);
+    } else if (resolved === 'library') {
+      // ---- 2D ILLUSTRATED COZY LIBRARY / STUDY ----
+      ctx.fillStyle = '#2b1b12';
+      ctx.fillRect(0, 0, w, h);
+      // Floor-to-ceiling wooden bookshelves packed with colorful books
+      const bookCols = ['#dc2626', '#2563eb', '#15803d', '#d97706', '#7c3aed', '#0f766e', '#e2e8f0'];
+      for (let row = 0; row < 4; row++) {
+        const sy = h * (0.14 + row * 0.13);
+        ctx.fillStyle = '#5c3822';
+        ctx.fillRect(w * 0.06, sy + 36 * scale, w * 0.88, 7 * scale);
+        for (let b = 0; b < 18; b++) {
+          const bx = w * 0.08 + b * ((w * 0.84) / 18);
+          const bh = (24 + ((row * 7 + b * 11) % 13)) * scale;
+          ctx.fillStyle = bookCols[(row * 5 + b) % bookCols.length];
+          ctx.fillRect(bx, sy + 36 * scale - bh, ((w * 0.84) / 18) - 2 * scale, bh);
+        }
+      }
+      const warm = ctx.createRadialGradient(w * 0.5, h * 0.35, 10, w * 0.5, h * 0.35, w * 0.65);
+      warm.addColorStop(0, 'rgba(254, 240, 138, 0.18)');
+      warm.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = warm;
+      ctx.fillRect(0, 0, w, h);
+    } else if (resolved === 'custom') {
+      // ---- 2D ILLUSTRATED ADAPTIVE CUSTOM VENUE (same art style as all built-ins!) ----
+      const q = String((plan && plan.customBackground) || '').trim();
+      const wall = ctx.createLinearGradient(0, 0, 0, h);
+      wall.addColorStop(0, '#161f33');
+      wall.addColorStop(0.6, '#24314a');
+      wall.addColorStop(1, '#0e1422');
+      ctx.fillStyle = wall;
+      ctx.fillRect(0, 0, w, h);
+
+      // Architectural panoramic window with sunlit horizon + warm interior lighting + shelves
+      const wx = w * 0.1, wy = h * 0.12, ww = w * 0.8, wh = h * 0.42;
+      const sky = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+      sky.addColorStop(0, '#38bdf8');
+      sky.addColorStop(0.65, '#fde68a');
+      sky.addColorStop(1, '#fb923c');
+      roundRect(ctx, wx, wy, ww, wh, 10 * scale);
+      ctx.fillStyle = sky;
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 5 * scale;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh);
+      ctx.stroke();
+      drawPottedPlant(ctx, w * 0.14, h * 0.54, scale * 0.9, '#e2e8f0');
+      drawPottedPlant(ctx, w * 0.86, h * 0.54, scale * 0.9, '#e2e8f0');
+      if (q) {
+        // Tasteful small illustrated venue wall plaque
+        ctx.save();
+        ctx.font = `700 ${Math.round(11 * scale)}px "Space Grotesk", sans-serif`;
+        const tag = q.toUpperCase().slice(0, 22);
+        const tw = ctx.measureText(tag).width + 22 * scale;
+        roundRect(ctx, w / 2 - tw / 2, h * 0.56, tw, 24 * scale, 6 * scale);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.fill();
+        ctx.strokeStyle = rgba(accent, 0.6);
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tag, w / 2, h * 0.56 + 12 * scale);
+        ctx.restore();
+      }
+    } else if (resolved === 'cafe') {
       // Warm artisanal coffee shop interior (brick wall + wainscoting + sunlit window + menu board + shelves)
       const wall = ctx.createLinearGradient(0, 0, 0, h);
       wall.addColorStop(0, '#3a2318');
@@ -400,7 +827,7 @@
         ctx.fillStyle = '#fef08a';
         ctx.beginPath(); ctx.arc(lx + sway, h * 0.118, 5 * scale, 0, Math.PI); ctx.fill();
       });
-    } else if (setting === 'gym') {
+    } else if (resolved === 'gym') {
       // Real modern fitness gym: industrial concrete wall, high clerestory windows, full mirror, dumbbell rack & power cage
       const bg = ctx.createLinearGradient(0, 0, 0, h);
       bg.addColorStop(0, '#111827');
@@ -518,7 +945,7 @@
       // Rubber gym floor base
       ctx.fillStyle = '#0c1018';
       ctx.fillRect(0, h * 0.66, w, h * 0.34);
-    } else if (setting === 'office') {
+    } else if (resolved === 'office') {
       // Bright modern coworking / startup office: architectural walls, panoramic city windows, whiteboard & plants
       const bg = ctx.createLinearGradient(0, 0, 0, h);
       bg.addColorStop(0, '#1e293b');
@@ -610,7 +1037,7 @@
       ctx.fillRect(wbX + 6 * scale, h * 0.525, 32 * scale, 7 * scale);
       ctx.fillStyle = '#e2e8f0';
       ctx.fillRect(wbX + 9 * scale, h * 0.518, 26 * scale, 7 * scale);
-    } else if (setting === 'bakery') {
+    } else if (resolved === 'bakery') {
       // Cozy artisan bakery: cream subway tile backsplash, striped interior awning, brick oven glow & bread shelves
       const wall = ctx.createLinearGradient(0, 0, 0, h);
       wall.addColorStop(0, '#4a2b1a');
@@ -697,7 +1124,7 @@
       warmGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
       ctx.fillStyle = warmGlow;
       ctx.fillRect(0, 0, w, h);
-    } else if (setting === 'outdoor') {
+    } else if (resolved === 'outdoor') {
       // Sunlit city park: golden afternoon sky, sun halo, drifting clouds, distant skyline, leafy trees, winding path & park bench
       const sky = ctx.createLinearGradient(0, 0, 0, h * 0.68);
       sky.addColorStop(0, '#0284c7');
@@ -790,7 +1217,7 @@
         ctx.arc(tx + 8 * scale * ts, ty - 24 * scale * ts, 28 * scale * ts, 0, Math.PI * 2);
         ctx.fill();
       });
-    } else if (setting === 'home') {
+    } else if (resolved === 'home') {
       // Cozy modern living room: sage/warm cream walls, sunlit curtained window, framed art, sofa & floor lamp
       const wall = ctx.createLinearGradient(0, 0, 0, h);
       wall.addColorStop(0, '#2a332d');
@@ -860,7 +1287,7 @@
       ctx.fillStyle = '#a8a29e';
       roundRect(ctx, w * 0.12, sfY + 12 * scale, w * 0.36, h * 0.14, 12 * scale); ctx.fill();
       roundRect(ctx, w * 0.52, sfY + 12 * scale, w * 0.36, h * 0.14, 12 * scale); ctx.fill();
-    } else if (setting === 'street') {
+    } else if (resolved === 'street') {
       // Sunny neighborhood driveway & suburban home (great for auto detailing, lawn, home & local services!)
       const sky = ctx.createLinearGradient(0, 0, 0, h * 0.56);
       sky.addColorStop(0, '#0284c7');
@@ -1052,16 +1479,155 @@
     ctx.restore();
   }
 
-  // Foreground table / desk / studio mics drawn IN FRONT OF lower waist at one locked height across the entire ad!
-  // Open places (outdoor, street, custom) have no counter so characters always stay cleanly out in the open.
-  function drawForegroundTable(ctx, w, h, setting, accent, elapsed, scale) {
-    if (setting === 'outdoor' || setting === 'street' || setting === 'custom') return;
+  // Foreground table / car dashboard / gondola rail / airplane tray drawn IN FRONT OF lower waist
+  // so characters actually sit INSIDE the gondola, car, cafe, office, or studio!
+  // Open places (outdoor, street, beach) have no counter so characters always stay out in the open.
+  function drawForegroundTable(ctx, w, h, setting, accent, elapsed, scale, plan) {
+    const resolved = resolveIllustratedSetting(setting, plan && plan.customBackground);
+    if (isOpenFloorSetting(resolved)) return;
     ctx.save();
     const isTallReels = h > w * 1.45;
     const isPortraitPost = !isTallReels && h > w * 1.15;
     const tableY = isTallReels ? h * 0.70 : isPortraitPost ? h * 0.76 : h * 0.75;
 
-    if (setting === 'cafe') {
+    if (resolved === 'gondola') {
+      // Foreground ski gondola cabin ledge, steel grab bar & heated cabin sill!
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, tableY, w, h - tableY);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, tableY, w, 12 * scale);
+      // Brushed aluminum safety handrail across front of gondola cabin
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 6 * scale;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(w * 0.08, tableY - 12 * scale);
+      ctx.lineTo(w * 0.92, tableY - 12 * scale);
+      ctx.stroke();
+      ctx.fillStyle = '#64748b';
+      [w * 0.14, w * 0.86].forEach((rx) => {
+        ctx.fillRect(rx - 4 * scale, tableY - 12 * scale, 8 * scale, 16 * scale);
+      });
+      // Two bright ski poles / goggles resting on the gondola ledge
+      ctx.fillStyle = accent;
+      roundRect(ctx, w * 0.44, tableY - 10 * scale, 36 * scale, 13 * scale, 6 * scale);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      roundRect(ctx, w * 0.455, tableY - 7 * scale, 26 * scale, 7 * scale, 3 * scale);
+      ctx.fill();
+    } else if (resolved === 'car') {
+      // Foreground car dashboard, steering wheel, glowing infotainment touchscreen & AC vents!
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(0, tableY + 8 * scale);
+      ctx.quadraticCurveTo(w * 0.5, tableY - 10 * scale, w, tableY + 8 * scale);
+      ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3 * scale;
+      ctx.beginPath();
+      ctx.moveTo(0, tableY + 8 * scale);
+      ctx.quadraticCurveTo(w * 0.5, tableY - 10 * scale, w, tableY + 8 * scale);
+      ctx.stroke();
+
+      // Center touchscreen infotainment display
+      const scrX = w * 0.5, scrY = tableY - 18 * scale;
+      roundRect(ctx, scrX - 38 * scale, scrY, 76 * scale, 34 * scale, 6 * scale);
+      ctx.fillStyle = '#1e293b';
+      ctx.fill();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2 * scale;
+      ctx.stroke();
+      ctx.fillStyle = rgba(accent, 0.55);
+      roundRect(ctx, scrX - 32 * scale, scrY + 6 * scale, 40 * scale, 22 * scale, 3 * scale);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(scrX + 12 * scale, scrY + 8 * scale, 20 * scale, 5 * scale);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(scrX + 12 * scale, scrY + 17 * scale, 16 * scale, 4 * scale);
+
+      // Steering wheel right in front of the driver (left character or solo center!)
+      const swX = (plan && plan.isDialogue) ? w * 0.27 : w * 0.36;
+      const swY = tableY + 12 * scale;
+      const swR = 46 * scale;
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 10 * scale;
+      ctx.beginPath(); ctx.arc(swX, swY, swR, Math.PI * 0.95, Math.PI * 2.05); ctx.stroke();
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2 * scale;
+      ctx.beginPath(); ctx.arc(swX, swY, swR, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+      // Wheel center hub + spokes
+      ctx.fillStyle = '#334155';
+      ctx.beginPath(); ctx.arc(swX, swY + 4 * scale, 16 * scale, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 6 * scale;
+      ctx.beginPath();
+      ctx.moveTo(swX - swR + 6 * scale, swY + 2 * scale); ctx.lineTo(swX + swR - 6 * scale, swY + 2 * scale);
+      ctx.stroke();
+    } else if (resolved === 'airplane') {
+      // Airplane tray table + armrest console
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(0, tableY + 4 * scale, w, h - tableY);
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(0, tableY + 4 * scale, w, 9 * scale);
+      // Small cup on tray
+      ctx.fillStyle = '#e0f2fe';
+      roundRect(ctx, w * 0.5 - 10 * scale, tableY - 16 * scale, 20 * scale, 22 * scale, 3 * scale);
+      ctx.fill();
+    } else if (resolved === 'restaurant') {
+      // Dark walnut bistro table with glowing candle & glasses
+      ctx.fillStyle = '#3b2116';
+      ctx.fillRect(0, tableY, w, h - tableY);
+      ctx.fillStyle = '#5c3424';
+      ctx.fillRect(0, tableY, w, 10 * scale);
+      // Warm candle glow in center
+      const cg = ctx.createRadialGradient(w * 0.5, tableY - 18 * scale, 2, w * 0.5, tableY - 18 * scale, 38 * scale);
+      cg.addColorStop(0, 'rgba(253, 224, 71, 0.75)');
+      cg.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = cg;
+      ctx.fillRect(w * 0.5 - 40 * scale, tableY - 58 * scale, 80 * scale, 60 * scale);
+      ctx.fillStyle = '#fef3c7';
+      roundRect(ctx, w * 0.5 - 7 * scale, tableY - 16 * scale, 14 * scale, 17 * scale, 3 * scale);
+      ctx.fill();
+    } else if (resolved === 'salon') {
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, tableY, w, h - tableY);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, tableY, w, 10 * scale);
+    } else if (resolved === 'garage') {
+      // Wooden garage workbench + red steel toolbox
+      ctx.fillStyle = '#5c3a21';
+      ctx.fillRect(0, tableY, w, h - tableY);
+      ctx.fillStyle = '#85583a';
+      ctx.fillRect(0, tableY, w, 10 * scale);
+      ctx.fillStyle = '#dc2626';
+      roundRect(ctx, w * 0.42, tableY - 22 * scale, 68 * scale, 24 * scale, 4 * scale);
+      ctx.fill();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(w * 0.46, tableY - 12 * scale, 18 * scale, 4 * scale);
+    } else if (resolved === 'space') {
+      // Illuminated spaceship bridge control console
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, tableY, w, h - tableY);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, tableY, w, 9 * scale);
+      ctx.fillStyle = rgba(accent, 0.75);
+      ctx.fillRect(0, tableY, w, 2.5 * scale);
+      [0.25, 0.5, 0.75].forEach((rx, i) => {
+        ctx.fillStyle = i === 1 ? '#38bdf8' : accent;
+        roundRect(ctx, w * rx - 22 * scale, tableY + 14 * scale, 44 * scale, 8 * scale, 3 * scale);
+        ctx.fill();
+      });
+    } else if (resolved === 'library') {
+      ctx.fillStyle = '#4a2c18';
+      ctx.fillRect(0, tableY, w, h - tableY);
+      ctx.fillStyle = '#734628';
+      ctx.fillRect(0, tableY, w, 10 * scale);
+      ctx.fillStyle = '#dc2626';
+      roundRect(ctx, w * 0.44, tableY - 8 * scale, 48 * scale, 9 * scale, 2 * scale); ctx.fill();
+      ctx.fillStyle = '#fef3c7';
+      roundRect(ctx, w * 0.46, tableY - 15 * scale, 42 * scale, 7 * scale, 2 * scale); ctx.fill();
+    } else if (resolved === 'cafe') {
       // Rich wood-grain cafe table
       ctx.fillStyle = '#4e3120';
       ctx.fillRect(0, tableY, w, h - tableY);
@@ -1104,7 +1670,7 @@
       ctx.beginPath(); ctx.ellipse(w * 0.5, tableY + 2 * scale, 22 * scale, 5 * scale, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#d97706';
       ctx.beginPath(); ctx.ellipse(w * 0.5, tableY - 4 * scale, 15 * scale, 7 * scale, -0.08, 0, Math.PI * 2); ctx.fill();
-    } else if (setting === 'office') {
+    } else if (resolved === 'office') {
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(0, tableY, w, h - tableY);
       ctx.fillStyle = '#334155';
@@ -1129,7 +1695,7 @@
       ctx.fill();
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(w * 0.795, tableY - 29 * scale, 20 * scale, 4 * scale);
-    } else if (setting === 'bakery') {
+    } else if (resolved === 'bakery') {
       // Polished marble bakery counter + glass pastry cloche
       ctx.fillStyle = '#5c3823';
       ctx.fillRect(0, tableY, w, h - tableY);
@@ -1146,7 +1712,7 @@
       ctx.lineWidth = 2 * scale;
       ctx.beginPath(); ctx.arc(px, tableY, 34 * scale, Math.PI, 0); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.arc(px, tableY - 36 * scale, 4 * scale, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    } else if (setting === 'home') {
+    } else if (resolved === 'home') {
       // Warm oak living room coffee table with mug & hardcover book
       ctx.fillStyle = '#5c3d28';
       ctx.fillRect(0, tableY + 4 * scale, w, h - tableY);
@@ -1156,7 +1722,7 @@
       roundRect(ctx, w * 0.44, tableY - 2 * scale, 48 * scale, 8 * scale, 2 * scale); ctx.fill();
       ctx.fillStyle = accent;
       roundRect(ctx, w * 0.46, tableY - 8 * scale, 40 * scale, 6 * scale, 2 * scale); ctx.fill();
-    } else if (setting === 'gym') {
+    } else if (resolved === 'gym') {
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(0, tableY + 12 * scale, w, h - tableY);
       ctx.fillStyle = rgba(accent, 0.5);
@@ -2358,7 +2924,8 @@
     const cast = plan.cast || [];
     const activeChar = cast[scene.speakerIdx] || cast[0];
     const shot = scene.shot || 'two-shot';
-    const isOpenScene = plan.setting === 'outdoor' || plan.setting === 'street' || plan.setting === 'custom';
+    const resolvedSetting = resolveIllustratedSetting(plan.setting, plan.customBackground);
+    const isOpenScene = isOpenFloorSetting(resolvedSetting);
     const charY = isTallReels
       ? h * (isOpenScene ? 0.555 : 0.59)
       : isVert
@@ -2427,8 +2994,8 @@
       });
     }
 
-    // 3. Foreground Table / Desk / Props (locked at exact same height from frame 1 to end!)
-    drawForegroundTable(ctx, w, h, plan.setting, plan.accent, elapsedSec, scale);
+    // 3. Foreground Table / Gondola Rail / Car Dashboard / Props (locked at exact same height from frame 1 to end!)
+    drawForegroundTable(ctx, w, h, plan.setting, plan.accent, elapsedSec, scale, plan);
 
     // 4. CTA Card (drawn cleanly inside Instagram Post 4:5, 1:1 & Reels safe core!)
     if (shot === 'cta-finale') {
@@ -2530,15 +3097,152 @@
     return activeIdx;
   }
 
-  // ---- Studio Vocal EQ + Gentle Background Music Mixer ----
+  // ---- Studio Vocal EQ + Multi-Track Commercial Beat & Groove Engine ----
+  const BEAT_PRESETS = {
+    upbeat: {
+      bpm: 116,
+      swing: 0.02,
+      masterVol: 0.24,
+      chords: [
+        [261.63, 329.63, 392.0, 493.88],   // Cmaj7
+        [196.0, 246.94, 293.66, 392.0],    // G
+        [220.0, 261.63, 329.63, 392.0],    // Am7
+        [174.61, 220.0, 261.63, 349.23]    // Fmaj7
+      ],
+      bass: [130.81, 98.0, 110.0, 87.31],
+      kick:   [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      snare:  [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      snareStyle: 'clap',
+      hat:    [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1],
+      bassPat:[1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0],
+      stabPat:[1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0],
+      pluckNotes: [0, null, 2, null, 3, null, 2, 1, 0, null, 2, null, 3, null, 1, null],
+      chordWave: 'triangle',
+      chordCutoff: 1450
+    },
+    lofi: {
+      bpm: 86,
+      swing: 0.09,
+      masterVol: 0.24,
+      chords: [
+        [174.61, 220.0, 261.63, 329.63],   // Fmaj7
+        [164.81, 196.0, 246.94, 293.66],   // Em7
+        [146.83, 174.61, 220.0, 261.63],   // Dm7
+        [130.81, 164.81, 196.0, 246.94]    // Cmaj7
+      ],
+      bass: [87.31, 82.41, 73.42, 65.41],
+      kick:   [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0],
+      snare:  [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      snareStyle: 'lofi',
+      hat:    [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1],
+      bassPat:[1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0],
+      stabPat:[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0],
+      pluckNotes: [null, null, 3, null, null, null, 2, null, null, null, 1, null, 2, null, null, null],
+      chordWave: 'sine',
+      chordCutoff: 950
+    },
+    hiphop: {
+      bpm: 94,
+      swing: 0.04,
+      masterVol: 0.25,
+      chords: [
+        [220.0, 261.63, 329.63],           // Am
+        [174.61, 220.0, 261.63],           // F
+        [146.83, 174.61, 220.0],           // Dm
+        [164.81, 207.65, 246.94]           // E
+      ],
+      bass: [55.0, 65.41, 73.42, 82.41],
+      kick:   [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+      snare:  [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      snareStyle: 'trap',
+      hat:    [1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1],
+      bassPat:[1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0],
+      stabPat:[1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+      pluckNotes: [2, null, null, 1, null, null, 0, null, 2, null, 1, null, null, 0, null, null],
+      chordWave: 'triangle',
+      chordCutoff: 1100,
+      is808: true
+    },
+    acoustic: {
+      bpm: 104,
+      swing: 0.03,
+      masterVol: 0.23,
+      chords: [
+        [196.0, 246.94, 293.66, 392.0],    // G
+        [146.83, 220.0, 293.66, 369.99],   // D
+        [164.81, 246.94, 329.63, 392.0],   // Em7
+        [130.81, 196.0, 261.63, 329.63]    // C
+      ],
+      bass: [98.0, 73.42, 82.41, 65.41],
+      kick:   [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+      snare:  [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      snareStyle: 'rim',
+      hat:    [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+      bassPat:[1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0],
+      stabPat:[1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0],
+      pluckNotes: [0, 1, 2, 3, 2, 1, 0, 2, 3, 2, 1, 0, 2, 1, 3, 2],
+      chordWave: 'triangle',
+      chordCutoff: 1550,
+      strum: true
+    },
+    tropical: {
+      bpm: 108,
+      swing: 0.03,
+      masterVol: 0.23,
+      chords: [
+        [220.0, 261.63, 329.63, 392.0],    // Am7
+        [174.61, 220.0, 261.63, 329.63],   // Fmaj7
+        [261.63, 329.63, 392.0, 493.88],   // Cmaj7
+        [196.0, 246.94, 293.66, 392.0]     // G
+      ],
+      bass: [110.0, 87.31, 130.81, 98.0],
+      kick:   [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      snare:  [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      snareStyle: 'clap',
+      hat:    [0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0],
+      bassPat:[1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+      stabPat:[1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0],
+      pluckNotes: [2, null, 3, 2, null, 1, 2, null, 3, null, 2, 1, 0, null, 2, null],
+      chordWave: 'sine',
+      chordCutoff: 1800,
+      marimba: true
+    },
+    cinematic: {
+      bpm: 112,
+      swing: 0.0,
+      masterVol: 0.23,
+      chords: [
+        [146.83, 220.0, 261.63, 329.63],   // Dm9
+        [116.54, 174.61, 220.0, 293.66],   // Bbmaj7
+        [174.61, 220.0, 261.63, 349.23],   // F
+        [130.81, 196.0, 261.63, 329.63]    // C
+      ],
+      bass: [73.42, 58.27, 87.31, 65.41],
+      kick:   [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0],
+      snare:  [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      snareStyle: 'clap',
+      hat:    [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0],
+      bassPat:[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      stabPat:[1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+      pluckNotes: [0, null, 2, null, 3, null, 2, null, 1, null, 2, null, 3, null, 2, 1],
+      chordWave: 'sawtooth',
+      chordCutoff: 920,
+      pulseBass: true
+    }
+  };
+
   class CommercialAudioMixer {
     constructor() {
       this.ctx = null;
       this.voiceBus = null;
+      this.musicBus = null;
+      this.musicGain = null;
+      this.noiseBuffer = null;
       this.masterGain = null;
       this.mediaDest = null;
       this.activeNodes = [];
       this.musicTimer = null;
+      this.playbackToken = 0;
     }
 
     ensureContext() {
@@ -2549,8 +3253,7 @@
         this.masterGain = this.ctx.createGain();
         this.masterGain.gain.value = 0.94;
 
-        // Clean, transparent broadcast vocal EQ tailored for 44.1kHz CD-quality Supertonic-3 WAV
-        // (warm chest body + gentle de-harshness, preserving natural airy human crispness!)
+        // Clean, transparent broadcast vocal EQ tailored for Kokoro-82M / Supertonic WAV
         const hp = this.ctx.createBiquadFilter();
         hp.type = 'highpass';
         hp.frequency.value = 65;
@@ -2584,6 +3287,31 @@
         silkyTop.connect(comp);
         comp.connect(this.masterGain);
         this.voiceBus = hp;
+
+        // Dedicated music beat bus with gentle mid-scoop so voices cut cleanly right through the beat!
+        const musicScoop = this.ctx.createBiquadFilter();
+        musicScoop.type = 'peaking';
+        musicScoop.frequency.value = 2200;
+        musicScoop.Q.value = 0.9;
+        musicScoop.gain.value = -4.5;
+
+        const musicAir = this.ctx.createBiquadFilter();
+        musicAir.type = 'lowpass';
+        musicAir.frequency.value = 10500;
+
+        this.musicGain = this.ctx.createGain();
+        this.musicGain.gain.value = 0.24;
+
+        musicScoop.connect(musicAir);
+        musicAir.connect(this.musicGain);
+        this.musicGain.connect(this.masterGain);
+        this.musicBus = musicScoop;
+
+        // Pre-bake 1 second of crisp white noise for studio snares, claps, rimshots & hi-hats
+        const sr = this.ctx.sampleRate || 44100;
+        this.noiseBuffer = this.ctx.createBuffer(1, sr, sr);
+        const ch = this.noiseBuffer.getChannelData(0);
+        for (let i = 0; i < sr; i++) ch[i] = Math.random() * 2 - 1;
 
         this.masterGain.connect(this.ctx.destination);
         if (typeof this.ctx.createMediaStreamDestination === 'function') {
@@ -2731,25 +3459,203 @@
       return this.mediaDest ? this.mediaDest.stream : null;
     }
 
+    _trackNode(node) {
+      this.activeNodes.push(node);
+      node.onended = () => {
+        const i = this.activeNodes.indexOf(node);
+        if (i !== -1) this.activeNodes.splice(i, 1);
+      };
+    }
+
+    // ---- Synthesized Studio Beat Instruments ----
+    _triggerKick(t, is808) {
+      const ctx = this.ctx;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(is808 ? 132 : 152, t);
+      osc.frequency.exponentialRampToValueAtTime(is808 ? 42 : 48, t + (is808 ? 0.075 : 0.055));
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(is808 ? 0.72 : 0.65, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.001, t + (is808 ? 0.34 : 0.19));
+      osc.connect(g);
+      g.connect(this.musicBus);
+      this._trackNode(osc);
+      osc.start(t);
+      osc.stop(t + (is808 ? 0.36 : 0.21));
+    }
+
+    _triggerSnare(t, style) {
+      const ctx = this.ctx;
+      if (!this.noiseBuffer) return;
+
+      // Noise snap (double-flam for crisp studio clap)
+      const strikes = style === 'clap' ? [0, 0.013] : [0];
+      strikes.forEach((off, idx) => {
+        const src = ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const filt = ctx.createBiquadFilter();
+        filt.type = style === 'rim' ? 'bandpass' : 'highpass';
+        filt.frequency.value = style === 'clap' ? 1350 : style === 'rim' ? 2400 : style === 'lofi' ? 1400 : 1900;
+        if (style === 'rim') filt.Q.value = 2.4;
+
+        const g = ctx.createGain();
+        const peak = style === 'rim' ? 0.24 : style === 'lofi' ? 0.24 : (idx === 0 && style === 'clap' ? 0.22 : 0.32);
+        const dec = style === 'rim' ? 0.055 : style === 'clap' ? 0.13 : 0.14;
+        g.gain.setValueAtTime(0.001, t + off);
+        g.gain.linearRampToValueAtTime(peak, t + off + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.001, t + off + dec);
+
+        src.connect(filt);
+        filt.connect(g);
+        g.connect(this.musicBus);
+        this._trackNode(src);
+        src.start(t + off);
+        src.stop(t + off + dec + 0.02);
+      });
+
+      // Punchy drum body
+      const body = ctx.createOscillator();
+      const bg = ctx.createGain();
+      body.type = 'triangle';
+      body.frequency.setValueAtTime(style === 'rim' ? 420 : 195, t);
+      body.frequency.exponentialRampToValueAtTime(style === 'rim' ? 210 : 105, t + 0.045);
+      bg.gain.setValueAtTime(style === 'clap' ? 0.12 : 0.28, t);
+      bg.gain.exponentialRampToValueAtTime(0.001, t + (style === 'rim' ? 0.05 : 0.095));
+      body.connect(bg);
+      bg.connect(this.musicBus);
+      this._trackNode(body);
+      body.start(t);
+      body.stop(t + 0.11);
+    }
+
+    _triggerHat(t, accent) {
+      const ctx = this.ctx;
+      if (!this.noiseBuffer) return;
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 7400;
+      const g = ctx.createGain();
+      const dec = accent ? 0.075 : 0.032;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(accent ? 0.14 : 0.09, t + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dec);
+      src.connect(hp);
+      hp.connect(g);
+      g.connect(this.musicBus);
+      this._trackNode(src);
+      src.start(t);
+      src.stop(t + dec + 0.015);
+    }
+
+    _triggerBass(t, freq, dur, isPulse, is808) {
+      const ctx = this.ctx;
+      const osc = ctx.createOscillator();
+      const filt = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = isPulse ? 'sawtooth' : (is808 ? 'sine' : 'triangle');
+      osc.frequency.setValueAtTime(freq, t);
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(isPulse ? 560 : 420, t);
+      filt.frequency.exponentialRampToValueAtTime(190, t + Math.max(0.08, dur));
+
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(is808 ? 0.44 : 0.36, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      osc.connect(filt);
+      filt.connect(g);
+      g.connect(this.musicBus);
+      this._trackNode(osc);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
+
+    _triggerChord(t, freqs, dur, wave, cutoff, strum) {
+      const ctx = this.ctx;
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(cutoff, t);
+      filt.frequency.exponentialRampToValueAtTime(Math.max(360, cutoff * 0.45), t + dur);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.16, t + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      filt.connect(g);
+      g.connect(this.musicBus);
+
+      freqs.forEach((f, i) => {
+        const delay = strum ? i * 0.016 : 0;
+        const osc = ctx.createOscillator();
+        osc.type = wave || 'triangle';
+        osc.frequency.setValueAtTime(f, t + delay);
+        osc.detune.value = (i % 2 === 0 ? -4 : 4);
+        osc.connect(filt);
+        this._trackNode(osc);
+        osc.start(t + delay);
+        osc.stop(t + delay + dur + 0.03);
+      });
+    }
+
+    _triggerPluck(t, freq, marimba) {
+      const ctx = this.ctx;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = marimba ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+
+      const dec = marimba ? 0.16 : 0.22;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(marimba ? 0.16 : 0.11, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dec);
+
+      if (marimba) {
+        const harm = ctx.createOscillator();
+        const hg = ctx.createGain();
+        harm.type = 'sine';
+        harm.frequency.setValueAtTime(freq * 4, t);
+        hg.gain.setValueAtTime(0.045, t);
+        hg.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+        harm.connect(hg);
+        hg.connect(this.musicBus);
+        this._trackNode(harm);
+        harm.start(t);
+        harm.stop(t + 0.05);
+      }
+
+      osc.connect(g);
+      g.connect(this.musicBus);
+      this._trackNode(osc);
+      osc.start(t);
+      osc.stop(t + dec + 0.02);
+    }
+
     stop() {
+      this.playbackToken += 1;
+      if (this.musicTimer) {
+        clearInterval(this.musicTimer);
+        this.musicTimer = null;
+      }
       this.activeNodes.forEach((n) => {
         try { n.stop(); } catch {}
         try { n.disconnect(); } catch {}
       });
       this.activeNodes = [];
-      if (this.musicTimer) {
-        clearInterval(this.musicTimer);
-        this.musicTimer = null;
-      }
     }
 
-    async startPlayback(scenes, startOffsetSec, muteSpeakers) {
+    async startPlayback(scenes, startOffsetSec, muteSpeakers, musicVibe, seedText) {
       this.stop();
+      const token = this.playbackToken;
       const ctx = this.ensureContext();
       if (!ctx) return;
       if (ctx.state === 'suspended') {
         try { await ctx.resume(); } catch {}
       }
+      if (this.playbackToken !== token) return;
 
       try {
         this.masterGain.disconnect();
@@ -2760,7 +3666,7 @@
       const now = ctx.currentTime + 0.05;
       let acc = 0;
 
-      scenes.forEach((scene) => {
+      (scenes || []).forEach((scene) => {
         const dur = scene.actualDuration || scene.duration || 4;
         const start = acc;
         acc += dur;
@@ -2774,9 +3680,7 @@
         src.buffer = scene.audioBuffer;
         src.playbackRate.value = VOICE_PITCH_RATE;
         src.connect(this.voiceBus || this.masterGain);
-        src.onended = () => {
-          this.activeNodes = this.activeNodes.filter((n) => n !== src);
-        };
+        this._trackNode(src);
 
         if (vStart >= startOffsetSec) {
           src.start(now + (vStart - startOffsetSec), 0);
@@ -2784,48 +3688,68 @@
           const skip = (startOffsetSec - vStart) * VOICE_PITCH_RATE;
           if (skip < scene.audioBuffer.duration - 0.05) src.start(now, skip);
         }
-        this.activeNodes.push(src);
       });
 
-      // Soft warm velvet chord pad ducked gently under deeper voices
-      const chords = [
-        [261.63, 329.63, 392.0],
-        [196.0, 246.94, 293.66],
-        [220.0, 261.63, 329.63],
-        [174.61, 220.0, 261.63]
-      ];
-      let step = 0;
-      const playBar = () => {
-        if (!this.ctx) return;
-        const t = this.ctx.currentTime + 0.03;
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.value = 620;
+      // Multi-track lookahead step-sequenced commercial beat (skip when musicVibe === 'none')
+      const vibeKey = String(musicVibe || 'upbeat').toLowerCase();
+      if (vibeKey === 'none') return;
+      const preset = BEAT_PRESETS[vibeKey] || BEAT_PRESETS.upbeat;
 
-        const gain = this.ctx.createGain();
-        gain.gain.setValueAtTime(0.001, t);
-        gain.gain.linearRampToValueAtTime(0.024, t + 0.35);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 2.35);
+      // Subtle brand-seeded pitch transposition (-2..+2 semitones) so every business gets a fresh musical key!
+      let hash = 0;
+      const seedStr = String(seedText || '');
+      for (let i = 0; i < seedStr.length; i++) hash = ((hash * 31) + seedStr.charCodeAt(i)) | 0;
+      const semis = [-2, -1, 0, 1, 2][Math.abs(hash) % 5];
+      const transpose = Math.pow(2, semis / 12);
 
-        filter.connect(gain);
-        gain.connect(this.masterGain);
+      if (this.musicGain) {
+        this.musicGain.gain.setValueAtTime(0.001, now);
+        this.musicGain.gain.linearRampToValueAtTime(preset.masterVol, now + 0.16);
+      }
 
-        chords[step % chords.length].forEach((f) => {
-          const osc = this.ctx.createOscillator();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(f, t);
-          osc.connect(filter);
-          osc.onended = () => {
-            this.activeNodes = this.activeNodes.filter((n) => n !== osc);
-          };
-          osc.start(t);
-          osc.stop(t + 2.4);
-          this.activeNodes.push(osc);
-        });
-        step++;
+      const stepDur = 60 / preset.bpm / 4; // 16th-note duration in seconds
+      let stepIdx = Math.max(0, Math.floor((startOffsetSec || 0) / stepDur));
+      let nextTime = now;
+
+      const scheduleStep = (idx, baseT) => {
+        const s = idx % 16;
+        const bar = Math.floor(idx / 16) % preset.chords.length;
+        const swingOffset = (s % 2 === 1) ? stepDur * preset.swing : 0;
+        const t = baseT + swingOffset;
+
+        if (preset.kick[s]) this._triggerKick(t, Boolean(preset.is808));
+        if (preset.snare[s]) this._triggerSnare(t, preset.snareStyle);
+        if (preset.hat[s]) this._triggerHat(t, s === 15 || s === 14);
+
+        const chord = preset.chords[bar].map((f) => f * transpose);
+        if (preset.bassPat[s]) {
+          const bassFreq = preset.bass[bar] * transpose * (s === 14 ? 1.122 : 1);
+          const bDur = preset.pulseBass ? stepDur * 0.85 : stepDur * 2.1;
+          this._triggerBass(t, bassFreq, bDur, Boolean(preset.pulseBass), Boolean(preset.is808));
+        }
+        if (preset.stabPat[s]) {
+          const cDur = vibeKey === 'lofi' || vibeKey === 'cinematic' ? stepDur * 6.5 : stepDur * 2.4;
+          this._triggerChord(t, chord, cDur, preset.chordWave, preset.chordCutoff, Boolean(preset.strum));
+        }
+        const pNote = preset.pluckNotes[s];
+        if (pNote !== null && pNote !== undefined) {
+          const f = chord[pNote % chord.length] * 2;
+          this._triggerPluck(t, f, Boolean(preset.marimba));
+        }
       };
-      playBar();
-      this.musicTimer = setInterval(playBar, 2400);
+
+      const pump = () => {
+        if (!this.ctx || this.playbackToken !== token) return;
+        const horizon = this.ctx.currentTime + 0.22;
+        while (nextTime < horizon) {
+          scheduleStep(stepIdx, nextTime);
+          nextTime += stepDur;
+          stepIdx += 1;
+        }
+      };
+
+      pump();
+      this.musicTimer = setInterval(pump, 45);
     }
   }
 
