@@ -306,14 +306,21 @@ async function searchCustomBackgrounds(query) {
     if (r.ok) {
       const data = await r.json();
       for (const item of data.results || []) {
-        const imgUrl = item.thumbnail || item.url;
+        // Prefer direct full-res allowlisted CDN URL (Flickr/Wikimedia) over Openverse's /thumb/ endpoint
+        const candidates = [item.url, item.thumbnail].filter(Boolean);
+        let imgUrl = "";
+        for (const c of candidates) {
+          try {
+            const parsed = new URL(c);
+            if (parsed.protocol === "https:" && BG_ALLOWED_HOST_RE.test(parsed.hostname)) {
+              imgUrl = c;
+              break;
+            }
+          } catch { /* skip */ }
+        }
         const w = Number(item.width) || 0;
         const h = Number(item.height) || 0;
         if (!imgUrl || seen.has(imgUrl) || w < 500 || h < 350) continue;
-        try {
-          const parsed = new URL(imgUrl);
-          if (parsed.protocol !== "https:" || !BG_ALLOWED_HOST_RE.test(parsed.hostname)) continue;
-        } catch { continue; }
         seen.add(imgUrl);
         results.push({ url: imgUrl, title: String(item.title || q).slice(0, 60), width: w, height: h });
         if (results.length >= 6) break;
@@ -387,7 +394,7 @@ export async function GET(request) {
     }
     try {
       const res = await fetch(parsed.toString(), {
-        headers: { "User-Agent": "QuickCreate/5.1 (https://gavinakatiff.com)", Accept: "image/*" },
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; QuickCreate/5.1; +https://gavinakatiff.com)", Accept: "*/*" },
       });
       if (!res.ok) return jsonResponse({ error: `Upstream ${res.status}` }, 502);
       const ct = res.headers.get("content-type") || "image/jpeg";
