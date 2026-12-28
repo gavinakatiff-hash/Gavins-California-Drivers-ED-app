@@ -3097,136 +3097,138 @@
     return activeIdx;
   }
 
-  // ---- Studio Vocal EQ + Multi-Track Commercial Beat & Groove Engine ----
+  // ---- Studio Vocal EQ + Deep Warm Background Groove Engine ----
+  // Tuned to sit softly behind spoken voices: deep sub-bass, warm low-mid chords,
+  // muffled brush percussion, and a 1.15 kHz master low-pass so nothing ever sounds high-pitched.
   const BEAT_PRESETS = {
     upbeat: {
-      bpm: 116,
-      swing: 0.02,
-      masterVol: 0.24,
+      bpm: 102,
+      swing: 0.03,
+      masterVol: 0.13,
       chords: [
-        [261.63, 329.63, 392.0, 493.88],   // Cmaj7
-        [196.0, 246.94, 293.66, 392.0],    // G
-        [220.0, 261.63, 329.63, 392.0],    // Am7
-        [174.61, 220.0, 261.63, 349.23]    // Fmaj7
+        [130.81, 164.81, 196.0, 246.94],   // Cmaj7 (warm low-mid)
+        [98.0, 146.83, 196.0, 246.94],     // G
+        [110.0, 164.81, 196.0, 261.63],    // Am7
+        [87.31, 130.81, 174.61, 220.0]     // Fmaj7
       ],
-      bass: [130.81, 98.0, 110.0, 87.31],
+      bass: [65.41, 49.0, 55.0, 43.65],
       kick:   [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
       snare:  [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
-      snareStyle: 'clap',
-      hat:    [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1],
-      bassPat:[1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0],
-      stabPat:[1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0],
-      pluckNotes: [0, null, 2, null, 3, null, 2, 1, 0, null, 2, null, 3, null, 1, null],
-      chordWave: 'triangle',
-      chordCutoff: 1450
+      snareStyle: 'soft',
+      hat:    [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+      bassPat:[1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0],
+      stabPat:[1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0],
+      pluckNotes: [null, null, 2, null, null, null, null, null, null, null, 1, null, null, null, null, null],
+      chordWave: 'sine',
+      chordCutoff: 640
     },
     lofi: {
-      bpm: 86,
-      swing: 0.09,
-      masterVol: 0.24,
+      bpm: 80,
+      swing: 0.08,
+      masterVol: 0.13,
       chords: [
-        [174.61, 220.0, 261.63, 329.63],   // Fmaj7
-        [164.81, 196.0, 246.94, 293.66],   // Em7
-        [146.83, 174.61, 220.0, 261.63],   // Dm7
-        [130.81, 164.81, 196.0, 246.94]    // Cmaj7
+        [116.54, 146.83, 174.61, 220.0],   // Bbmaj7
+        [110.0, 130.81, 164.81, 196.0],    // Am7
+        [98.0, 116.54, 146.83, 174.61],    // Gm7
+        [87.31, 110.0, 130.81, 164.81]     // Fmaj7
       ],
-      bass: [87.31, 82.41, 73.42, 65.41],
+      bass: [58.27, 55.0, 49.0, 43.65],
       kick:   [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0],
       snare:  [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
       snareStyle: 'lofi',
-      hat:    [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1],
-      bassPat:[1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0],
+      hat:    [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+      bassPat:[1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0],
       stabPat:[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0],
-      pluckNotes: [null, null, 3, null, null, null, 2, null, null, null, 1, null, 2, null, null, null],
+      pluckNotes: [null, null, null, null, null, null, 2, null, null, null, null, null, null, null, 1, null],
       chordWave: 'sine',
-      chordCutoff: 950
+      chordCutoff: 520
     },
     hiphop: {
-      bpm: 94,
+      bpm: 88,
       swing: 0.04,
-      masterVol: 0.25,
+      masterVol: 0.14,
       chords: [
-        [220.0, 261.63, 329.63],           // Am
-        [174.61, 220.0, 261.63],           // F
-        [146.83, 174.61, 220.0],           // Dm
-        [164.81, 207.65, 246.94]           // E
+        [110.0, 130.81, 164.81],           // Am (deep)
+        [87.31, 130.81, 164.81],           // Fmaj7
+        [98.0, 116.54, 146.83],            // Gm
+        [82.41, 123.47, 164.81]            // Em
       ],
-      bass: [55.0, 65.41, 73.42, 82.41],
-      kick:   [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+      bass: [55.0, 43.65, 49.0, 41.2],
+      kick:   [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0],
       snare:  [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
-      snareStyle: 'trap',
-      hat:    [1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1],
-      bassPat:[1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0],
+      snareStyle: 'lofi',
+      hat:    [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0],
+      bassPat:[1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0],
       stabPat:[1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
-      pluckNotes: [2, null, null, 1, null, null, 0, null, 2, null, 1, null, null, 0, null, null],
-      chordWave: 'triangle',
-      chordCutoff: 1100,
+      pluckNotes: [null, null, null, null, null, null, 1, null, null, null, null, null, null, null, 0, null],
+      chordWave: 'sine',
+      chordCutoff: 560,
       is808: true
     },
     acoustic: {
-      bpm: 104,
+      bpm: 94,
       swing: 0.03,
-      masterVol: 0.23,
+      masterVol: 0.13,
       chords: [
-        [196.0, 246.94, 293.66, 392.0],    // G
-        [146.83, 220.0, 293.66, 369.99],   // D
-        [164.81, 246.94, 329.63, 392.0],   // Em7
-        [130.81, 196.0, 261.63, 329.63]    // C
+        [98.0, 146.83, 196.0, 246.94],     // G (warm guitar body)
+        [110.0, 146.83, 185.0, 220.0],     // D/A
+        [82.41, 123.47, 164.81, 196.0],    // Em7
+        [130.81, 164.81, 196.0, 246.94]    // Cmaj7
       ],
-      bass: [98.0, 73.42, 82.41, 65.41],
+      bass: [49.0, 55.0, 41.2, 65.41],
       kick:   [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0],
       snare:  [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
       snareStyle: 'rim',
-      hat:    [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
-      bassPat:[1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0],
-      stabPat:[1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0],
-      pluckNotes: [0, 1, 2, 3, 2, 1, 0, 2, 3, 2, 1, 0, 2, 1, 3, 2],
+      hat:    [1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0],
+      bassPat:[1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+      stabPat:[1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0],
+      pluckNotes: [null, null, 1, null, null, null, 2, null, null, null, 1, null, null, null, 0, null],
       chordWave: 'triangle',
-      chordCutoff: 1550,
+      chordCutoff: 620,
       strum: true
     },
     tropical: {
-      bpm: 108,
+      bpm: 98,
       swing: 0.03,
-      masterVol: 0.23,
+      masterVol: 0.13,
       chords: [
-        [220.0, 261.63, 329.63, 392.0],    // Am7
-        [174.61, 220.0, 261.63, 329.63],   // Fmaj7
-        [261.63, 329.63, 392.0, 493.88],   // Cmaj7
-        [196.0, 246.94, 293.66, 392.0]     // G
+        [110.0, 130.81, 164.81, 196.0],    // Am7
+        [87.31, 130.81, 174.61, 220.0],    // Fmaj7
+        [130.81, 164.81, 196.0, 246.94],   // Cmaj7
+        [98.0, 146.83, 196.0, 246.94]      // G
       ],
-      bass: [110.0, 87.31, 130.81, 98.0],
+      bass: [55.0, 43.65, 65.41, 49.0],
       kick:   [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
       snare:  [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
-      snareStyle: 'clap',
-      hat:    [0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0],
-      bassPat:[1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+      snareStyle: 'soft',
+      hat:    [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+      bassPat:[1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0],
       stabPat:[1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0],
-      pluckNotes: [2, null, 3, 2, null, 1, 2, null, 3, null, 2, 1, 0, null, 2, null],
+      pluckNotes: [null, null, 2, null, null, null, 1, null, null, null, 2, null, null, null, 0, null],
       chordWave: 'sine',
-      chordCutoff: 1800,
+      chordCutoff: 680,
       marimba: true
     },
     cinematic: {
-      bpm: 112,
+      bpm: 100,
       swing: 0.0,
-      masterVol: 0.23,
+      masterVol: 0.13,
       chords: [
-        [146.83, 220.0, 261.63, 329.63],   // Dm9
-        [116.54, 174.61, 220.0, 293.66],   // Bbmaj7
-        [174.61, 220.0, 261.63, 349.23],   // F
-        [130.81, 196.0, 261.63, 329.63]    // C
+        [110.0, 146.83, 174.61, 220.0],    // Dm7/A
+        [116.54, 146.83, 174.61, 220.0],   // Bbmaj7
+        [87.31, 130.81, 174.61, 220.0],    // F
+        [98.0, 130.81, 164.81, 196.0]      // C/G
       ],
-      bass: [73.42, 58.27, 87.31, 65.41],
-      kick:   [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0],
+      bass: [55.0, 58.27, 43.65, 49.0],
+      kick:   [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
       snare:  [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
-      snareStyle: 'clap',
-      hat:    [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0],
-      bassPat:[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      snareStyle: 'soft',
+      hat:    [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+      bassPat:[1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
       stabPat:[1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
-      pluckNotes: [0, null, 2, null, 3, null, 2, null, 1, null, 2, null, 3, null, 2, 1],
-      chordWave: 'sawtooth',
-      chordCutoff: 920,
+      pluckNotes: [null, null, null, null, 2, null, null, null, null, null, null, null, 1, null, null, null],
+      chordWave: 'triangle',
+      chordCutoff: 540,
       pulseBass: true
     }
   };
@@ -3288,24 +3290,32 @@
         comp.connect(this.masterGain);
         this.voiceBus = hp;
 
-        // Dedicated music beat bus with gentle mid-scoop so voices cut cleanly right through the beat!
+        // Warm, deep background music bus: rich low-end boost + silky 1.15 kHz low-pass
+        // so the beat sits softly & deeply behind spoken voices with ZERO high-pitched squeaks!
+        const musicWarm = this.ctx.createBiquadFilter();
+        musicWarm.type = 'lowshelf';
+        musicWarm.frequency.value = 140;
+        musicWarm.gain.value = 3.6;
+
         const musicScoop = this.ctx.createBiquadFilter();
         musicScoop.type = 'peaking';
-        musicScoop.frequency.value = 2200;
-        musicScoop.Q.value = 0.9;
-        musicScoop.gain.value = -4.5;
+        musicScoop.frequency.value = 2000;
+        musicScoop.Q.value = 0.85;
+        musicScoop.gain.value = -6.0;
 
-        const musicAir = this.ctx.createBiquadFilter();
-        musicAir.type = 'lowpass';
-        musicAir.frequency.value = 10500;
+        const musicLowpass = this.ctx.createBiquadFilter();
+        musicLowpass.type = 'lowpass';
+        musicLowpass.frequency.value = 1150;
+        musicLowpass.Q.value = 0.5;
 
         this.musicGain = this.ctx.createGain();
-        this.musicGain.gain.value = 0.24;
+        this.musicGain.gain.value = 0.13;
 
-        musicScoop.connect(musicAir);
-        musicAir.connect(this.musicGain);
+        musicWarm.connect(musicScoop);
+        musicScoop.connect(musicLowpass);
+        musicLowpass.connect(this.musicGain);
         this.musicGain.connect(this.masterGain);
-        this.musicBus = musicScoop;
+        this.musicBus = musicWarm;
 
         // Pre-bake 1 second of crisp white noise for studio snares, claps, rimshots & hi-hats
         const sr = this.ctx.sampleRate || 44100;
@@ -3467,61 +3477,58 @@
       };
     }
 
-    // ---- Synthesized Studio Beat Instruments ----
+    // ---- Deep, Warm Background Beat Instruments ----
     _triggerKick(t, is808) {
       const ctx = this.ctx;
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(is808 ? 132 : 152, t);
-      osc.frequency.exponentialRampToValueAtTime(is808 ? 42 : 48, t + (is808 ? 0.075 : 0.055));
+      osc.frequency.setValueAtTime(is808 ? 102 : 108, t);
+      osc.frequency.exponentialRampToValueAtTime(is808 ? 38 : 42, t + (is808 ? 0.085 : 0.065));
       g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(is808 ? 0.72 : 0.65, t + 0.005);
-      g.gain.exponentialRampToValueAtTime(0.001, t + (is808 ? 0.34 : 0.19));
+      g.gain.linearRampToValueAtTime(is808 ? 0.68 : 0.6, t + 0.007);
+      g.gain.exponentialRampToValueAtTime(0.001, t + (is808 ? 0.36 : 0.22));
       osc.connect(g);
       g.connect(this.musicBus);
       this._trackNode(osc);
       osc.start(t);
-      osc.stop(t + (is808 ? 0.36 : 0.21));
+      osc.stop(t + (is808 ? 0.38 : 0.24));
     }
 
     _triggerSnare(t, style) {
       const ctx = this.ctx;
       if (!this.noiseBuffer) return;
 
-      // Noise snap (double-flam for crisp studio clap)
-      const strikes = style === 'clap' ? [0, 0.013] : [0];
-      strikes.forEach((off, idx) => {
-        const src = ctx.createBufferSource();
-        src.buffer = this.noiseBuffer;
-        const filt = ctx.createBiquadFilter();
-        filt.type = style === 'rim' ? 'bandpass' : 'highpass';
-        filt.frequency.value = style === 'clap' ? 1350 : style === 'rim' ? 2400 : style === 'lofi' ? 1400 : 1900;
-        if (style === 'rim') filt.Q.value = 2.4;
+      // Muffled warm studio brush/snap (bandpassed low so it never sounds bright or harsh)
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.value = style === 'rim' ? 920 : style === 'lofi' ? 720 : 840;
+      filt.Q.value = 1.4;
 
-        const g = ctx.createGain();
-        const peak = style === 'rim' ? 0.24 : style === 'lofi' ? 0.24 : (idx === 0 && style === 'clap' ? 0.22 : 0.32);
-        const dec = style === 'rim' ? 0.055 : style === 'clap' ? 0.13 : 0.14;
-        g.gain.setValueAtTime(0.001, t + off);
-        g.gain.linearRampToValueAtTime(peak, t + off + 0.004);
-        g.gain.exponentialRampToValueAtTime(0.001, t + off + dec);
+      const g = ctx.createGain();
+      const peak = style === 'rim' ? 0.14 : 0.16;
+      const dec = style === 'rim' ? 0.05 : 0.1;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(peak, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dec);
 
-        src.connect(filt);
-        filt.connect(g);
-        g.connect(this.musicBus);
-        this._trackNode(src);
-        src.start(t + off);
-        src.stop(t + off + dec + 0.02);
-      });
+      src.connect(filt);
+      filt.connect(g);
+      g.connect(this.musicBus);
+      this._trackNode(src);
+      src.start(t);
+      src.stop(t + dec + 0.02);
 
-      // Punchy drum body
+      // Deep warm drum body
       const body = ctx.createOscillator();
       const bg = ctx.createGain();
-      body.type = 'triangle';
-      body.frequency.setValueAtTime(style === 'rim' ? 420 : 195, t);
-      body.frequency.exponentialRampToValueAtTime(style === 'rim' ? 210 : 105, t + 0.045);
-      bg.gain.setValueAtTime(style === 'clap' ? 0.12 : 0.28, t);
-      bg.gain.exponentialRampToValueAtTime(0.001, t + (style === 'rim' ? 0.05 : 0.095));
+      body.type = 'sine';
+      body.frequency.setValueAtTime(style === 'rim' ? 210 : 145, t);
+      body.frequency.exponentialRampToValueAtTime(style === 'rim' ? 115 : 82, t + 0.05);
+      bg.gain.setValueAtTime(0.22, t);
+      bg.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
       body.connect(bg);
       bg.connect(this.musicBus);
       this._trackNode(body);
@@ -3534,16 +3541,17 @@
       if (!this.noiseBuffer) return;
       const src = ctx.createBufferSource();
       src.buffer = this.noiseBuffer;
-      const hp = ctx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.value = 7400;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 2400; // Soft warm brushed shaker instead of piercing 7.4kHz sizzle
+      bp.Q.value = 1.2;
       const g = ctx.createGain();
-      const dec = accent ? 0.075 : 0.032;
+      const dec = accent ? 0.045 : 0.026;
       g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(accent ? 0.14 : 0.09, t + 0.002);
+      g.gain.linearRampToValueAtTime(accent ? 0.055 : 0.038, t + 0.004);
       g.gain.exponentialRampToValueAtTime(0.001, t + dec);
-      src.connect(hp);
-      hp.connect(g);
+      src.connect(bp);
+      bp.connect(g);
       g.connect(this.musicBus);
       this._trackNode(src);
       src.start(t);
@@ -3555,14 +3563,14 @@
       const osc = ctx.createOscillator();
       const filt = ctx.createBiquadFilter();
       const g = ctx.createGain();
-      osc.type = isPulse ? 'sawtooth' : (is808 ? 'sine' : 'triangle');
+      osc.type = isPulse ? 'triangle' : 'sine';
       osc.frequency.setValueAtTime(freq, t);
       filt.type = 'lowpass';
-      filt.frequency.setValueAtTime(isPulse ? 560 : 420, t);
-      filt.frequency.exponentialRampToValueAtTime(190, t + Math.max(0.08, dur));
+      filt.frequency.setValueAtTime(isPulse ? 280 : 220, t);
+      filt.frequency.exponentialRampToValueAtTime(120, t + Math.max(0.08, dur));
 
       g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(is808 ? 0.44 : 0.36, t + 0.01);
+      g.gain.linearRampToValueAtTime(is808 ? 0.52 : 0.44, t + 0.014);
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
 
       osc.connect(filt);
@@ -3578,60 +3586,50 @@
       const filt = ctx.createBiquadFilter();
       filt.type = 'lowpass';
       filt.frequency.setValueAtTime(cutoff, t);
-      filt.frequency.exponentialRampToValueAtTime(Math.max(360, cutoff * 0.45), t + dur);
+      filt.frequency.exponentialRampToValueAtTime(Math.max(240, cutoff * 0.5), t + dur);
 
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(0.16, t + 0.018);
+      g.gain.linearRampToValueAtTime(0.14, t + 0.035);
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
 
       filt.connect(g);
       g.connect(this.musicBus);
 
       freqs.forEach((f, i) => {
-        const delay = strum ? i * 0.016 : 0;
+        const delay = strum ? i * 0.018 : 0;
         const osc = ctx.createOscillator();
-        osc.type = wave || 'triangle';
+        osc.type = wave || 'sine';
         osc.frequency.setValueAtTime(f, t + delay);
-        osc.detune.value = (i % 2 === 0 ? -4 : 4);
+        osc.detune.value = (i % 2 === 0 ? -3 : 3);
         osc.connect(filt);
         this._trackNode(osc);
         osc.start(t + delay);
-        osc.stop(t + delay + dur + 0.03);
+        osc.stop(t + delay + dur + 0.04);
       });
     }
 
-    _triggerPluck(t, freq, marimba) {
+    _triggerPluck(t, freq) {
       const ctx = this.ctx;
       const osc = ctx.createOscillator();
+      const filt = ctx.createBiquadFilter();
       const g = ctx.createGain();
-      osc.type = marimba ? 'sine' : 'triangle';
+      osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, t);
+      filt.type = 'lowpass';
+      filt.frequency.value = 620;
 
-      const dec = marimba ? 0.16 : 0.22;
+      const dec = 0.24;
       g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(marimba ? 0.16 : 0.11, t + 0.005);
+      g.gain.linearRampToValueAtTime(0.055, t + 0.012);
       g.gain.exponentialRampToValueAtTime(0.001, t + dec);
 
-      if (marimba) {
-        const harm = ctx.createOscillator();
-        const hg = ctx.createGain();
-        harm.type = 'sine';
-        harm.frequency.setValueAtTime(freq * 4, t);
-        hg.gain.setValueAtTime(0.045, t);
-        hg.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
-        harm.connect(hg);
-        hg.connect(this.musicBus);
-        this._trackNode(harm);
-        harm.start(t);
-        harm.stop(t + 0.05);
-      }
-
-      osc.connect(g);
+      osc.connect(filt);
+      filt.connect(g);
       g.connect(this.musicBus);
       this._trackNode(osc);
       osc.start(t);
-      osc.stop(t + dec + 0.02);
+      osc.stop(t + dec + 0.03);
     }
 
     stop() {
@@ -3695,16 +3693,16 @@
       if (vibeKey === 'none') return;
       const preset = BEAT_PRESETS[vibeKey] || BEAT_PRESETS.upbeat;
 
-      // Subtle brand-seeded pitch transposition (-2..+2 semitones) so every business gets a fresh musical key!
+      // Subtle brand-seeded downward pitch variation (-3..0 semitones) so every business stays warm & deep!
       let hash = 0;
       const seedStr = String(seedText || '');
       for (let i = 0; i < seedStr.length; i++) hash = ((hash * 31) + seedStr.charCodeAt(i)) | 0;
-      const semis = [-2, -1, 0, 1, 2][Math.abs(hash) % 5];
+      const semis = [-3, -2, -1, 0][Math.abs(hash) % 4];
       const transpose = Math.pow(2, semis / 12);
 
       if (this.musicGain) {
         this.musicGain.gain.setValueAtTime(0.001, now);
-        this.musicGain.gain.linearRampToValueAtTime(preset.masterVol, now + 0.16);
+        this.musicGain.gain.linearRampToValueAtTime(preset.masterVol, now + 0.28);
       }
 
       const stepDur = 60 / preset.bpm / 4; // 16th-note duration in seconds
@@ -3719,22 +3717,23 @@
 
         if (preset.kick[s]) this._triggerKick(t, Boolean(preset.is808));
         if (preset.snare[s]) this._triggerSnare(t, preset.snareStyle);
-        if (preset.hat[s]) this._triggerHat(t, s === 15 || s === 14);
+        if (preset.hat[s]) this._triggerHat(t, s === 14);
 
         const chord = preset.chords[bar].map((f) => f * transpose);
         if (preset.bassPat[s]) {
-          const bassFreq = preset.bass[bar] * transpose * (s === 14 ? 1.122 : 1);
-          const bDur = preset.pulseBass ? stepDur * 0.85 : stepDur * 2.1;
+          const bassFreq = preset.bass[bar] * transpose;
+          const bDur = preset.pulseBass ? stepDur * 1.4 : stepDur * 2.6;
           this._triggerBass(t, bassFreq, bDur, Boolean(preset.pulseBass), Boolean(preset.is808));
         }
         if (preset.stabPat[s]) {
-          const cDur = vibeKey === 'lofi' || vibeKey === 'cinematic' ? stepDur * 6.5 : stepDur * 2.4;
+          const cDur = stepDur * 5.2;
           this._triggerChord(t, chord, cDur, preset.chordWave, preset.chordCutoff, Boolean(preset.strum));
         }
         const pNote = preset.pluckNotes[s];
         if (pNote !== null && pNote !== undefined) {
-          const f = chord[pNote % chord.length] * 2;
-          this._triggerPluck(t, f, Boolean(preset.marimba));
+          // Keep warm accents in the exact same low-mid octave — never pitched up an octave!
+          const f = chord[pNote % chord.length];
+          this._triggerPluck(t, f);
         }
       };
 
