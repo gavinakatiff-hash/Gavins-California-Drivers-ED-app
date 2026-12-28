@@ -781,6 +781,10 @@
       if ($('promptInput')) $('promptInput').value = updatedPrompt;
       plan.prompt = updatedPrompt;
 
+      // 1b. Auto-match character outfits, bottoms, hats & facewear to the new location (ski gear, beachwear, gym gear, etc.)!
+      SE.applySettingWardrobe(plan.cast, newSetting, newCustomBg);
+      renderCastCustomizer();
+
       // 2. Sync any old-location phrasing in the social caption & spoken script scenes!
       if (plan.caption) {
         plan.caption = SE.adaptTextForNewLocation(plan.caption, newSetting, newCustomBg, prevCustomBg);

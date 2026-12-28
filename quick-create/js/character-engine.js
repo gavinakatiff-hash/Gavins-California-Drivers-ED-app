@@ -2132,7 +2132,8 @@
 
     let bottomType = base || (outfit === 'polo' ? 'chinos' : outfit === 'blazer' || outfit === 'suit' ? 'slacks' : 'jeans');
     if (q) {
-      if (/\b(swim\s*trunks?|board\s*shorts?|swim\s*shorts?|beach\s*shorts?)\b/.test(q)) bottomType = 'swim-trunks';
+      if (/\b(ski\s*pants?|snow\s*pants?|snowboard\s*pants?|ski\s*bib)\b/.test(q)) bottomType = 'ski-pants';
+      else if (/\b(swim\s*trunks?|board\s*shorts?|swim\s*shorts?|beach\s*shorts?)\b/.test(q)) bottomType = 'swim-trunks';
       else if (/\b(cargo\s*shorts?)\b/.test(q)) bottomType = 'cargo-shorts';
       else if (/\b(athletic\s*shorts?|gym\s*shorts?|basketball\s*shorts?|running\s*shorts?|workout\s*shorts?|mesh\s*shorts?|sport\s*shorts?)\b/.test(q)) bottomType = 'athletic-shorts';
       else if (/\b(jean\s*shorts?|denim\s*shorts?|jorts|khaki\s*shorts?|chino\s*shorts?|shorts?)\b/.test(q)) bottomType = 'shorts';
@@ -2145,6 +2146,7 @@
 
     const customCol = parseNamedColor(character.customBottoms || '');
     const defaultCol =
+      bottomType === 'ski-pants' ? '#1e293b' :
       bottomType === 'chinos' || bottomType === 'cargo-shorts' ? '#a89070' :
       bottomType === 'slacks' ? (darkTop ? '#475569' : '#1e293b') :
       bottomType === 'swim-trunks' ? '#0ea5e9' :
@@ -2162,6 +2164,7 @@
       bottomColor,
       isShort,
       isSkirt,
+      isSkiPants: bottomType === 'ski-pants',
       isAthletic: bottomType === 'athletic-shorts',
       isSwim: bottomType === 'swim-trunks',
       isCargo: bottomType === 'cargo-shorts',
@@ -2285,8 +2288,8 @@
       const pantsColor = bottomSpec.bottomColor;
       const pantsBack = shadeHex(pantsColor, -22);
       const pantsKnee = shadeHex(pantsColor, 16);
-      const shoeColor = bottomSpec.isSwim ? '#334155' : (outfit === 'blazer' || outfit === 'suit' || bottomSpec.bottomType === 'slacks' ? '#1c1917' : '#f8fafc');
-      const shoeTrim = bottomSpec.isSwim ? '#0ea5e9' : (outfit === 'blazer' || outfit === 'suit' || bottomSpec.bottomType === 'slacks' ? '#44403c' : '#cbd5e1');
+      const shoeColor = bottomSpec.isSkiPants ? '#0f172a' : bottomSpec.isSwim ? '#334155' : (outfit === 'blazer' || outfit === 'suit' || bottomSpec.bottomType === 'slacks' ? '#1c1917' : '#f8fafc');
+      const shoeTrim = bottomSpec.isSkiPants ? '#38bdf8' : bottomSpec.isSwim ? '#0ea5e9' : (outfit === 'blazer' || outfit === 'suit' || bottomSpec.bottomType === 'slacks' ? '#44403c' : '#cbd5e1');
 
       const hipY = 158 * scale;
       const hipHalf = waistW * 1.04;
@@ -2417,6 +2420,14 @@
           ctx.fillStyle = pantsBack;
           roundRect(ctx, rKneeX * 0.42, hipY + 12 * scale, 14 * scale, 13 * scale, 2.5 * scale);
           ctx.fill();
+        } else if (bottomSpec.isSkiPants) {
+          // Insulated winter ski-pant snow gaiter cuffs + buckle straps over ski boots!
+          ctx.fillStyle = pantsBack;
+          roundRect(ctx, lAnkleX - 15 * scale, footY - 26 * scale, 30 * scale, 14 * scale, 4 * scale); ctx.fill();
+          roundRect(ctx, rAnkleX - 15 * scale, footY - 25 * scale, 30 * scale, 14 * scale, 4 * scale); ctx.fill();
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(lAnkleX - 10 * scale, footY - 12 * scale, 22 * scale, 3 * scale);
+          ctx.fillRect(rAnkleX - 8 * scale, footY - 11 * scale, 24 * scale, 3 * scale);
         } else if (bottomSpec.isJoggers) {
           ctx.fillStyle = pantsBack;
           roundRect(ctx, lAnkleX - 11 * scale, footY - 22 * scale, 22 * scale, 9 * scale, 3 * scale); ctx.fill();
@@ -2602,7 +2613,14 @@
           ctx.quadraticCurveTo(4 * scale, hipY + 56 * scale, 10 * scale, hipY + 84 * scale);
           ctx.stroke();
 
-          if (bottomSpec.isJoggers) {
+          if (bottomSpec.isSkiPants) {
+            // Insulated snow-pant knee seams & wide boot gaiters
+            ctx.strokeStyle = pantsBack; ctx.lineWidth = 2.5 * scale;
+            ctx.beginPath(); ctx.moveTo(-42 * scale, 246 * scale); ctx.lineTo(-10 * scale, 246 * scale); ctx.moveTo(10 * scale, 246 * scale); ctx.lineTo(44 * scale, 246 * scale); ctx.stroke();
+            ctx.fillStyle = pantsBack;
+            roundRect(ctx, -45 * scale, footY - 24 * scale, 34 * scale, 12 * scale, 3 * scale); ctx.fill();
+            roundRect(ctx, 11 * scale, footY - 22 * scale, 36 * scale, 12 * scale, 3 * scale); ctx.fill();
+          } else if (bottomSpec.isJoggers) {
             ctx.fillStyle = pantsBack;
             roundRect(ctx, -43 * scale, footY - 22 * scale, 30 * scale, 10 * scale, 3 * scale); ctx.fill();
             roundRect(ctx, 13 * scale, footY - 20 * scale, 32 * scale, 10 * scale, 3 * scale); ctx.fill();
@@ -3597,13 +3615,15 @@
         ctx.closePath();
         ctx.fill();
       } else if (hairSpec.headwear === 'helmet') {
-        // Sleek ski / bike helmet shell
+        // Sleek alpine ski / bike helmet shell positioned cleanly above eyebrows so ski goggles fit right beneath!
         ctx.fillStyle = hwCol;
-        ctx.beginPath(); ctx.arc(0, -20 * scale, 42 * scale, Math.PI * 0.96, Math.PI * 0.04); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.22)';
-        roundRect(ctx, -18 * scale, -52 * scale, 36 * scale, 7 * scale, 3 * scale); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -23 * scale, 41 * scale, Math.PI * 0.98, Math.PI * 0.02); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = hwDark;
+        roundRect(ctx, -41 * scale, -27 * scale, 82 * scale, 7 * scale, 3 * scale); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.24)';
+        roundRect(ctx, -18 * scale, -54 * scale, 36 * scale, 7 * scale, 3 * scale); ctx.fill();
         ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3 * scale;
-        ctx.beginPath(); ctx.moveTo(-36 * scale, -16 * scale); ctx.lineTo(-30 * scale, 22 * scale); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-36 * scale, -18 * scale); ctx.lineTo(-30 * scale, 22 * scale); ctx.stroke();
       } else if (hairSpec.headwear === 'cowboy') {
         ctx.fillStyle = hwCol;
         ctx.beginPath();

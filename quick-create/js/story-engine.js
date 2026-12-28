@@ -69,6 +69,7 @@
     { id: 'athletic-shorts', label: 'Athletic / Gym Shorts' },
     { id: 'swim-trunks', label: 'Swim Trunks / Boardshorts' },
     { id: 'cargo-shorts', label: 'Cargo Shorts' },
+    { id: 'ski-pants', label: 'Ski / Snow Pants' },
     { id: 'chinos', label: 'Chino Pants' },
     { id: 'joggers', label: 'Joggers / Sweatpants' },
     { id: 'slacks', label: 'Dress Pants' },
@@ -261,6 +262,118 @@
     ANY_PLACE_CLAUSE_RE.lastIndex = 0;
     out = out.replace(ANY_PLACE_CLAUSE_RE, newPhrase);
     return out;
+  }
+
+  // ---- Automatic Location-Matched Character Wardrobes ----
+  // Dresses each cast member appropriately for the chosen location (ski gondola -> ski jacket, ski pants, goggles & helmet;
+  // beach -> T-shirt, shorts/swim trunks & sunglasses; gym -> athletic shorts & tank/tee, etc.) while keeping skin, hair & voice intact!
+  const SETTING_WARDROBES = {
+    gondola: [
+      { outfit: 'jacket', customOutfit: 'red ski jacket', shirt: '#dc2626', bottoms: 'ski-pants', bottomColor: '#1e293b', customBottoms: 'ski pants', customHair: 'black ski helmet', accessory: 'none', customFacewear: 'ski goggles' },
+      { outfit: 'jacket', customOutfit: 'blue and white ski windbreaker', shirt: '#0ea5e9', bottoms: 'ski-pants', bottomColor: '#334155', customBottoms: 'ski pants', customHair: 'white ski helmet', accessory: 'none', customFacewear: 'ski goggles' }
+    ],
+    beach: [
+      { outfit: 'tshirt', customOutfit: '', shirt: '#0ea5e9', bottoms: 'swim-trunks', bottomColor: '#f59e0b', customBottoms: '', customHair: '', accessory: 'sunglasses', customFacewear: '' },
+      { outfit: 'tshirt', customOutfit: 'hawaiian shirt', shirt: '#14b8a6', bottoms: 'shorts', bottomColor: '#a89070', customBottoms: '', customHair: '', accessory: 'sunglasses', customFacewear: '' }
+    ],
+    gym: [
+      { outfit: 'tshirt', customOutfit: 'tank top', shirt: '#10b981', bottoms: 'athletic-shorts', bottomColor: '#1e293b', customBottoms: '', customHair: '', accessory: 'none', customFacewear: 'airpods' },
+      { outfit: 'tshirt', customOutfit: '', shirt: '#334155', bottoms: 'athletic-shorts', bottomColor: '#0f172a', customBottoms: '', customHair: 'headband', accessory: 'none', customFacewear: '' }
+    ],
+    office: [
+      { outfit: 'blazer', customOutfit: '', shirt: '#334155', bottoms: 'slacks', bottomColor: '#1e293b', customBottoms: '', customHair: '', accessory: 'glasses', customFacewear: '' },
+      { outfit: 'polo', customOutfit: 'button up', shirt: '#0ea5e9', bottoms: 'chinos', bottomColor: '#334155', customBottoms: '', customHair: '', accessory: 'none', customFacewear: '' }
+    ],
+    bakery: [
+      { outfit: 'sweater', customOutfit: 'chef apron', shirt: '#9f1239', bottoms: 'jeans', bottomColor: '#284266', customBottoms: '', customHair: '', accessory: 'none', customFacewear: '' },
+      { outfit: 'sweater', customOutfit: '', shirt: '#d97706', bottoms: 'jeans', bottomColor: '#1e293b', customBottoms: '', customHair: '', accessory: 'none', customFacewear: '' }
+    ],
+    restaurant: [
+      { outfit: 'blazer', customOutfit: '', shirt: '#1e293b', bottoms: 'slacks', bottomColor: '#0f172a', customBottoms: '', customHair: '', accessory: 'none', customFacewear: '' },
+      { outfit: 'sweater', customOutfit: '', shirt: '#9f1239', bottoms: 'slacks', bottomColor: '#1e293b', customBottoms: '', customHair: '', accessory: 'none', customFacewear: '' }
+    ],
+    space: [
+      { outfit: 'jacket', customOutfit: 'astronaut spacesuit', shirt: '#f8fafc', bottoms: 'ski-pants', bottomColor: '#e2e8f0', customBottoms: '', customHair: '', accessory: 'none', customFacewear: 'visor' },
+      { outfit: 'jacket', customOutfit: 'astronaut spacesuit', shirt: '#e2e8f0', bottoms: 'ski-pants', bottomColor: '#cbd5e1', customBottoms: '', customHair: '', accessory: 'none', customFacewear: '' }
+    ],
+    garage: [
+      { outfit: 'jacket', customOutfit: 'red flannel', shirt: '#b91c1c', bottoms: 'jeans', bottomColor: '#1e3a8a', customBottoms: '', customHair: 'navy baseball cap', accessory: 'none', customFacewear: '' },
+      { outfit: 'tshirt', customOutfit: '', shirt: '#334155', bottoms: 'cargo-shorts', bottomColor: '#475569', customBottoms: '', customHair: '', accessory: 'none', customFacewear: '' }
+    ],
+    'park-bench': [
+      { outfit: 'jacket', customOutfit: '', shirt: '#10b981', bottoms: 'jeans', bottomColor: '#284266', customBottoms: '', customHair: '', accessory: 'sunglasses', customFacewear: '' },
+      { outfit: 'hoodie', customOutfit: '', shirt: '#6366f1', bottoms: 'shorts', bottomColor: '#a89070', customBottoms: '', customHair: '', accessory: 'none', customFacewear: '' }
+    ],
+    outdoor: [
+      { outfit: 'tshirt', customOutfit: '', shirt: '#10b981', bottoms: 'shorts', bottomColor: '#a89070', customBottoms: '', customHair: '', accessory: 'sunglasses', customFacewear: '' },
+      { outfit: 'hoodie', customOutfit: '', shirt: '#0ea5e9', bottoms: 'jeans', bottomColor: '#284266', customBottoms: '', customHair: '', accessory: 'none', customFacewear: '' }
+    ],
+    street: [
+      { outfit: 'polo', customOutfit: '', shirt: '#0ea5e9', bottoms: 'shorts', bottomColor: '#a89070', customBottoms: '', customHair: 'navy baseball cap', accessory: 'none', customFacewear: '' },
+      { outfit: 'tshirt', customOutfit: '', shirt: '#334155', bottoms: 'jeans', bottomColor: '#284266', customBottoms: '', customHair: '', accessory: 'none', customFacewear: '' }
+    ],
+    home: [
+      { outfit: 'hoodie', customOutfit: '', shirt: '#6366f1', bottoms: 'joggers', bottomColor: '#475569', customBottoms: '', customHair: '', accessory: 'none', customFacewear: '' },
+      { outfit: 'sweater', customOutfit: '', shirt: '#ec4899', bottoms: 'joggers', bottomColor: '#334155', customBottoms: '', customHair: '', accessory: 'none', customFacewear: '' }
+    ],
+    cafe: [
+      { outfit: 'sweater', customOutfit: '', shirt: '#d97706', bottoms: 'jeans', bottomColor: '#284266', customBottoms: '', customHair: '', accessory: 'none', customFacewear: '' },
+      { outfit: 'jacket', customOutfit: '', shirt: '#334155', bottoms: 'chinos', bottomColor: '#a89070', customBottoms: '', customHair: '', accessory: 'glasses', customFacewear: '' }
+    ],
+    car: [
+      { outfit: 'jacket', customOutfit: '', shirt: '#334155', bottoms: 'jeans', bottomColor: '#284266', customBottoms: '', customHair: '', accessory: 'sunglasses', customFacewear: '' },
+      { outfit: 'hoodie', customOutfit: '', shirt: '#0ea5e9', bottoms: 'jeans', bottomColor: '#1e293b', customBottoms: '', customHair: '', accessory: 'none', customFacewear: '' }
+    ],
+    airplane: [
+      { outfit: 'hoodie', customOutfit: '', shirt: '#334155', bottoms: 'joggers', bottomColor: '#475569', customBottoms: '', customHair: '', accessory: 'none', customFacewear: 'headphones' },
+      { outfit: 'sweater', customOutfit: '', shirt: '#0ea5e9', bottoms: 'jeans', bottomColor: '#284266', customBottoms: '', customHair: '', accessory: 'none', customFacewear: '' }
+    ],
+    studio: [
+      { outfit: 'hoodie', customOutfit: '', shirt: '#6366f1', bottoms: 'jeans', bottomColor: '#1e293b', customBottoms: '', customHair: '', accessory: 'none', customFacewear: 'headphones' },
+      { outfit: 'jacket', customOutfit: '', shirt: '#10b981', bottoms: 'jeans', bottomColor: '#284266', customBottoms: '', customHair: '', accessory: 'none', customFacewear: 'headphones' }
+    ],
+    library: [
+      { outfit: 'sweater', customOutfit: 'cardigan', shirt: '#7c3f1d', bottoms: 'chinos', bottomColor: '#a89070', customBottoms: '', customHair: '', accessory: 'round', customFacewear: '' },
+      { outfit: 'sweater', customOutfit: '', shirt: '#1e3a8a', bottoms: 'jeans', bottomColor: '#284266', customBottoms: '', customHair: '', accessory: 'glasses', customFacewear: '' }
+    ],
+    salon: [
+      { outfit: 'tshirt', customOutfit: '', shirt: '#18181b', bottoms: 'jeans', bottomColor: '#1e293b', customBottoms: '', customHair: '', accessory: 'none', customFacewear: '' },
+      { outfit: 'jacket', customOutfit: '', shirt: '#6366f1', bottoms: 'jeans', bottomColor: '#284266', customBottoms: '', customHair: '', accessory: 'none', customFacewear: '' }
+    ]
+  };
+
+  function resolveWardrobeKey(setting, customBackground) {
+    if (setting && setting !== 'custom' && SETTING_WARDROBES[setting]) return setting;
+    const q = String(customBackground || '').toLowerCase();
+    if (/\b(ski|gondola|snow|alps|mountain|chairlift|lodge|winter)\b/.test(q)) return 'gondola';
+    if (/\b(beach|ocean|surf|pool|island|tropical|yacht|boat|resort)\b/.test(q)) return 'beach';
+    if (/\b(gym|workout|fitness|track|court|basketball|sports)\b/.test(q)) return 'gym';
+    if (/\b(space|spaceship|rocket|mars|moon|astronaut)\b/.test(q)) return 'space';
+    if (/\b(office|boardroom|conference|work)\b/.test(q)) return 'office';
+    if (/\b(kitchen|bakery|chef)\b/.test(q)) return 'bakery';
+    if (/\b(garage|mechanic|workshop)\b/.test(q)) return 'garage';
+    if (/\b(plane|airplane|jet|flight)\b/.test(q)) return 'airplane';
+    if (/\b(library|school|classroom|college)\b/.test(q)) return 'library';
+    if (/\b(restaurant|bar|bistro|dinner)\b/.test(q)) return 'restaurant';
+    if (/\b(park|bench|trail|hike|camping)\b/.test(q)) return 'outdoor';
+    return '';
+  }
+
+  function applySettingWardrobe(cast, setting, customBackground) {
+    if (!Array.isArray(cast) || !cast.length) return;
+    const key = resolveWardrobeKey(setting, customBackground);
+    const list = SETTING_WARDROBES[key];
+    if (!list) return;
+    cast.forEach((member, idx) => {
+      const look = list[idx % list.length];
+      Object.assign(member, look);
+      // For beach, give female characters casual shorts instead of boardshorts if using slot 0
+      if (key === 'beach' && member.gender === 'female' && member.bottoms === 'swim-trunks') {
+        member.bottoms = 'shorts';
+        member.bottomColor = '#f1f5f9';
+        member.shirt = '#f472b6';
+      }
+    });
   }
 
   function detectMusicVibe(prompt, setting) {
@@ -639,6 +752,9 @@
       ? detectedSetting
       : (VALID_SETTINGS.has(rawPlan.setting) && rawPlan.setting !== 'custom' ? rawPlan.setting : detectedSetting);
 
+    // Automatically dress characters to match the location (ski gondola -> ski gear, beach -> shorts & tee, etc.)
+    applySettingWardrobe(cast, setting, customBackground);
+
     // Explicit music request in prompt always wins; otherwise use AI suggestion or smart setting-matched beat!
     const promptMusicMatch = /\b(no\s+music|without\s+music|voices?\s+only|hip[- ]?hop|trap|808|boom[- ]?bap|lo[- ]?fi|chill|jazzy?|acoustic|guitar|indie|tropical|reggae|electronic|edm|synth|cinematic|house\s*beat|upbeat|pop\s*(?:beat|music))\b/i.test(String(prompt || ''));
     const detectedMusic = detectMusicVibe(prompt, setting);
@@ -999,6 +1115,7 @@
     updatePromptLocation,
     adaptTextForNewLocation,
     getSettingPhrase,
+    applySettingWardrobe,
     buildLocalFallback,
     normalizePlan,
     normalizeVoiceId,
