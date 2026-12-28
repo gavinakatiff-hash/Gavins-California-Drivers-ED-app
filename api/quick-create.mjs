@@ -367,11 +367,12 @@ export async function GET(request) {
 
   if (action === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v5.4",
+      engine: "quick-create-custom-animation-v5.5",
       free: true,
       ttsEngine: "kokoro-82m",
       illustratedScenes: 18,
       seatedCharacters: true,
+      customCharacterBuilder: true,
       musicBeats: ["upbeat", "lofi", "hiphop", "acoustic", "tropical", "cinematic", "none"],
       voices: Object.keys(VOICE_CHAINS).filter((v) => v !== "andrew"),
     });

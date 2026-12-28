@@ -456,6 +456,26 @@
     }
   }
 
+  function matchCustomVoiceDescription(desc, currentGender) {
+    const l = String(desc || '').toLowerCase().trim();
+    if (!l) return '';
+    const wantsFemale = /\b(female|woman|girl|lady|she|her|feminine|higher|bright)\b/.test(l);
+    const wantsMale = /\b(male|man|guy|boy|he|him|masculine|baritone|bass)\b/.test(l);
+    const isFemale = wantsFemale ? true : wantsMale ? false : (currentGender === 'female');
+    if (isFemale) {
+      if (/\b(deep|low|resonant|bold|confident)\b/.test(l)) return 'aria';
+      if (/\b(velvet|gentle|silky|smooth)\b/.test(l)) return 'michelle';
+      if (/\b(sooth|chill|relaxed|quiet)\b/.test(l)) return 'emma';
+      if (/\b(soft|friendly|sweet|young|natural)\b/.test(l)) return 'jenny';
+      return 'ava';
+    }
+    if (/\b(bass|very\s*deep|lowest|rumbl|deepest)\b/.test(l)) return 'christopher';
+    if (/\b(confident|deep|strong|bold)\b/.test(l)) return 'eric';
+    if (/\b(calm|steady|chill|relaxed|podcast)\b/.test(l)) return 'brian';
+    if (/\b(smooth|warm|friendly|casual)\b/.test(l)) return 'steffan';
+    return 'guy';
+  }
+
   function renderCastCustomizer() {
     const card = $('castCustomizerCard');
     const grid = $('castCustomizerGrid');
@@ -481,9 +501,13 @@
         `<option value="${a.id}" ${(member.accessory || 'none') === a.id ? 'selected' : ''}>${escapeHtml(a.label)}</option>`
       ).join('');
 
-      const makeSwatches = (field, list, activeHex) => list.map((hex) =>
-        `<button type="button" class="swatch-btn ${String(activeHex || '').toLowerCase() === hex.toLowerCase() ? 'active' : ''}" data-char="${idx}" data-swatch-field="${field}" data-hex="${hex}" style="background:${hex}" title="${hex}"></button>`
-      ).join('');
+      const makeSwatches = (field, list, activeHex) => {
+        const safeHex = /^#[0-9a-fA-F]{6}$/.test(activeHex || '') ? activeHex : list[0];
+        const btns = list.map((hex) =>
+          `<button type="button" class="swatch-btn ${String(activeHex || '').toLowerCase() === hex.toLowerCase() ? 'active' : ''}" data-char="${idx}" data-swatch-field="${field}" data-hex="${hex}" style="background:${hex}" title="${hex}"></button>`
+        ).join('');
+        return `${btns}<label class="color-picker-chip" title="Pick any custom color"><input type="color" class="cast-color-input" data-char="${idx}" data-color-field="${field}" value="${safeHex}" /><span>Custom</span></label>`;
+      };
 
       return `
         <div class="cast-card" data-char-card="${idx}">
@@ -497,12 +521,21 @@
 
           <div class="cast-row">
             <label>Voice</label>
-            <select class="cast-select" data-char="${idx}" data-field="voice">${voiceOpts}</select>
+            <div class="cast-field-stack">
+              <select class="cast-select" data-char="${idx}" data-field="voice">${voiceOpts}</select>
+              <div class="cast-custom-inline">
+                <input type="text" class="cast-custom-input" data-char="${idx}" data-custom-field="customVoice" value="${escapeHtml(member.customVoice || '')}" placeholder="Custom voice (e.g. deep bass male, warm female)..." maxlength="40" />
+                <button type="button" class="btn btn-ghost btn-xs cast-apply-voice" data-char="${idx}">Apply</button>
+              </div>
+            </div>
           </div>
 
           <div class="cast-row">
             <label>Hairstyle</label>
-            <select class="cast-select" data-char="${idx}" data-field="hairStyle">${hairOpts}</select>
+            <div class="cast-field-stack">
+              <select class="cast-select" data-char="${idx}" data-field="hairStyle">${hairOpts}</select>
+              <input type="text" class="cast-custom-input" data-char="${idx}" data-custom-field="customHair" value="${escapeHtml(member.customHair || '')}" placeholder="Custom hair or hat (e.g. red beanie, mullet, braids, cap)..." maxlength="50" />
+            </div>
           </div>
 
           <div class="cast-row">
@@ -512,7 +545,10 @@
 
           <div class="cast-row">
             <label>Outfit</label>
-            <select class="cast-select" data-char="${idx}" data-field="outfit">${outfitOpts}</select>
+            <div class="cast-field-stack">
+              <select class="cast-select" data-char="${idx}" data-field="outfit">${outfitOpts}</select>
+              <input type="text" class="cast-custom-input" data-char="${idx}" data-custom-field="customOutfit" value="${escapeHtml(member.customOutfit || '')}" placeholder="Custom outfit (e.g. ski jacket, suit &amp; tie, jersey 23, flannel)..." maxlength="50" />
+            </div>
           </div>
 
           <div class="cast-row">
@@ -526,8 +562,11 @@
           </div>
 
           <div class="cast-row">
-            <label>Glasses</label>
-            <select class="cast-select" data-char="${idx}" data-field="accessory">${accOpts}</select>
+            <label>Facewear</label>
+            <div class="cast-field-stack">
+              <select class="cast-select" data-char="${idx}" data-field="accessory">${accOpts}</select>
+              <input type="text" class="cast-custom-input" data-char="${idx}" data-custom-field="customFacewear" value="${escapeHtml(member.customFacewear || '')}" placeholder="Custom facewear (e.g. ski goggles &amp; beard, aviators, headphones)..." maxlength="60" />
+            </div>
           </div>
 
           <div class="cast-voice-status hidden" data-voice-status="${idx}"></div>
@@ -552,12 +591,59 @@
         const idx = Number(sel.dataset.char);
         const field = sel.dataset.field;
         if (field === 'voice') {
+          state.plan.cast[idx].customVoice = '';
+          const vInp = grid.querySelector(`[data-char="${idx}"][data-custom-field="customVoice"]`);
+          if (vInp) vInp.value = '';
           const statusEl = grid.querySelector(`[data-voice-status="${idx}"]`);
           rerecordCharacterVoice(idx, sel.value, statusEl, sel);
           return;
         }
         state.plan.cast[idx][field] = sel.value;
+        // Clear matching custom override so preset selector updates visibly right away
+        const customMap = { hairStyle: 'customHair', outfit: 'customOutfit', accessory: 'customFacewear' };
+        const cField = customMap[field];
+        if (cField) {
+          state.plan.cast[idx][cField] = '';
+          const cInp = grid.querySelector(`[data-char="${idx}"][data-custom-field="${cField}"]`);
+          if (cInp) cInp.value = '';
+        }
         drawAt(state.currentElapsed);
+      });
+    });
+
+    grid.querySelectorAll('.cast-custom-input').forEach((inp) => {
+      const idx = Number(inp.dataset.char);
+      const cField = inp.dataset.customField;
+      if (cField === 'customVoice') {
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const btn = grid.querySelector(`.cast-apply-voice[data-char="${idx}"]`);
+            if (btn) btn.click();
+          }
+        });
+        return;
+      }
+      inp.addEventListener('input', () => {
+        state.plan.cast[idx][cField] = inp.value;
+        drawAt(state.currentElapsed);
+      });
+    });
+
+    grid.querySelectorAll('.cast-apply-voice').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.char);
+        const inp = grid.querySelector(`[data-char="${idx}"][data-custom-field="customVoice"]`);
+        const desc = inp ? inp.value.trim() : '';
+        if (!desc) return;
+        const member = state.plan.cast[idx];
+        member.customVoice = desc;
+        const matched = matchCustomVoiceDescription(desc, member.gender);
+        if (!matched) return;
+        const sel = grid.querySelector(`.cast-select[data-char="${idx}"][data-field="voice"]`);
+        if (sel) sel.value = matched;
+        const statusEl = grid.querySelector(`[data-voice-status="${idx}"]`);
+        rerecordCharacterVoice(idx, matched, statusEl, sel);
       });
     });
 
@@ -568,6 +654,18 @@
         const hex = btn.dataset.hex;
         state.plan.cast[idx][field] = hex;
         btn.parentElement.querySelectorAll('.swatch-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        const picker = btn.parentElement.querySelector('.cast-color-input');
+        if (picker) picker.value = hex;
+        drawAt(state.currentElapsed);
+      });
+    });
+
+    grid.querySelectorAll('.cast-color-input').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const idx = Number(inp.dataset.char);
+        const field = inp.dataset.colorField;
+        state.plan.cast[idx][field] = inp.value;
+        inp.closest('.swatch-row').querySelectorAll('.swatch-btn').forEach((b) => b.classList.remove('active'));
         drawAt(state.currentElapsed);
       });
     });
@@ -578,11 +676,14 @@
         const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
         const m = state.plan.cast[idx];
         m.hairStyle = pick(SE.HAIR_STYLES).id;
+        m.customHair = '';
         m.hair = pick(SE.HAIR_SWATCHES);
         m.outfit = pick(SE.OUTFIT_STYLES).id;
+        m.customOutfit = '';
         m.shirt = pick(SE.OUTFIT_SWATCHES);
         m.skin = pick(SE.SKIN_SWATCHES);
         m.accessory = pick(SE.ACCESSORIES).id;
+        m.customFacewear = '';
         renderCastCustomizer();
         drawAt(state.currentElapsed);
       });

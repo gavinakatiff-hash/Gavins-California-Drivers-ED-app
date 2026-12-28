@@ -485,7 +485,7 @@ html, body {
 .cast-row {
   display: grid;
   grid-template-columns: 74px 1fr;
-  align-items: center;
+  align-items: start;
   gap: 8px;
 }
 
@@ -493,7 +493,66 @@ html, body {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-muted);
+  padding-top: 6px;
 }
+
+.cast-field-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cast-custom-inline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cast-custom-input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px dashed var(--border);
+  border-radius: 7px;
+  padding: 5px 8px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 11.5px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+.cast-custom-input:focus {
+  border-style: solid;
+  border-color: var(--accent);
+}
+.cast-custom-input::placeholder { color: #646c7d; }
+
+.color-picker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px 2px 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px dashed var(--border);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding-top: 2px !important;
+}
+.color-picker-chip:hover { border-color: var(--accent); color: var(--text); }
+
+.cast-color-input {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.cast-color-input::-webkit-color-swatch-wrapper { padding: 0; }
+.cast-color-input::-webkit-color-swatch { border: 1px solid rgba(255,255,255,0.25); border-radius: 50%; }
 
 .cast-select {
   width: 100%;
