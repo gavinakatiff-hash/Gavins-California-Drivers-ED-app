@@ -367,7 +367,7 @@ export async function GET(request) {
 
   if (action === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v5.5",
+      engine: "quick-create-custom-animation-v5.6",
       free: true,
       ttsEngine: "kokoro-82m",
       illustratedScenes: 18,

@@ -497,6 +497,10 @@
       const outfitOpts = SE.OUTFIT_STYLES.map((o) =>
         `<option value="${o.id}" ${(member.outfit || 'jacket') === o.id ? 'selected' : ''}>${escapeHtml(o.label)}</option>`
       ).join('');
+      const defaultBottom = member.bottoms || (member.outfit === 'polo' ? 'chinos' : member.outfit === 'blazer' ? 'slacks' : 'jeans');
+      const bottomOpts = SE.BOTTOM_STYLES.map((b) =>
+        `<option value="${b.id}" ${defaultBottom === b.id ? 'selected' : ''}>${escapeHtml(b.label)}</option>`
+      ).join('');
       const accOpts = SE.ACCESSORIES.map((a) =>
         `<option value="${a.id}" ${(member.accessory || 'none') === a.id ? 'selected' : ''}>${escapeHtml(a.label)}</option>`
       ).join('');
@@ -557,6 +561,19 @@
           </div>
 
           <div class="cast-row">
+            <label>Shorts / Pants</label>
+            <div class="cast-field-stack">
+              <select class="cast-select" data-char="${idx}" data-field="bottoms">${bottomOpts}</select>
+              <input type="text" class="cast-custom-input" data-char="${idx}" data-custom-field="customBottoms" value="${escapeHtml(member.customBottoms || '')}" placeholder="Custom shorts/pants (e.g. khaki shorts, red swim trunks, joggers)..." maxlength="50" />
+            </div>
+          </div>
+
+          <div class="cast-row">
+            <label>Shorts Color</label>
+            <div class="swatch-row">${makeSwatches('bottomColor', SE.BOTTOM_SWATCHES, member.bottomColor || '#284266')}</div>
+          </div>
+
+          <div class="cast-row">
             <label>Skin Tone</label>
             <div class="swatch-row">${makeSwatches('skin', SE.SKIN_SWATCHES, member.skin)}</div>
           </div>
@@ -600,7 +617,7 @@
         }
         state.plan.cast[idx][field] = sel.value;
         // Clear matching custom override so preset selector updates visibly right away
-        const customMap = { hairStyle: 'customHair', outfit: 'customOutfit', accessory: 'customFacewear' };
+        const customMap = { hairStyle: 'customHair', outfit: 'customOutfit', bottoms: 'customBottoms', accessory: 'customFacewear' };
         const cField = customMap[field];
         if (cField) {
           state.plan.cast[idx][cField] = '';
@@ -681,6 +698,9 @@
         m.outfit = pick(SE.OUTFIT_STYLES).id;
         m.customOutfit = '';
         m.shirt = pick(SE.OUTFIT_SWATCHES);
+        m.bottoms = pick(SE.BOTTOM_STYLES).id;
+        m.customBottoms = '';
+        m.bottomColor = pick(SE.BOTTOM_SWATCHES);
         m.skin = pick(SE.SKIN_SWATCHES);
         m.accessory = pick(SE.ACCESSORIES).id;
         m.customFacewear = '';
@@ -750,16 +770,70 @@
       });
     });
 
+    async function syncLocationChange(prevCustomBg, newSetting, newCustomBg) {
+      if (!state.plan) return;
+      const SE = QuickCreate.StoryEngine;
+      const plan = state.plan;
+
+      // 1. Sync the prompt textbox & plan.prompt immediately so it reflects the new location!
+      const curPrompt = ($('promptInput') && $('promptInput').value) || plan.prompt || '';
+      const updatedPrompt = SE.updatePromptLocation(curPrompt, newSetting, newCustomBg, prevCustomBg);
+      if ($('promptInput')) $('promptInput').value = updatedPrompt;
+      plan.prompt = updatedPrompt;
+
+      // 2. Sync any old-location phrasing in the social caption & spoken script scenes!
+      if (plan.caption) {
+        plan.caption = SE.adaptTextForNewLocation(plan.caption, newSetting, newCustomBg, prevCustomBg);
+      }
+
+      const changedScenes = [];
+      (plan.scenes || []).forEach((s) => {
+        const adapted = SE.adaptTextForNewLocation(s.narration, newSetting, newCustomBg, prevCustomBg);
+        if (adapted !== s.narration) {
+          s.narration = adapted;
+          changedScenes.push(s);
+        }
+      });
+
+      refreshPlanUI();
+      drawAt(state.currentElapsed);
+
+      // 3. If any spoken line actually mentioned the old location (e.g. "on a ski mountain"), re-record just that line cleanly!
+      if (changedScenes.length) {
+        showToast(`Updating voice line for ${SE.getSettingPhrase(newSetting, newCustomBg)}...`);
+        for (const scene of changedScenes) {
+          if (state.plan !== plan) return;
+          try {
+            const audioBuf = await fetchSceneVoice(scene.narration, scene.voice || state.voice);
+            if (state.plan !== plan) return;
+            scene.audioBuffer = audioBuf;
+            scene.lipEnvelope = QuickCreate.CharacterEngine.buildLipSyncEnvelope(audioBuf);
+            const tailPad = scene.isCta ? 0.42 : (plan.isDialogue ? 0.14 : 0.22);
+            scene.actualDuration = Number(Math.max(0.7, QuickCreate.AudioMixer.getPlayedDuration(audioBuf) + tailPad).toFixed(2));
+          } catch {
+            // keep existing audio if offline
+          }
+        }
+        if (state.plan === plan) {
+          refreshPlanUI();
+          drawAt(state.currentElapsed);
+          if (state.playing) startPlayback(false);
+        }
+      }
+    }
+
     $('settingPicker').addEventListener('change', (e) => {
       if (!state.plan) return;
+      const prevCustomBg = state.plan.customBackground || '';
       state.plan.setting = e.target.value;
       if (state.plan.setting !== 'custom') {
         state.plan.customBackground = '';
       } else if ($('customBgInput') && $('customBgInput').value.trim()) {
         state.plan.customBackground = $('customBgInput').value.trim();
       }
-      refreshPlanUI();
-      drawAt(state.currentElapsed);
+      const phrase = QuickCreate.StoryEngine.getSettingPhrase(state.plan.setting, state.plan.customBackground);
+      showToast(`Scene & prompt updated to "${phrase}"!`);
+      syncLocationChange(prevCustomBg, state.plan.setting, state.plan.customBackground);
     });
 
     if ($('musicPicker')) {
@@ -782,10 +856,11 @@
         $('customBgInput').focus();
         return;
       }
+      const prevCustomBg = state.plan.customBackground || '';
       applyCustomBackgroundToPlan(state.plan, q);
-      refreshPlanUI();
-      drawAt(state.currentElapsed);
-      showToast(`Created 2D illustrated "${q}" scene!`);
+      const phrase = QuickCreate.StoryEngine.getSettingPhrase('custom', q);
+      showToast(`Scene & prompt updated to "${phrase}"!`);
+      syncLocationChange(prevCustomBg, 'custom', q);
     }
 
     if ($('applyCustomBgBtn')) {

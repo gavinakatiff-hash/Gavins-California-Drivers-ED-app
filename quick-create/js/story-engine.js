@@ -63,6 +63,18 @@
     { id: 'polo', label: 'Collared Polo' }
   ];
 
+  const BOTTOM_STYLES = [
+    { id: 'jeans', label: 'Classic Jeans' },
+    { id: 'shorts', label: 'Casual Shorts' },
+    { id: 'athletic-shorts', label: 'Athletic / Gym Shorts' },
+    { id: 'swim-trunks', label: 'Swim Trunks / Boardshorts' },
+    { id: 'cargo-shorts', label: 'Cargo Shorts' },
+    { id: 'chinos', label: 'Chino Pants' },
+    { id: 'joggers', label: 'Joggers / Sweatpants' },
+    { id: 'slacks', label: 'Dress Pants' },
+    { id: 'skirt', label: 'Skirt' }
+  ];
+
   const ACCESSORIES = [
     { id: 'none', label: 'No Glasses' },
     { id: 'glasses', label: 'Classic Glasses' },
@@ -73,6 +85,7 @@
   const SKIN_SWATCHES = ['#fde0c8', '#f1c29b', '#e2ad84', '#c68658', '#9c6137', '#6b3e26'];
   const HAIR_SWATCHES = ['#1a1715', '#3b2417', '#6f3e21', '#b78338', '#993d26', '#cbd5e1'];
   const OUTFIT_SWATCHES = ['#6366f1', '#ec4899', '#0ea5e9', '#10b981', '#334155', '#d97706', '#9f1239', '#e2e8f0'];
+  const BOTTOM_SWATCHES = ['#284266', '#1e293b', '#a89070', '#64748b', '#0ea5e9', '#dc2626', '#15803d', '#f1f5f9'];
 
   const DIALOGUE_ANGLES = [
     'RESULT-FIRST ENVY HOOK: Open with Speaker A genuinely blown away by an undeniable result Speaker B just got — then reveal the business as the secret.',
@@ -160,6 +173,94 @@
     if (/\b(park|outside|outdoor|walk|run|travel|hike|nature)\b/.test(l)) return 'outdoor';
     if (/\b(office|work|coworker|desk|meeting|startup|team|saas|laptop|app|software|website)\b/.test(l)) return 'office';
     return 'studio';
+  }
+
+  const SETTING_PROMPT_PHRASES = {
+    gondola: 'in a ski gondola',
+    'park-bench': 'sitting on a park bench',
+    car: 'inside a car',
+    beach: 'on a tropical beach',
+    airplane: 'on an airplane',
+    restaurant: 'at a restaurant',
+    salon: 'at a barbershop',
+    garage: 'in a garage',
+    space: 'in a space station',
+    library: 'in a cozy library',
+    cafe: 'at a coffee shop',
+    office: 'in a modern office',
+    home: 'in a living room',
+    street: 'in a neighborhood driveway',
+    gym: 'at a gym',
+    bakery: 'at a bakery',
+    outdoor: 'in a sunny park',
+    studio: 'in a podcast studio'
+  };
+
+  function getSettingPhrase(setting, customPlace) {
+    if (setting && setting !== 'custom' && SETTING_PROMPT_PHRASES[setting]) {
+      return SETTING_PROMPT_PHRASES[setting];
+    }
+    const q = String(customPlace || '').trim();
+    if (!q) return 'in a studio';
+    if (/^(?:in|on|at|inside|sitting\s+on|riding\s+in)\b/i.test(q)) return q;
+    const art = /^[aeiou]/i.test(q) ? 'an' : 'a';
+    return `in ${art} ${q}`;
+  }
+
+  // Matches any location clause in the prompt (including "on a ski mountain", "in a ski gondola", "at a coffee shop", etc.)
+  const ANY_PLACE_CLAUSE_RE = /\b(?:(?:sitting|standing|riding|driving|hanging\s+out|filming|set)\s+)?(?:inside|in|on|at)\s+(?:a|an|the|this|my|his|her|their|our)\s+(?:(?:sunny|snowy|tropical|cozy|modern|busy|local|neighborhood|artisan|podcast|ski|fitness|auto|outer)\s+){0,2}(?:ski\s*(?:gondola|mountain|lift|slope|slopes|resort)|gondola|chairlift|mountain|slopes|park\s*bench|bench|park|beach|ocean|car|truck|suv|vehicle|airplane|plane|flight|restaurant|bistro|diner|bar|barbershop|salon|garage|workshop|space\s*station|spaceship|library|bookstore|coffee\s*shop|cafe|office|living\s*room|couch|sofa|home|driveway|gym|bakery|studio)\b/gi;
+
+  function updatePromptLocation(promptText, newSetting, customPlace, prevCustomPlace) {
+    const raw = String(promptText || '').trim();
+    const newPhrase = getSettingPhrase(newSetting, customPlace);
+    if (!raw) return newPhrase;
+
+    let updated = raw;
+    let replaced = false;
+
+    // 1. Replace any explicit "background of/is X" clause
+    const bgClauseRe = /\b(background\s+(?:of|is|in|at|on|showing|with)\s+)(?:a|an|the)?\s*[a-z][a-z\s-]{2,34}?(?=\s+(?:talking|chatting|about|for|with|and|that|which|where|while|promoting)\b|[.,!?;"]|$)/gi;
+    if (bgClauseRe.test(updated)) {
+      updated = updated.replace(bgClauseRe, newPhrase);
+      replaced = true;
+    }
+
+    // 2. Replace previous custom place if user switched from one custom scene to another
+    if (prevCustomPlace && prevCustomPlace.trim().length >= 3) {
+      const escPrev = escapeRegex(prevCustomPlace.trim());
+      const prevRe = new RegExp('\\b(?:(?:sitting|standing|riding|set)\\s+)?(?:inside|in|on|at)\\s+(?:a|an|the|this)?\\s*' + escPrev + '\\b', 'gi');
+      if (prevRe.test(updated)) {
+        updated = updated.replace(prevRe, newPhrase);
+        replaced = true;
+      }
+    }
+
+    // 3. Replace any known built-in location phrase ("on a ski mountain", "in a ski gondola", "at a coffee shop", etc.)
+    if (ANY_PLACE_CLAUSE_RE.test(updated)) {
+      ANY_PLACE_CLAUSE_RE.lastIndex = 0;
+      updated = updated.replace(ANY_PLACE_CLAUSE_RE, newPhrase);
+      replaced = true;
+    }
+
+    if (!replaced) {
+      updated = updated.replace(/\s*[.]$/, '') + ', ' + newPhrase;
+    }
+    return updated.replace(/\s+/g, ' ').trim();
+  }
+
+  // Also scrub/adapt stray old-location mentions inside generated script narration or social captions!
+  function adaptTextForNewLocation(text, newSetting, customPlace, prevCustomPlace) {
+    const raw = String(text || '');
+    if (!raw) return raw;
+    const newPhrase = getSettingPhrase(newSetting, customPlace);
+    let out = raw;
+    if (prevCustomPlace && prevCustomPlace.trim().length >= 3) {
+      const escPrev = escapeRegex(prevCustomPlace.trim());
+      out = out.replace(new RegExp('\\b(?:inside|in|on|at)\\s+(?:a|an|the|this)?\\s*' + escPrev + '\\b', 'gi'), newPhrase);
+    }
+    ANY_PLACE_CLAUSE_RE.lastIndex = 0;
+    out = out.replace(ANY_PLACE_CLAUSE_RE, newPhrase);
+    return out;
   }
 
   function detectMusicVibe(prompt, setting) {
@@ -895,6 +996,9 @@
     extractCustomBackground,
     detectSetting,
     detectMusicVibe,
+    updatePromptLocation,
+    adaptTextForNewLocation,
+    getSettingPhrase,
     buildLocalFallback,
     normalizePlan,
     normalizeVoiceId,
@@ -902,10 +1006,12 @@
     MUSIC_VIBES,
     HAIR_STYLES,
     OUTFIT_STYLES,
+    BOTTOM_STYLES,
     ACCESSORIES,
     SKIN_SWATCHES,
     HAIR_SWATCHES,
     OUTFIT_SWATCHES,
+    BOTTOM_SWATCHES,
     CHARACTER_STYLES
   };
 })(window);

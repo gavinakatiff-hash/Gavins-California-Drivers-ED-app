@@ -2093,6 +2093,50 @@
     return res;
   }
 
+  function resolveCustomBottoms(character, outfit, shirt) {
+    const base = character.bottoms || '';
+    const q = (String(character.customBottoms || '') + ' ' + String(character.customOutfit || '')).trim().toLowerCase();
+    const darkTop = String(shirt || '').toLowerCase() === '#334155' || String(shirt || '').toLowerCase() === '#1e293b';
+
+    let bottomType = base || (outfit === 'polo' ? 'chinos' : outfit === 'blazer' || outfit === 'suit' ? 'slacks' : 'jeans');
+    if (q) {
+      if (/\b(swim\s*trunks?|board\s*shorts?|swim\s*shorts?|beach\s*shorts?)\b/.test(q)) bottomType = 'swim-trunks';
+      else if (/\b(cargo\s*shorts?)\b/.test(q)) bottomType = 'cargo-shorts';
+      else if (/\b(athletic\s*shorts?|gym\s*shorts?|basketball\s*shorts?|running\s*shorts?|workout\s*shorts?|mesh\s*shorts?|sport\s*shorts?)\b/.test(q)) bottomType = 'athletic-shorts';
+      else if (/\b(jean\s*shorts?|denim\s*shorts?|jorts|khaki\s*shorts?|chino\s*shorts?|shorts?)\b/.test(q)) bottomType = 'shorts';
+      else if (/\b(mini\s*skirt|tennis\s*skirt|pleated\s*skirt|skirt)\b/.test(q)) bottomType = 'skirt';
+      else if (/\b(joggers?|sweat\s*pants?|track\s*pants?|pajama\s*pants?)\b/.test(q)) bottomType = 'joggers';
+      else if (/\b(chinos?|khakis?)\b/.test(q)) bottomType = 'chinos';
+      else if (/\b(dress\s*pants?|slacks?|trousers?)\b/.test(q)) bottomType = 'slacks';
+      else if (/\b(jeans?|denim)\b/.test(q)) bottomType = 'jeans';
+    }
+
+    const customCol = parseNamedColor(character.customBottoms || '');
+    const defaultCol =
+      bottomType === 'chinos' || bottomType === 'cargo-shorts' ? '#a89070' :
+      bottomType === 'slacks' ? (darkTop ? '#475569' : '#1e293b') :
+      bottomType === 'swim-trunks' ? '#0ea5e9' :
+      bottomType === 'athletic-shorts' ? '#1e293b' :
+      bottomType === 'joggers' ? '#475569' :
+      bottomType === 'shorts' ? '#78716c' :
+      bottomType === 'skirt' ? '#334155' :
+      '#284266';
+
+    const bottomColor = customCol || character.bottomColor || defaultCol;
+    const isShort = bottomType === 'shorts' || bottomType === 'athletic-shorts' || bottomType === 'swim-trunks' || bottomType === 'cargo-shorts';
+    const isSkirt = bottomType === 'skirt';
+    return {
+      bottomType,
+      bottomColor,
+      isShort,
+      isSkirt,
+      isAthletic: bottomType === 'athletic-shorts',
+      isSwim: bottomType === 'swim-trunks',
+      isCargo: bottomType === 'cargo-shorts',
+      isJoggers: bottomType === 'joggers'
+    };
+  }
+
   // ---- Anatomically Natural, Stylish Modern Human Character (Standing OR Seated!) ----
   function drawCharacter(ctx, opts) {
     const {
@@ -2203,18 +2247,14 @@
     }
     ctx.restore();
 
-    // ---- 1b. NATURAL STANDING OR SEATED LEGS, OUTFIT-MATCHED PANTS, BELT & SHOES ----
+    // ---- 1b. NATURAL STANDING OR SEATED LEGS, CUSTOM BOTTOMS (SHORTS, TRUNKS, JEANS, JOGGERS, SKIRT) & SHOES ----
     {
-      const darkTop = shirt.toLowerCase() === '#334155' || shirt.toLowerCase() === '#1e293b';
-      const pantsColor =
-        outfit === 'polo' ? '#8c7a62' :
-        outfit === 'blazer' ? (darkTop ? '#475569' : '#1e293b') :
-        outfit === 'hoodie' || outfit === 'tshirt' ? '#284266' :
-        '#24344c';
+      const bottomSpec = resolveCustomBottoms(character, outfit, shirt);
+      const pantsColor = bottomSpec.bottomColor;
       const pantsBack = shadeHex(pantsColor, -22);
       const pantsKnee = shadeHex(pantsColor, 16);
-      const shoeColor = outfit === 'blazer' ? '#1c1917' : '#f8fafc';
-      const shoeTrim = outfit === 'blazer' ? '#44403c' : '#cbd5e1';
+      const shoeColor = bottomSpec.isSwim ? '#334155' : (outfit === 'blazer' || outfit === 'suit' || bottomSpec.bottomType === 'slacks' ? '#1c1917' : '#f8fafc');
+      const shoeTrim = bottomSpec.isSwim ? '#0ea5e9' : (outfit === 'blazer' || outfit === 'suit' || bottomSpec.bottomType === 'slacks' ? '#44403c' : '#cbd5e1');
 
       const hipY = 158 * scale;
       const hipHalf = waistW * 1.04;
@@ -2224,13 +2264,11 @@
         const seatLineY = 166 * scale;
         const footY = 308 * scale;
 
-        // Soft seat contact shadow cast onto the bench cushion right beneath hips/thighs
         ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
         ctx.beginPath();
         ctx.ellipse(2 * scale, seatLineY + 6 * scale, hipHalf * 1.18, 9 * scale, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Floor contact shadows under seated shoes
         const kneeY = 194 * scale;
         const lKneeX = lookAtCamera ? -30 * scale : -16 * scale;
         const rKneeX = lookAtCamera ? 30 * scale : 38 * scale;
@@ -2243,18 +2281,41 @@
         ctx.ellipse(rAnkleX + 6 * scale, footY + 2 * scale, 24 * scale, 6.5 * scale, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Seated back/left thigh + bent calf down to floor
+        const showBareShins = bottomSpec.isShort || bottomSpec.isSkirt;
+        const thighW = (isFemale ? 27 : 31) * scale;
+        const shinW = (isFemale ? 21 : 24) * scale;
+
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        ctx.strokeStyle = pantsBack;
-        ctx.lineWidth = (isFemale ? 27 : 31) * scale;
-        ctx.beginPath();
-        ctx.moveTo(-hipHalf * 0.52, hipY + 8 * scale);
-        ctx.quadraticCurveTo(lKneeX * 0.8, hipY + 14 * scale, lKneeX, kneeY);
-        ctx.lineTo(lAnkleX, footY - 12 * scale);
-        ctx.stroke();
 
-        // Left/back shoe planted flat on floor
+        // Seated back/left leg
+        if (showBareShins) {
+          ctx.strokeStyle = skinShadow;
+          ctx.lineWidth = shinW;
+          ctx.beginPath();
+          ctx.moveTo(lKneeX, kneeY - 2 * scale);
+          ctx.lineTo(lAnkleX, footY - 12 * scale);
+          ctx.stroke();
+
+          if (!bottomSpec.isSkirt) {
+            ctx.strokeStyle = pantsBack;
+            ctx.lineWidth = thighW * 1.06;
+            ctx.beginPath();
+            ctx.moveTo(-hipHalf * 0.52, hipY + 8 * scale);
+            ctx.quadraticCurveTo(lKneeX * 0.8, hipY + 14 * scale, lKneeX * 0.88, kneeY - 4 * scale);
+            ctx.stroke();
+          }
+        } else {
+          ctx.strokeStyle = pantsBack;
+          ctx.lineWidth = thighW;
+          ctx.beginPath();
+          ctx.moveTo(-hipHalf * 0.52, hipY + 8 * scale);
+          ctx.quadraticCurveTo(lKneeX * 0.8, hipY + 14 * scale, lKneeX, kneeY);
+          ctx.lineTo(lAnkleX, footY - 12 * scale);
+          ctx.stroke();
+        }
+
+        // Left/back shoe
         ctx.fillStyle = shadeHex(shoeColor, -12);
         roundRect(ctx, lAnkleX - 18 * scale, footY - 15 * scale, 42 * scale, 16 * scale, 7 * scale);
         ctx.fill();
@@ -2262,34 +2323,90 @@
         roundRect(ctx, lAnkleX - 18 * scale, footY - 3 * scale, 42 * scale, 4.5 * scale, 2 * scale);
         ctx.fill();
 
-        // Seated front/right thigh + bent calf down to floor
-        ctx.strokeStyle = pantsColor;
-        ctx.lineWidth = (isFemale ? 28 : 32) * scale;
-        ctx.beginPath();
-        ctx.moveTo(hipHalf * 0.45, hipY + 8 * scale);
-        ctx.quadraticCurveTo(rKneeX * 0.78, hipY + 14 * scale, rKneeX, kneeY);
-        ctx.lineTo(rAnkleX, footY - 11 * scale);
-        ctx.stroke();
-
-        // Pelvis / seated lap union
-        ctx.fillStyle = pantsColor;
-        roundRect(ctx, -hipHalf, hipY - 2 * scale, hipHalf * 2, 30 * scale, 12 * scale);
-        ctx.fill();
-
-        // Subtle foreshortened knee highlights & crease shadows so the 90-degree seated bend reads crystal clear!
-        [lKneeX, rKneeX].forEach((kx, idx) => {
-          ctx.fillStyle = idx === 0 ? shadeHex(pantsBack, 16) : pantsKnee;
+        // Seated front/right leg
+        if (showBareShins) {
+          ctx.strokeStyle = skin;
+          ctx.lineWidth = shinW;
           ctx.beginPath();
-          ctx.ellipse(kx, kneeY - 2 * scale, 13 * scale, 10 * scale, 0, 0, Math.PI * 2);
+          ctx.moveTo(rKneeX, kneeY - 2 * scale);
+          ctx.lineTo(rAnkleX, footY - 11 * scale);
+          ctx.stroke();
+
+          if (!bottomSpec.isSkirt) {
+            ctx.strokeStyle = pantsColor;
+            ctx.lineWidth = thighW * 1.08;
+            ctx.beginPath();
+            ctx.moveTo(hipHalf * 0.45, hipY + 8 * scale);
+            ctx.quadraticCurveTo(rKneeX * 0.78, hipY + 14 * scale, rKneeX * 0.86, kneeY - 4 * scale);
+            ctx.stroke();
+          }
+        } else {
+          ctx.strokeStyle = pantsColor;
+          ctx.lineWidth = thighW + 1 * scale;
+          ctx.beginPath();
+          ctx.moveTo(hipHalf * 0.45, hipY + 8 * scale);
+          ctx.quadraticCurveTo(rKneeX * 0.78, hipY + 14 * scale, rKneeX, kneeY);
+          ctx.lineTo(rAnkleX, footY - 11 * scale);
+          ctx.stroke();
+        }
+
+        // Pelvis / lap union (or draped seated skirt!)
+        if (bottomSpec.isSkirt) {
+          ctx.fillStyle = pantsColor;
+          ctx.beginPath();
+          ctx.moveTo(-hipHalf, hipY);
+          ctx.lineTo(hipHalf, hipY);
+          ctx.lineTo(rKneeX + 12 * scale, kneeY + 8 * scale);
+          ctx.quadraticCurveTo(0, kneeY + 16 * scale, lKneeX - 12 * scale, kneeY + 8 * scale);
+          ctx.closePath();
           ctx.fill();
-          ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
-          ctx.lineWidth = 2.2 * scale;
+        } else {
+          ctx.fillStyle = pantsColor;
+          roundRect(ctx, -hipHalf, hipY - 2 * scale, hipHalf * 2, 30 * scale, 12 * scale);
+          ctx.fill();
+        }
+
+        // Shorts details (athletic side stripe, swim-trunk contrast trim, cargo pocket)
+        if (bottomSpec.isAthletic) {
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 3 * scale;
           ctx.beginPath();
-          ctx.arc(kx, kneeY + 4 * scale, 12 * scale, Math.PI * 0.15, Math.PI * 0.85);
+          ctx.moveTo(hipHalf * 0.7, hipY + 12 * scale);
+          ctx.lineTo(rKneeX * 0.82, kneeY - 12 * scale);
+          ctx.stroke();
+        } else if (bottomSpec.isSwim) {
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 3.5 * scale;
+          ctx.beginPath();
+          ctx.moveTo(rKneeX * 0.72, kneeY - 14 * scale);
+          ctx.lineTo(rKneeX * 0.94, kneeY + 3 * scale);
+          ctx.stroke();
+        } else if (bottomSpec.isCargo) {
+          ctx.fillStyle = pantsBack;
+          roundRect(ctx, rKneeX * 0.42, hipY + 12 * scale, 14 * scale, 13 * scale, 2.5 * scale);
+          ctx.fill();
+        } else if (bottomSpec.isJoggers) {
+          ctx.fillStyle = pantsBack;
+          roundRect(ctx, lAnkleX - 11 * scale, footY - 22 * scale, 22 * scale, 9 * scale, 3 * scale); ctx.fill();
+          roundRect(ctx, rAnkleX - 11 * scale, footY - 21 * scale, 22 * scale, 9 * scale, 3 * scale); ctx.fill();
+        }
+
+        // Foreshortened knee highlights & crease shadows (bare skin knees on shorts/skirt, fabric on pants!)
+        [lKneeX, rKneeX].forEach((kx, idx) => {
+          ctx.fillStyle = showBareShins
+            ? (idx === 0 ? skinShadow : skin)
+            : (idx === 0 ? shadeHex(pantsBack, 16) : pantsKnee);
+          ctx.beginPath();
+          ctx.ellipse(kx, kneeY - 2 * scale, (showBareShins ? 11 : 13) * scale, (showBareShins ? 9 : 10) * scale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+          ctx.lineWidth = 2 * scale;
+          ctx.beginPath();
+          ctx.arc(kx, kneeY + 4 * scale, 10.5 * scale, Math.PI * 0.15, Math.PI * 0.85);
           ctx.stroke();
         });
 
-        // Right/front shoe planted flat on floor
+        // Right/front shoe
         ctx.fillStyle = shoeColor;
         roundRect(ctx, rAnkleX - 16 * scale, footY - 14 * scale, 45 * scale, 17 * scale, 7.5 * scale);
         ctx.fill();
@@ -2297,15 +2414,25 @@
         roundRect(ctx, rAnkleX - 16 * scale, footY - 3 * scale, 45 * scale, 5 * scale, 2 * scale);
         ctx.fill();
 
-        // Waist belt right at shirt hem
-        ctx.fillStyle = '#1e1b18';
-        ctx.fillRect(-waistW, 160 * scale, waistW * 2, 7 * scale);
-        ctx.fillStyle = '#cbd5e1';
-        roundRect(ctx, -6 * scale, 161 * scale, 12 * scale, 5 * scale, 1.5 * scale);
-        ctx.fill();
+        // Waistband / belt / drawstring right at shirt hem
+        if (bottomSpec.isAthletic || bottomSpec.isSwim || bottomSpec.isJoggers) {
+          ctx.fillStyle = pantsBack;
+          ctx.fillRect(-waistW, 160 * scale, waistW * 2, 7 * scale);
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 2 * scale;
+          ctx.beginPath(); ctx.moveTo(-4 * scale, 165 * scale); ctx.lineTo(-7 * scale, 180 * scale); ctx.moveTo(4 * scale, 165 * scale); ctx.lineTo(7 * scale, 180 * scale); ctx.stroke();
+        } else {
+          ctx.fillStyle = '#1e1b18';
+          ctx.fillRect(-waistW, 160 * scale, waistW * 2, 7 * scale);
+          ctx.fillStyle = '#cbd5e1';
+          roundRect(ctx, -6 * scale, 161 * scale, 12 * scale, 5 * scale, 1.5 * scale);
+          ctx.fill();
+        }
       } else {
-        // ---- STANDING POSE: Full anatomical standing legs, pants, belt & shoes ----
+        // ---- STANDING POSE: Full anatomical standing legs, custom shorts/pants/skirt, belt & shoes ----
         const footY = 336 * scale;
+        const showBareLegs = bottomSpec.isShort || bottomSpec.isSkirt;
+        const hemY = 236 * scale;
 
         if (showGroundShadow) {
           ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
@@ -2314,16 +2441,29 @@
           ctx.fill();
         }
 
-        // Back leg (slightly stepped back & shaded for natural 3/4 depth)
-        ctx.fillStyle = pantsBack;
-        ctx.beginPath();
-        ctx.moveTo(-hipHalf + 2 * scale, hipY);
-        ctx.lineTo(-4 * scale, hipY);
-        ctx.bezierCurveTo(-6 * scale, 224 * scale, -12 * scale, 276 * scale, -14 * scale, footY - 12 * scale);
-        ctx.lineTo(-42 * scale, footY - 12 * scale);
-        ctx.bezierCurveTo(-46 * scale, 276 * scale, -hipHalf - 2 * scale, 224 * scale, -hipHalf + 2 * scale, hipY);
-        ctx.closePath();
-        ctx.fill();
+        if (showBareLegs) {
+          // Bare lower back leg (calf & knee)
+          ctx.fillStyle = skinShadow;
+          ctx.beginPath();
+          ctx.moveTo(-hipHalf * 0.82, hemY - 12 * scale);
+          ctx.lineTo(-10 * scale, hemY - 12 * scale);
+          ctx.bezierCurveTo(-12 * scale, 272 * scale, -14 * scale, 300 * scale, -16 * scale, footY - 12 * scale);
+          ctx.lineTo(-38 * scale, footY - 12 * scale);
+          ctx.bezierCurveTo(-41 * scale, 296 * scale, -hipHalf * 0.86, 266 * scale, -hipHalf * 0.82, hemY - 12 * scale);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Full back pant leg
+          ctx.fillStyle = pantsBack;
+          ctx.beginPath();
+          ctx.moveTo(-hipHalf + 2 * scale, hipY);
+          ctx.lineTo(-4 * scale, hipY);
+          ctx.bezierCurveTo(-6 * scale, 224 * scale, -12 * scale, 276 * scale, -14 * scale, footY - 12 * scale);
+          ctx.lineTo(-42 * scale, footY - 12 * scale);
+          ctx.bezierCurveTo(-46 * scale, 276 * scale, -hipHalf - 2 * scale, 224 * scale, -hipHalf + 2 * scale, hipY);
+          ctx.closePath();
+          ctx.fill();
+        }
 
         // Back shoe
         ctx.fillStyle = shadeHex(shoeColor, -14);
@@ -2332,26 +2472,110 @@
         ctx.fillStyle = shoeTrim;
         ctx.fillRect(-45 * scale, footY - 4 * scale, 44 * scale, 4 * scale);
 
-        // Front leg (grounded casually forward)
-        ctx.fillStyle = pantsColor;
-        ctx.beginPath();
-        ctx.moveTo(-6 * scale, hipY);
-        ctx.lineTo(hipHalf - 2 * scale, hipY);
-        ctx.bezierCurveTo(hipHalf + 3 * scale, 226 * scale, 48 * scale, 278 * scale, 44 * scale, footY - 10 * scale);
-        ctx.lineTo(14 * scale, footY - 10 * scale);
-        ctx.bezierCurveTo(10 * scale, 278 * scale, 2 * scale, 226 * scale, -6 * scale, hipY);
-        ctx.closePath();
-        ctx.fill();
+        if (showBareLegs) {
+          // Bare lower front leg (calf & knee)
+          ctx.fillStyle = skin;
+          ctx.beginPath();
+          ctx.moveTo(8 * scale, hemY - 12 * scale);
+          ctx.lineTo(hipHalf * 0.88, hemY - 12 * scale);
+          ctx.bezierCurveTo(hipHalf * 0.9, 268 * scale, 44 * scale, 298 * scale, 40 * scale, footY - 10 * scale);
+          ctx.lineTo(18 * scale, footY - 10 * scale);
+          ctx.bezierCurveTo(15 * scale, 296 * scale, 10 * scale, 268 * scale, 8 * scale, hemY - 12 * scale);
+          ctx.closePath();
+          ctx.fill();
 
-        // Hip / pelvis union + subtle trouser fold shading
-        ctx.fillStyle = pantsColor;
-        ctx.fillRect(-hipHalf + 2 * scale, hipY, hipHalf * 2 - 4 * scale, 32 * scale);
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.16)';
-        ctx.lineWidth = 2 * scale;
-        ctx.beginPath();
-        ctx.moveTo(2 * scale, hipY + 26 * scale);
-        ctx.quadraticCurveTo(4 * scale, hipY + 56 * scale, 10 * scale, hipY + 84 * scale);
-        ctx.stroke();
+          // Subtle knee contour lines
+          ctx.strokeStyle = rgba(skinShadow, 0.45);
+          ctx.lineWidth = 1.8 * scale;
+          ctx.beginPath();
+          ctx.arc(-25 * scale, 250 * scale, 6 * scale, 0.2, Math.PI - 0.2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(28 * scale, 250 * scale, 6.5 * scale, 0.2, Math.PI - 0.2);
+          ctx.stroke();
+
+          if (bottomSpec.isSkirt) {
+            // Flared A-line / pleated skirt
+            ctx.fillStyle = pantsColor;
+            ctx.beginPath();
+            ctx.moveTo(-hipHalf, hipY);
+            ctx.lineTo(hipHalf, hipY);
+            ctx.lineTo(hipHalf + 18 * scale, hemY + 2 * scale);
+            ctx.quadraticCurveTo(0, hemY + 12 * scale, -hipHalf - 18 * scale, hemY + 2 * scale);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = pantsBack;
+            ctx.lineWidth = 2 * scale;
+            [-24, 0, 24].forEach((px) => {
+              ctx.beginPath(); ctx.moveTo(px * 0.6 * scale, hipY + 14 * scale); ctx.lineTo(px * scale, hemY + 4 * scale); ctx.stroke();
+            });
+          } else {
+            // Back shorts leg
+            ctx.fillStyle = pantsBack;
+            ctx.beginPath();
+            ctx.moveTo(-hipHalf + 1 * scale, hipY);
+            ctx.lineTo(-2 * scale, hipY);
+            ctx.lineTo(-6 * scale, hemY);
+            ctx.lineTo(-hipHalf - 4 * scale, hemY);
+            ctx.closePath();
+            ctx.fill();
+            // Front shorts leg
+            ctx.fillStyle = pantsColor;
+            ctx.beginPath();
+            ctx.moveTo(-6 * scale, hipY);
+            ctx.lineTo(hipHalf - 1 * scale, hipY);
+            ctx.lineTo(hipHalf + 6 * scale, hemY + 2 * scale);
+            ctx.lineTo(3 * scale, hemY + 2 * scale);
+            ctx.closePath();
+            ctx.fill();
+            // Hip / pelvis union
+            ctx.fillRect(-hipHalf + 1 * scale, hipY, hipHalf * 2 - 2 * scale, 34 * scale);
+            // Shorts cuff hem stitch lines
+            ctx.strokeStyle = pantsBack;
+            ctx.lineWidth = 2 * scale;
+            ctx.beginPath();
+            ctx.moveTo(4 * scale, hemY - 3 * scale); ctx.lineTo(hipHalf + 5 * scale, hemY - 3 * scale);
+            ctx.stroke();
+
+            if (bottomSpec.isAthletic) {
+              ctx.fillStyle = '#f8fafc';
+              ctx.fillRect(hipHalf - 5 * scale, hipY + 10 * scale, 6 * scale, hemY - hipY - 12 * scale);
+            } else if (bottomSpec.isSwim) {
+              ctx.fillStyle = '#fef08a';
+              ctx.fillRect(4 * scale, hemY - 10 * scale, hipHalf + 1 * scale, 7 * scale);
+            } else if (bottomSpec.isCargo) {
+              ctx.fillStyle = pantsBack;
+              roundRect(ctx, hipHalf * 0.42, hipY + 34 * scale, 18 * scale, 22 * scale, 3 * scale);
+              ctx.fill();
+            }
+          }
+        } else {
+          // Front pant leg
+          ctx.fillStyle = pantsColor;
+          ctx.beginPath();
+          ctx.moveTo(-6 * scale, hipY);
+          ctx.lineTo(hipHalf - 2 * scale, hipY);
+          ctx.bezierCurveTo(hipHalf + 3 * scale, 226 * scale, 48 * scale, 278 * scale, 44 * scale, footY - 10 * scale);
+          ctx.lineTo(14 * scale, footY - 10 * scale);
+          ctx.bezierCurveTo(10 * scale, 278 * scale, 2 * scale, 226 * scale, -6 * scale, hipY);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = pantsColor;
+          ctx.fillRect(-hipHalf + 2 * scale, hipY, hipHalf * 2 - 4 * scale, 32 * scale);
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.16)';
+          ctx.lineWidth = 2 * scale;
+          ctx.beginPath();
+          ctx.moveTo(2 * scale, hipY + 26 * scale);
+          ctx.quadraticCurveTo(4 * scale, hipY + 56 * scale, 10 * scale, hipY + 84 * scale);
+          ctx.stroke();
+
+          if (bottomSpec.isJoggers) {
+            ctx.fillStyle = pantsBack;
+            roundRect(ctx, -43 * scale, footY - 22 * scale, 30 * scale, 10 * scale, 3 * scale); ctx.fill();
+            roundRect(ctx, 13 * scale, footY - 20 * scale, 32 * scale, 10 * scale, 3 * scale); ctx.fill();
+          }
+        }
 
         // Front shoe with crisp midsole
         ctx.fillStyle = shoeColor;
@@ -2361,12 +2585,20 @@
         roundRect(ctx, 11 * scale, footY - 3 * scale, 48 * scale, 5 * scale, 2 * scale);
         ctx.fill();
 
-        // Subtle waist belt + buckle peek right at shirt hem
-        ctx.fillStyle = '#1e1b18';
-        ctx.fillRect(-waistW, 162 * scale, waistW * 2, 7 * scale);
-        ctx.fillStyle = '#cbd5e1';
-        roundRect(ctx, -6 * scale, 163 * scale, 12 * scale, 5 * scale, 1.5 * scale);
-        ctx.fill();
+        // Waist belt or athletic drawstring right at shirt hem
+        if (bottomSpec.isAthletic || bottomSpec.isSwim || bottomSpec.isJoggers) {
+          ctx.fillStyle = pantsBack;
+          ctx.fillRect(-waistW, 162 * scale, waistW * 2, 7 * scale);
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 2 * scale;
+          ctx.beginPath(); ctx.moveTo(-4 * scale, 167 * scale); ctx.lineTo(-7 * scale, 184 * scale); ctx.moveTo(4 * scale, 167 * scale); ctx.lineTo(7 * scale, 184 * scale); ctx.stroke();
+        } else {
+          ctx.fillStyle = '#1e1b18';
+          ctx.fillRect(-waistW, 162 * scale, waistW * 2, 7 * scale);
+          ctx.fillStyle = '#cbd5e1';
+          roundRect(ctx, -6 * scale, 163 * scale, 12 * scale, 5 * scale, 1.5 * scale);
+          ctx.fill();
+        }
       }
     }
 
