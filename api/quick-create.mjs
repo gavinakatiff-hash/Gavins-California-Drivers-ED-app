@@ -295,8 +295,8 @@ function isAudioLengthPlausible(bytes, contentType, text) {
 async function callKokoroTts(text, voiceKey) {
   const voiceId = KOKORO_VOICES[voiceKey] || KOKORO_VOICES.ava;
   const clean = smoothTextForSpeech(text);
-  // Pure 1.0x native duration speed (prevents Kokoro-82M from rushing or clipping short words/syllables!)
-  const res = await callGradioAudio(KOKORO_TTS_BASE, "speak", [clean, voiceId, 1.0, "wav"], 18000);
+  // Calm, poised 0.98x cadence so speakers sound articulate, educated, and unhurried with zero clipped words!
+  const res = await callGradioAudio(KOKORO_TTS_BASE, "speak", [clean, voiceId, 0.98, "wav"], 18000);
   if (!isAudioLengthPlausible(res.bytes, res.contentType, clean)) {
     throw new Error(`Kokoro audio unusually short (${res.bytes.byteLength} bytes for "${clean.slice(0, 30)}")`);
   }
@@ -441,7 +441,7 @@ export async function GET(request) {
 
   if (action === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v5.10",
+      engine: "quick-create-custom-animation-v5.11",
       free: true,
       ttsEngine: "kokoro-82m",
       illustratedScenes: 18,
@@ -595,16 +595,16 @@ export async function POST(request) {
         : /\b(2\s*(?:ppl|people|friends|guys|girls|men|women|coworkers|buddies)|two\s*(?:people|friends|guys|girls|men|women|coworkers)|talking|chatting|conversation|dialogue|interview|skit|podcast)\b/i.test(prompt);
 
       const sys = [
-        "You are an elite direct-response & viral UGC commercial scriptwriter who makes businesses clearly outperform their alternatives.",
+        "You are a top-tier direct-response strategist writing for an educated, seasoned industry veteran who has spent years in this exact field.",
         "Return ONLY valid JSON (no markdown fences) matching:",
         '{"brand":"' + (quotedBrand ? quotedBrand.replace(/"/g, '\\"') : 'Exact Name') + '","setting":"gondola|park-bench|car|beach|airplane|restaurant|salon|garage|space|library|cafe|gym|office|bakery|outdoor|home|street|studio","customBackground":"2-4 word place ONLY if prompt names a location outside the 18 built-ins else empty","musicVibe":"upbeat|lofi|hiphop|acoustic|tropical|cinematic|none","accentColor":"#hex","cta":"2-4 word action CTA","offerBadge":"short promo or trust badge","caption":"persuasive social caption + 4 hashtags","isDialogue":' + (isDialogueHint ? 'true' : 'false') + ',"cast":[{"name":"First Name","voice":"ava|emma|jenny|aria|michelle|guy|brian|christopher|eric|steffan"}],"appDemo":{"demoTitle":"Punchy proof title","steps":["Specific advantage 1","Specific advantage 2","Specific advantage 3"]},"scenes":[{"beat":"label","speakerIdx":0,"emotion":"happy|curious|surprised|excited|thinking","shot":"' + (isDialogueHint ? 'two-shot' : 'speaker-closeup') + '|phone-demo|cta-finale","demoStepIdx":0,"duration":' + perSceneSec + ',"narration":"natural spoken US English"}]}',
-        "Rules: 1) EXPLICIT COMPARATIVE ADVANTAGE (MANDATORY): Show specifically WHY this business beats what people normally settle for (slower shops, overpriced competitors, clunky tools, stale chains, DIY headaches) using concrete proof (time saved, better quality, zero hidden fees, comes to you, lasts longer) — NEVER vague fluff or corporate buzzwords. " +
+        "Rules: 1) EDUCATED INDUSTRY-VETERAN AUTHORITY & COMPARATIVE PROOF (MANDATORY): Sound like a knowledgeable specialist who has spent years in this exact space — calm, articulate, observant, and credible. Weave in 1-2 accurate domain-specific details (real craftsmanship, materials, workflow efficiency, consistency, or process) explained in clear spoken English, and prove specifically WHY this business outperforms standard competitors/alternatives. NEVER use juvenile slang or empty hype ('say less', 'bro', 'dude', 'unreal', 'no brainer', 'blew me away', 'game-changer', 'revolutionary'). " +
           (isDialogueHint
             ? "2) 2-PERSON DIALOGUE: Set isDialogue=true, provide 2 characters in cast with distinct voices, alternate speakerIdx 0 and 1, and keep strict continuity so nobody reacts to something not yet mentioned. "
             : "2) STRICT SOLO FIRST-PERSON POV: Set isDialogue=false, 1 character in cast, speakerIdx=0 on every scene. Talk straight to the camera in first person ('I' / 'we' talking to 'you'). NEVER speak in third person ('he', 'she', or own name) and NEVER reply as if an invisible second person spoke. ") +
           "3) NEVER echo meta-prompt instructions aloud. " +
           (quotedBrand ? `EXACT BRAND NAME: "${quotedBrand}" — use this exact spelling verbatim as brand and whenever spoken, never rename it. ` : "Use the exact brand/company name from the prompt verbatim — never rename it. ") +
-          "4) VOICE-CLEAN SPOKEN ENGLISH: Write smooth, natural conversational sentences with contractions (it's, don't, you'll), zero slashes or weird abbreviations (write 'twenty four seven', 'five star', 'sixty seconds', 'versus'), no ellipses, no tongue-twisters. NEVER say character names in narration and NEVER put 'Name:' or 'Host:' prefixes inside narration. Mention the brand 1-2 times naturally. On recommendations and CTAs always address the viewer with 'your' ('Start your ad today', 'Book your spot'), never 'start my ad', and spell 'ad' with one 'd'. Return exactly " + sceneCount + " scenes with cta-finale on the last scene."
+          "4) VOICE-CLEAN SPOKEN ENGLISH: Write poised, natural conversational sentences with contractions (it's, don't, you'll), zero slashes or weird abbreviations (write 'twenty four seven', 'five star', 'sixty seconds', 'versus'), no ellipses, no tongue-twisters. NEVER say character names in narration and NEVER put 'Name:' or 'Host:' prefixes inside narration. Mention the brand 1-2 times naturally. On recommendations and CTAs always address the viewer with 'your' ('Start your ad today', 'Book your spot'), never 'start my ad', and spell 'ad' with one 'd'. Return exactly " + sceneCount + " scenes with cta-finale on the last scene."
       ].join("\n");
 
       const brandNote = quotedBrand ? `\nExact company/product name (use verbatim): "${quotedBrand}"` : "";
