@@ -3,21 +3,51 @@
  *
  * Endpoints:
  *   GET  /api/quick-create?action=config  -> returns engine capabilities
- *   POST /api/quick-create action="tts"   -> 10 native English-only Microsoft en-US Neural voices
- *                                            (Ava, Emma, Jenny, Aria, Michelle, Guy, Brian, Christopher, Eric, Steffan)
- *                                            at natural rate=0 with same-voice retry + same-gender fallback
+ *   POST /api/quick-create action="tts"   -> Ultra-human neural voices:
+ *                                            Tier 1: KittenML KittenTTS-2 (10 curated English conversational/podcast voices, 24kHz WAV)
+ *                                            Tier 2: Supertone Supertonic-3 (10 human English voices F1-F5/M1-M5, WAV)
+ *                                            Tier 3: Microsoft en-US Neural safety net (MP3)
  *   POST /api/quick-create action="script"-> Free AI scriptwriter backup
  */
 
 export const maxDuration = 60;
 
+const KITTEN_TTS_BASE = "https://kittenml-kittentts-demo.hf.space";
+const SUPERTONIC_BASE = "https://arjunbroepic-supertonic-3-cpu.hf.space";
 const EDGE_TTS_BASE = "https://innoai-edge-tts-text-to-speech.hf.space";
 const POLLINATIONS_TEXT_URL = "https://text.pollinations.ai/openai";
 
-// Primary: English-ONLY en-US Neural voices. (Multilingual voices auto-detect language per line
-// and can drift into a foreign accent on short/brand-heavy lines — they're now last resort.)
-// Each chain retries the SAME voice first (so a character never changes voice mid-video),
-// then same-gender native US English voices, before ever touching Google TTS.
+// Tier 1: 10 curated warm, natural American conversational / podcast voices (KittenML KittenTTS-2, 24kHz WAV)
+const KITTEN_VOICES = {
+  ava: "chloe_en",         // Warm & bright young woman
+  emma: "molly_en",        // Friendly & casual woman
+  jenny: "daisy_en",       // Warm & clear woman
+  aria: "zoe_en",          // Energetic & expressive woman
+  michelle: "june_en",     // Smooth podcast host woman
+  guy: "dante_en",         // Casual American guy
+  andrew: "dante_en",      // Legacy alias
+  brian: "matthew_en",     // Friendly podcast host guy
+  christopher: "reid_en",  // Confident deep podcast guy
+  eric: "vincent_en",      // Warm conversational American guy
+  steffan: "milo_en",      // Crisp expressive guy
+};
+
+// Tier 2: Supertone Supertonic-3 human English voices (backup if KittenML restarts)
+const SUPERTONIC_VOICES = {
+  ava: "F1",
+  emma: "F2",
+  jenny: "F3",
+  aria: "F4",
+  michelle: "F5",
+  guy: "M1",
+  andrew: "M1",
+  brian: "M2",
+  christopher: "M3",
+  eric: "M4",
+  steffan: "M5",
+};
+
+// Tier 3: Native English-only Microsoft en-US Neural safety net
 const VOICE_CHAINS = {
   // 5 Native US English Female Voices
   ava: [
@@ -99,24 +129,24 @@ function jsonResponse(payload, status = 200) {
   });
 }
 
-async function callEdgeTtsOnce(text, voice, rate) {
+async function callGradioAudio(baseUrl, endpoint, data, timeoutMs = 18000) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 16000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const startRes = await fetch(`${EDGE_TTS_BASE}/gradio_api/call/tts_interface`, {
+    const startRes = await fetch(`${baseUrl}/gradio_api/call/${endpoint}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ data: [text, voice, rate, 0] }),
+      body: JSON.stringify({ data }),
       signal: controller.signal,
     });
-    if (!startRes.ok) throw new Error(`TTS queue error ${startRes.status}`);
+    if (!startRes.ok) throw new Error(`Gradio queue ${startRes.status}`);
     const { event_id } = await startRes.json();
-    if (!event_id) throw new Error("No TTS event_id returned");
+    if (!event_id) throw new Error("No event_id returned");
 
-    const sseRes = await fetch(`${EDGE_TTS_BASE}/gradio_api/call/tts_interface/${encodeURIComponent(event_id)}`, {
+    const sseRes = await fetch(`${baseUrl}/gradio_api/call/${endpoint}/${encodeURIComponent(event_id)}`, {
       signal: controller.signal,
     });
-    if (!sseRes.ok || !sseRes.body) throw new Error(`TTS stream error ${sseRes.status}`);
+    if (!sseRes.ok || !sseRes.body) throw new Error(`Gradio stream ${sseRes.status}`);
 
     const reader = sseRes.body.getReader();
     const decoder = new TextDecoder();
@@ -134,23 +164,44 @@ async function callEdgeTtsOnce(text, voice, rate) {
         if (line.startsWith("event:")) evt = line.slice(6).trim();
         else if (line.startsWith("data:") && evt === "complete") {
           const parsed = JSON.parse(line.slice(5).trim());
-          const first = Array.isArray(parsed) ? parsed[0] : parsed;
-          const url = (first && first.url) || (first && first.path ? `${EDGE_TTS_BASE}/gradio_api/file=${first.path}` : null);
-          if (!url) throw new Error("Edge-TTS returned empty audio");
+          const arr = Array.isArray(parsed) ? parsed : [parsed];
+          let url = null;
+          for (const item of arr) {
+            if (item && typeof item === "object" && (item.url || item.path)) {
+              url = item.url || `${baseUrl}/gradio_api/file=${item.path}`;
+              break;
+            }
+          }
+          if (!url) throw new Error("Empty audio payload");
           const audioRes = await fetch(url, { signal: controller.signal });
           if (!audioRes.ok) throw new Error(`Audio fetch ${audioRes.status}`);
           const bytes = new Uint8Array(await audioRes.arrayBuffer());
-          if (bytes.byteLength < 1000) throw new Error("Audio payload too small");
-          return bytes;
+          if (bytes.byteLength < 1000) throw new Error("Audio too small");
+          const isWav = bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
+          return { bytes, contentType: isWav ? "audio/wav" : "audio/mpeg" };
         } else if (line.startsWith("data:") && evt === "error") {
-          throw new Error("Edge-TTS synthesis error");
+          throw new Error("Gradio synthesis error");
         }
       }
     }
-    throw new Error("Edge-TTS stream closed early");
+    throw new Error("Gradio stream closed early");
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function callKittenTts(text, voiceKey) {
+  const voiceId = KITTEN_VOICES[voiceKey] || KITTEN_VOICES.ava;
+  return callGradioAudio(KITTEN_TTS_BASE, "synthesize", [text, "kitten-tts-2", voiceId, 1.05, "en"], 16000);
+}
+
+async function callSupertonicTts(text, voiceKey) {
+  const voiceId = SUPERTONIC_VOICES[voiceKey] || SUPERTONIC_VOICES.ava;
+  return callGradioAudio(SUPERTONIC_BASE, "generate_speech", [text, voiceId, "English"], 20000);
+}
+
+async function callEdgeTtsOnce(text, voice, rate) {
+  return callGradioAudio(EDGE_TTS_BASE, "tts_interface", [text, voice, rate, 0], 14000);
 }
 
 function splitChunksForGoogleTts(text, maxLen = 175) {
@@ -192,8 +243,9 @@ export async function GET(request) {
   const url = new URL(request.url);
   if (url.searchParams.get("action") === "config") {
     return jsonResponse({
-      engine: "quick-create-custom-animation-v3.6",
+      engine: "quick-create-custom-animation-v4.0",
       free: true,
+      ttsEngine: "kitten-tts-2",
       voices: Object.keys(VOICE_CHAINS).filter((v) => v !== "andrew"),
     });
   }
@@ -205,38 +257,74 @@ export async function POST(request) {
     const body = await request.json().catch(() => null);
     if (!body) return jsonResponse({ error: "Invalid JSON body" }, 400);
 
-    // 1. Natural Neural HD US English Voice (tries Multilingual HD -> Standard Neural -> Alternate Neural -> Google last resort)
+    // 1. Ultra-Human Conversational Voice Stack:
+    //    Tier 1: KittenML KittenTTS-2 (10 curated podcast/conversational WAV voices, retried once for consistency)
+    //    Tier 2: Supertone Supertonic-3 (10 human English WAV voices)
+    //    Tier 3: Microsoft en-US Neural safety net
+    //    Tier 4: Google TTS last resort
     if (body.action === "tts") {
       const text = String(body.text || "").replace(/\s+/g, " ").trim().slice(0, 600);
       if (!text) return jsonResponse({ error: "Missing narration text" }, 400);
       const voiceKey = String(body.voice || "ava").toLowerCase();
       const chain = VOICE_CHAINS[voiceKey] || VOICE_CHAINS.ava;
-      // Keep rate at 0 by default for natural human cadence (avoid robotic time-stretch!)
       const rate = Math.max(-10, Math.min(15, Number(body.rate) || 0));
 
-      let mp3Bytes = null;
-      let providerUsed = "edge-neural-hd";
+      let audioBytes = null;
+      let contentType = "audio/wav";
+      let providerUsed = "kitten-tts-2";
 
-      for (let i = 0; i < chain.length; i++) {
+      // Tier 1: KittenTTS-2 (try twice to preserve exact character voice on transient hiccups)
+      for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          mp3Bytes = await callEdgeTtsOnce(text, chain[i], rate);
-          providerUsed = chain[i] === chain[0] ? "edge-neural-en-us" : "edge-neural-en-us-alt";
+          const res = await callKittenTts(text, voiceKey);
+          audioBytes = res.bytes;
+          contentType = res.contentType;
+          providerUsed = "kitten-tts-2";
           break;
         } catch (err) {
-          console.warn(`[TTS ${chain[i]} failed]`, err.message);
-          await new Promise((r) => setTimeout(r, 350));
+          console.warn(`[KittenTTS attempt ${attempt + 1} failed]`, err.message);
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 350));
         }
       }
 
-      if (!mp3Bytes) {
-        providerUsed = "google-tts-last-resort";
-        mp3Bytes = await fetchGoogleFallbackMp3(text);
+      // Tier 2: Supertone Supertonic-3 human backup
+      if (!audioBytes) {
+        try {
+          const res = await callSupertonicTts(text, voiceKey);
+          audioBytes = res.bytes;
+          contentType = res.contentType;
+          providerUsed = "supertonic-3";
+        } catch (err) {
+          console.warn("[Supertonic-3 failed]", err.message);
+        }
       }
 
-      return new Response(mp3Bytes, {
+      // Tier 3: Edge-TTS native en-US Neural safety net
+      if (!audioBytes) {
+        for (let i = 0; i < Math.min(2, chain.length); i++) {
+          try {
+            const res = await callEdgeTtsOnce(text, chain[i], rate);
+            audioBytes = res.bytes;
+            contentType = res.contentType;
+            providerUsed = "edge-neural-en-us";
+            break;
+          } catch (err) {
+            console.warn(`[EdgeTTS ${chain[i]} failed]`, err.message);
+          }
+        }
+      }
+
+      // Tier 4: Google TTS last resort
+      if (!audioBytes) {
+        providerUsed = "google-tts-last-resort";
+        contentType = "audio/mpeg";
+        audioBytes = await fetchGoogleFallbackMp3(text);
+      }
+
+      return new Response(audioBytes, {
         status: 200,
         headers: {
-          "Content-Type": "audio/mpeg",
+          "Content-Type": contentType,
           "X-TTS-Provider": providerUsed,
           "Cache-Control": "no-store",
         },

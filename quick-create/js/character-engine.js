@@ -1401,14 +1401,14 @@
 
         const warmth = this.ctx.createBiquadFilter();
         warmth.type = 'lowshelf';
-        warmth.frequency.value = 230;
-        warmth.gain.value = 2.2;
+        warmth.frequency.value = 220;
+        warmth.gain.value = 1.4;
 
         const comp = this.ctx.createDynamicsCompressor();
-        comp.threshold.value = -16;
-        comp.ratio.value = 3;
-        comp.attack.value = 0.008;
-        comp.release.value = 0.14;
+        comp.threshold.value = -14;
+        comp.ratio.value = 2.2;
+        comp.attack.value = 0.01;
+        comp.release.value = 0.16;
 
         hp.connect(warmth);
         warmth.connect(comp);
