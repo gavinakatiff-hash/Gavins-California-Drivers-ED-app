@@ -4,11 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Gotta Go Faster — Heist Getaway</title>
-  <link rel="stylesheet" href="/gotta-go-faster/styles.css?v=10" />
+  <link rel="stylesheet" href="/gotta-go-faster/styles.css?v=11" />
 </head>
 <body>
   <div id="game-shell">
-    <canvas id="game-canvas" aria-label="Gotta Go Faster getaway chase canvas"></canvas>
+    <canvas id="game-canvas" aria-label="Gotta Go Faster 3D getaway chase canvas"></canvas>
+    <div id="police-vignette" class="police-vignette" aria-hidden="true"></div>
+    <div id="callout-layer" class="callout-layer" aria-hidden="true"></div>
+    <canvas id="minimap-canvas" class="minimap-canvas hidden" width="164" height="164" aria-label="City minimap"></canvas>
 
     <!-- In-Game Top HUD -->
     <header id="hud" class="hidden" aria-live="polite">
@@ -54,6 +57,7 @@
             <div class="nitro-bar-fill" id="hud-nitro-fill"></div>
           </div>
         </div>
+        <button id="btn-cam" class="icon-btn" type="button" title="Switch 3D Camera (C)" aria-label="Switch camera view">🎥</button>
         <button id="btn-music" class="icon-btn" type="button" title="Toggle Music (N)" aria-label="Toggle music">🎵</button>
         <button id="btn-mute" class="icon-btn" type="button" title="Mute All Sound (M)" aria-label="Mute sound">🔊</button>
         <button id="btn-pause" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause game">⏸</button>
@@ -97,8 +101,8 @@
       <div class="menu-panel">
         <div class="menu-top">
           <div class="title-block">
-            <div class="eyebrow">8-HEIST POLICE CHASE ARCADE</div>
-            <h1 class="game-title">GOTTA GO FASTER</h1>
+            <div class="eyebrow">3D OPEN-CITY POLICE CHASE ARCADE</div>
+            <h1 class="game-title">GOTTA GO FASTER 3D</h1>
             <p class="game-subtitle">
               Pick up your 3-person crew outside the target, outrun the police swarm, and make it to the safehouse before they catch you!
             </p>
@@ -125,7 +129,8 @@
           <span><kbd>↓</kbd> / <kbd>S</kbd> Brake / Reverse</span>
           <span><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd> Steer 90° Corners</span>
           <span><kbd>SHIFT</kbd> Handbrake <strong>DRIFT</strong></span>
-          <span><kbd>SPACE</kbd> Nitro Boost</span>
+          <span><kbd>SPACE</kbd> Nitro</span>
+          <span><kbd>C</kbd> Camera</span>
         </div>
 
         <div class="section-header">
@@ -289,7 +294,8 @@
     </section>
   </div>
 
-  <script src="/gotta-go-faster/audio.js?v=10"></script>
-  <script src="/gotta-go-faster/game.js?v=10"></script>
+  <script src="/gotta-go-faster/three.min.js?v=11"></script>
+  <script src="/gotta-go-faster/audio.js?v=11"></script>
+  <script src="/gotta-go-faster/game.js?v=11"></script>
 </body>
 </html>
