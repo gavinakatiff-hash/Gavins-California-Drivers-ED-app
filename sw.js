@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gavinakatiff-v94';
+const CACHE_NAME = 'gavinakatiff-v95';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

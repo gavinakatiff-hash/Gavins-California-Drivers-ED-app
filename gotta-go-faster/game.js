@@ -11,12 +11,15 @@
   const PIXELS_PER_METER = 10;
   const S = 1 / PIXELS_PER_METER; // px -> 3D world meters
 
-  // ================= 8 SCALING ROBBERIES =================
+  // ================= 8 SCALING ROBBERIES ACROSS 8 DISTINCT CITIES =================
   const HEISTS = [
     {
       id: 1,
       name: 'Corner Donut & Deli',
       emoji: '🍩',
+      cityType: 'suburbs',
+      cityName: 'Sunny Maple Suburbs',
+      cityIcon: '🏘️',
       destination: 'Alley Garage',
       destIcon: '🏚️',
       difficulty: 1,
@@ -34,23 +37,35 @@
       hasChopper: false,
       hasSwat: false,
       theme: {
-        sky: 0x1e293b,
-        fog: 0x192334,
-        fogDensity: 0.0042,
-        ground: '#16241f',
-        sidewalk: '#64748b',
-        road: '#1f2937',
+        weather: 'clear',
+        sky: 0x60a5fa,
+        fog: 0x93c5fd,
+        fogDensity: 0.0024,
+        ground: '#2d5a36',
+        sidewalk: '#cbd5e1',
+        road: '#334155',
         buildingColor: '#d97706',
         buildingAccent: '#fef08a',
         stripe: '#facc15',
-        sunColor: 0xffedd5,
-        maxH: 22,
+        sunColor: 0xfffbeb,
+        sunIntensity: 1.5,
+        hemiColor: 0xe0f2fe,
+        hemiIntensity: 1.15,
+        reflStrength: 0.14,
+        lampColor: 0xfef3c7,
+        lampConeOpacity: 0.03,
+        minH: 6,
+        maxH: 12,
+        blockPalette: [0xe7e5e4, 0xfef3c7, 0xfecaca, 0xdbeafe, 0xd1fae5, 0xfde68a],
       },
     },
     {
       id: 2,
       name: 'Quick-Mart Gas Station',
       emoji: '⛽',
+      cityType: 'sunset',
+      cityName: 'Sunset Palm Strip',
+      cityIcon: '🌴',
       destination: 'Rail Yard',
       destIcon: '🚂',
       difficulty: 2,
@@ -68,23 +83,35 @@
       hasChopper: false,
       hasSwat: false,
       theme: {
-        sky: 0x172554,
-        fog: 0x131e3d,
-        fogDensity: 0.0044,
-        ground: '#182230',
-        sidewalk: '#64748b',
-        road: '#1e2430',
+        weather: 'clear',
+        sky: 0x9a3412,
+        fog: 0x7c2d12,
+        fogDensity: 0.0036,
+        ground: '#451a03',
+        sidewalk: '#d6b48c',
+        road: '#27232c',
         buildingColor: '#ef4444',
-        buildingAccent: '#fca5a5',
-        stripe: '#fbbf24',
-        sunColor: 0xfef3c7,
-        maxH: 26,
+        buildingAccent: '#f472b6',
+        stripe: '#fb923c',
+        sunColor: 0xfdba74,
+        sunIntensity: 1.35,
+        hemiColor: 0xfed7aa,
+        hemiIntensity: 0.95,
+        reflStrength: 0.28,
+        lampColor: 0xf472b6,
+        lampConeOpacity: 0.12,
+        minH: 9,
+        maxH: 19,
+        blockPalette: [0xfed7aa, 0xfecdd3, 0xfde68a, 0xfdba74, 0xe9d5ff, 0xf5d0fe],
       },
     },
     {
       id: 3,
       name: 'Pawn & Gold Shop',
       emoji: '👑',
+      cityType: 'industrial',
+      cityName: 'Rustbelt Harbor',
+      cityIcon: '🏭',
       destination: 'River Docks',
       destIcon: '⚓',
       difficulty: 3,
@@ -102,23 +129,35 @@
       hasChopper: false,
       hasSwat: false,
       theme: {
-        sky: 0x1e1b4b,
-        fog: 0x171638,
+        weather: 'drizzle',
+        sky: 0x262220,
+        fog: 0x211d1a,
         fogDensity: 0.0046,
-        ground: '#1a2232',
-        sidewalk: '#52525b',
-        road: '#18181b',
+        ground: '#1c1917',
+        sidewalk: '#57534e',
+        road: '#1c1917',
         buildingColor: '#ca8a04',
         buildingAccent: '#fde047',
         stripe: '#f59e0b',
-        sunColor: 0xfde68a,
-        maxH: 32,
+        sunColor: 0xfcd34d,
+        sunIntensity: 0.95,
+        hemiColor: 0xd6d3d1,
+        hemiIntensity: 0.78,
+        reflStrength: 0.78,
+        lampColor: 0xf59e0b,
+        lampConeOpacity: 0.14,
+        minH: 11,
+        maxH: 26,
+        blockPalette: [0x9a3412, 0x7c2d12, 0x78350f, 0x57534e, 0x44403c, 0x854d0e],
       },
     },
     {
       id: 4,
       name: 'Downtown Jewelry Vault',
       emoji: '💎',
+      cityType: 'midtown',
+      cityName: 'Rainy Glass Midtown',
+      cityIcon: '🏙️',
       destination: 'Subway Tunnel',
       destIcon: '🚇',
       difficulty: 4,
@@ -136,9 +175,10 @@
       hasChopper: false,
       hasSwat: false,
       theme: {
+        weather: 'rain',
         sky: 0x0f172a,
         fog: 0x0d1526,
-        fogDensity: 0.0048,
+        fogDensity: 0.0046,
         ground: '#111a2b',
         sidewalk: '#64748b',
         road: '#111827',
@@ -146,13 +186,24 @@
         buildingAccent: '#7dd3fc',
         stripe: '#38bdf8',
         sunColor: 0xbae6fd,
-        maxH: 40,
+        sunIntensity: 1.0,
+        hemiColor: 0x93c5fd,
+        hemiIntensity: 0.85,
+        reflStrength: 1.0,
+        lampColor: 0xfef08a,
+        lampConeOpacity: 0.12,
+        minH: 18,
+        maxH: 44,
+        blockPalette: [0x475569, 0x334155, 0x3b4d6b, 0x1e3a5f, 0x52525b, 0x374151],
       },
     },
     {
       id: 5,
       name: 'Neon Arcade & Casino',
       emoji: '🎰',
+      cityType: 'cyber',
+      cityName: 'Neo-Tokyo Cyber',
+      cityIcon: '🌆',
       destination: 'Old Warehouse',
       destIcon: '🏭',
       difficulty: 5,
@@ -170,23 +221,36 @@
       hasChopper: false,
       hasSwat: true,
       theme: {
-        sky: 0x1a0b2e,
-        fog: 0x170a28,
-        fogDensity: 0.005,
+        weather: 'rain',
+        rainColor: 0xf0abfc,
+        sky: 0x1a0830,
+        fog: 0x160728,
+        fogDensity: 0.0048,
         ground: '#1b0f2e',
         sidewalk: '#4c1d95',
-        road: '#120f1d',
+        road: '#110c1c',
         buildingColor: '#c026d3',
         buildingAccent: '#f0abfc',
-        stripe: '#e879f9',
+        stripe: '#22d3ee',
         sunColor: 0xf5d0fe,
-        maxH: 46,
+        sunIntensity: 1.0,
+        hemiColor: 0xd8b4fe,
+        hemiIntensity: 0.9,
+        reflStrength: 1.0,
+        lampColor: 0x22d3ee,
+        lampConeOpacity: 0.14,
+        minH: 20,
+        maxH: 48,
+        blockPalette: [0x312e81, 0x4c1d95, 0x1e1b4b, 0x3b0764, 0x1e293b, 0x581c87],
       },
     },
     {
       id: 6,
       name: 'Grand Art Museum',
       emoji: '🖼️',
+      cityType: 'europe',
+      cityName: 'Old European Quarter',
+      cityIcon: '🏛️',
       destination: 'Harbor Ferry',
       destIcon: '⛴️',
       difficulty: 6,
@@ -204,23 +268,35 @@
       hasChopper: true,
       hasSwat: true,
       theme: {
-        sky: 0x0c1627,
-        fog: 0x0b1726,
-        fogDensity: 0.0048,
+        weather: 'drizzle',
+        sky: 0x102238,
+        fog: 0x0e1f33,
+        fogDensity: 0.0042,
         ground: '#102432',
-        sidewalk: '#64748b',
-        road: '#111827',
+        sidewalk: '#a8a29e',
+        road: '#1e2430',
         buildingColor: '#e2e8f0',
         buildingAccent: '#fbbf24',
-        stripe: '#facc15',
-        sunColor: 0xe2e8f0,
-        maxH: 50,
+        stripe: '#fde047',
+        sunColor: 0xfef3c7,
+        sunIntensity: 1.05,
+        hemiColor: 0xe2e8f0,
+        hemiIntensity: 0.92,
+        reflStrength: 0.72,
+        lampColor: 0xfde68a,
+        lampConeOpacity: 0.13,
+        minH: 13,
+        maxH: 23,
+        blockPalette: [0xfef3c7, 0xfde68a, 0xe7e5e4, 0xf5d0a9, 0xd6d3d1, 0xfef9c3],
       },
     },
     {
       id: 7,
       name: 'Central City Bank',
       emoji: '🏦',
+      cityType: 'winter',
+      cityName: 'Alpine Winter City',
+      cityIcon: '❄️',
       destination: 'Airstrip Hangar',
       destIcon: '✈️',
       difficulty: 7,
@@ -238,23 +314,35 @@
       hasChopper: true,
       hasSwat: true,
       theme: {
-        sky: 0x090d16,
-        fog: 0x0a101c,
-        fogDensity: 0.0048,
-        ground: '#121824',
-        sidewalk: '#475569',
-        road: '#0f141e',
-        buildingColor: '#10b981',
-        buildingAccent: '#a7f3d0',
-        stripe: '#fbbf24',
-        sunColor: 0xd1fae5,
-        maxH: 56,
+        weather: 'snow',
+        sky: 0x132640,
+        fog: 0x183252,
+        fogDensity: 0.0042,
+        ground: '#cbd5e1',
+        sidewalk: '#e2e8f0',
+        road: '#1e293b',
+        buildingColor: '#0ea5e9',
+        buildingAccent: '#e0f2fe',
+        stripe: '#38bdf8',
+        sunColor: 0xe0f2fe,
+        sunIntensity: 1.25,
+        hemiColor: 0xbae6fd,
+        hemiIntensity: 1.05,
+        reflStrength: 0.65,
+        lampColor: 0xe0f2fe,
+        lampConeOpacity: 0.12,
+        minH: 14,
+        maxH: 36,
+        blockPalette: [0xcbd5e1, 0x94a3b8, 0x64748b, 0xbfdbfe, 0xe2e8f0, 0x475569],
       },
     },
     {
       id: 8,
       name: 'Federal Gold Reserve',
       emoji: '🏛️',
+      cityType: 'citadel',
+      cityName: 'Capital Citadel',
+      cityIcon: '🦅',
       destination: 'Secret Helipad',
       destIcon: '🚁',
       difficulty: 8,
@@ -272,17 +360,27 @@
       hasChopper: true,
       hasSwat: true,
       theme: {
-        sky: 0x16080f,
-        fog: 0x170a10,
-        fogDensity: 0.0048,
+        weather: 'storm',
+        rainColor: 0xfde68a,
+        sky: 0x1d0710,
+        fog: 0x1c0811,
+        fogDensity: 0.0046,
         ground: '#1a0f14',
-        sidewalk: '#57534e',
-        road: '#0d0d12',
+        sidewalk: '#44403c',
+        road: '#0c0a0f',
         buildingColor: '#f59e0b',
         buildingAccent: '#fef08a',
-        stripe: '#fde047',
+        stripe: '#facc15',
         sunColor: 0xfecaca,
-        maxH: 62,
+        sunIntensity: 1.05,
+        hemiColor: 0xfca5a5,
+        hemiIntensity: 0.85,
+        reflStrength: 1.0,
+        lampColor: 0xfacc15,
+        lampConeOpacity: 0.14,
+        minH: 22,
+        maxH: 60,
+        blockPalette: [0x27272a, 0x3f3f46, 0x18181b, 0x451a03, 0x292524, 0x3f1d28],
       },
     },
   ];
@@ -743,12 +841,14 @@
     const safeX = nodeX(safeCol);
     const safeY = nodeY(safeRow);
 
-    const blockPalette = [0x475569, 0x334155, 0x52525b, 0x3f3f46, 0x3b4d6b, 0x4c4a75, 0x374151];
+    const blockPalette = heist.theme.blockPalette || [0x475569, 0x334155, 0x52525b, 0x3f3f46, 0x3b4d6b, 0x4c4a75, 0x374151];
+    const minH = heist.theme.minH || 10;
+    const maxH = heist.theme.maxH || 28;
     const blocks = new Map();
     for (let bx = minCol; bx < maxCol; bx++) {
       for (let by = minRow; by < maxRow; by++) {
         const isRobbery = bx === 0 && by === 0;
-        const height = isRobbery ? 13 : 10 + rand() * (heist.theme.maxH - 10);
+        const height = isRobbery ? 13 : minH + rand() * (maxH - minH);
         blocks.set(`${bx},${by}`, {
           bx,
           by,
@@ -897,9 +997,14 @@
     clearWorldGroup();
 
     const theme = heist.theme;
+    const cityType = heist.cityType || 'midtown';
     scene.background = new THREE.Color(theme.sky);
     scene.fog = new THREE.FogExp2(theme.fog, theme.fogDensity);
     sunLight.color.setHex(theme.sunColor);
+    sunLight.intensity = theme.sunIntensity || 1.05;
+    hemiLight.color.setHex(theme.hemiColor || 0xcbd5e1);
+    hemiLight.intensity = theme.hemiIntensity || 0.85;
+    gfx.setWeather(theme.weather || 'rain', theme.rainColor);
     gfx.setColorGradeForHeist(heist);
 
     const tileCols = city.maxCol - city.minCol + 2;
@@ -908,7 +1013,7 @@
     const centerX = (city.minCol + city.maxCol) * 0.5 * tileSize;
     const centerZ = (city.minRow + city.maxRow) * 0.5 * tileSize;
 
-    // 1. PBR Wet-Asphalt Road Plane (Albedo + Roughness Puddles + Bump) + Real-Time Planar Reflections!
+    // 1. PBR Road Plane (Albedo + Roughness Puddles/Dry/Snow + Bump) + Real-Time Planar Reflections!
     const roadPBR = gfx.createRoadPBRTextures(theme);
     roadPBR.map.repeat.set(tileCols, tileRows);
     roadPBR.roughnessMap.repeat.set(tileCols, tileRows);
@@ -929,7 +1034,7 @@
     groundMesh.position.set(centerX, 0, centerZ);
     worldGroup.add(groundMesh);
 
-    // Real-time Planar Reflection Overlay Shader (Fresnel + wet puddle mask + animated rain ripples!)
+    // Real-time Planar Reflection Overlay Shader (scaled by city wetness: dry daytime vs mirror rainy night!)
     const reflPlane = gfx.createPlanarReflectionOverlay(
       tileCols * tileSize,
       tileRows * tileSize,
@@ -937,7 +1042,8 @@
       centerZ,
       roadPBR.roughnessMap,
       tileCols,
-      tileRows
+      tileRows,
+      theme.reflStrength !== undefined ? theme.reflStrength : 1.0
     );
     worldGroup.add(reflPlane);
 
@@ -991,48 +1097,116 @@
       worldGroup.add(top);
     });
 
-    // 3. Multi-Tier Procedural Instancing: Sidewalks, PBR Skyscrapers, Penthouses, Neon Crowns, HVAC & Streetlamps!
+    // 3. Multi-Tier Procedural Instancing Tailored to Each City Biome (Roofs, Architecture, Flora & Street Props!)
     const nonRobberyBlocks = [];
     city.blocks.forEach((b) => { if (!b.isRobbery) nonRobberyBlocks.push(b); });
     const count = nonRobberyBlocks.length;
     const tmpCol = new THREE.Color();
 
     const swGeo = new THREE.BoxGeometry(BLOCK_W * S, 0.38, BLOCK_W * S);
-    const swMat = gfx.pbrMat(theme.sidewalk, 0.1, 0.82);
+    const swMat = gfx.pbrMat(theme.sidewalk, 0.1, 0.84);
     const swInst = new THREE.InstancedMesh(swGeo, swMat, count);
 
+    const cityBldPBR = gfx.createBuildingPBRTextures(cityType);
     const bldGeo = new THREE.BoxGeometry(1, 1, 1);
     const bldMat = new THREE.MeshStandardMaterial({
-      map: gfx.buildingPBR.map,
-      roughnessMap: gfx.buildingPBR.roughnessMap,
-      bumpMap: gfx.buildingPBR.bumpMap,
+      map: cityBldPBR.map,
+      roughnessMap: cityBldPBR.roughnessMap,
+      bumpMap: cityBldPBR.bumpMap,
       bumpScale: 0.25,
       emissive: new THREE.Color(0xffffff),
-      emissiveMap: gfx.buildingPBR.emissiveMap,
-      emissiveIntensity: 1.65, // lights up in the Emissive Bloom pass!
-      roughness: 0.72,
-      metalness: 0.28,
+      emissiveMap: cityBldPBR.emissiveMap,
+      emissiveIntensity: cityType === 'suburbs' ? 0.45 : cityType === 'cyber' ? 2.15 : 1.65,
+      roughness: cityType === 'midtown' || cityType === 'citadel' ? 0.45 : 0.72,
+      metalness: cityType === 'midtown' || cityType === 'citadel' ? 0.55 : 0.22,
     });
     const bldInst = new THREE.InstancedMesh(bldGeo, bldMat, count);
 
-    // Hard-surface setback upper penthouse tier + neon glowing rooftop crowns + HVAC units
-    const topTierInst = new THREE.InstancedMesh(bldGeo, bldMat, count);
-    const crownMat = gfx.pbrMat(theme.stripe, 0.2, 0.2, theme.stripe, 2.2);
-    const crownInst = new THREE.InstancedMesh(bldGeo, crownMat, count);
-    const hvacMat = gfx.pbrMat(0x475569, 0.65, 0.45);
-    const hvacInst = new THREE.InstancedMesh(bldGeo, hvacMat, count);
+    // City-Specific Roof Architecture (Pitched Gables, Copper Domes, Water Towers, Setbacks, Gold Spires!)
+    let roofInst = null;
+    let roofExtraInst = null;
+    if (cityType === 'suburbs' || cityType === 'winter') {
+      const pitchGeo = new THREE.ConeGeometry(0.76, 1, 4);
+      pitchGeo.rotateY(Math.PI / 4);
+      const pitchMat = cityType === 'winter'
+        ? gfx.pbrMat(0xf1f5f9, 0.08, 0.82) // snow-blanketed Alpine roofs!
+        : gfx.pbrMat(0x9a3412, 0.12, 0.85); // warm suburban shingled gable roofs!
+      roofInst = new THREE.InstancedMesh(pitchGeo, pitchMat, count);
+    } else if (cityType === 'europe') {
+      // Classical oxidized copper-green domes atop Old European limestone palazzos!
+      const domeGeo = new THREE.SphereGeometry(0.42, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+      const domeMat = gfx.pbrMat(0x2dd4bf, 0.58, 0.36);
+      roofInst = new THREE.InstancedMesh(domeGeo, domeMat, count);
+      const finialGeo = new THREE.ConeGeometry(0.28, 3.2, 6);
+      roofExtraInst = new THREE.InstancedMesh(finialGeo, gfx.pbrMat(0xfacc15, 0.85, 0.22), count);
+    } else if (cityType === 'industrial') {
+      // Rustbelt wooden/steel rooftop water towers & factory smokestacks!
+      const tankGeo = new THREE.CylinderGeometry(2.2, 2.2, 3.8, 10);
+      roofInst = new THREE.InstancedMesh(tankGeo, gfx.pbrMat(0x78350f, 0.2, 0.82), count);
+      const stackGeo = new THREE.CylinderGeometry(0.7, 1.0, 7.5, 8);
+      roofExtraInst = new THREE.InstancedMesh(stackGeo, gfx.pbrMat(0x44403c, 0.55, 0.65), count);
+    } else {
+      // Midtown / Sunset / Cyber / Citadel: setback upper tier + glowing crown + antenna spires!
+      roofInst = new THREE.InstancedMesh(bldGeo, bldMat, count);
+      const crownMat = gfx.pbrMat(theme.stripe, 0.2, 0.2, theme.stripe, cityType === 'cyber' ? 3.2 : 2.2);
+      roofExtraInst = new THREE.InstancedMesh(bldGeo, crownMat, count);
+    }
+
+    // Optional Towering Spires (Midtown & Capital Citadel) or Glowing Vertical Cyber Billboards (Neo-Tokyo)
+    let spireInst = null;
+    if (cityType === 'midtown' || cityType === 'citadel') {
+      const spGeo = new THREE.ConeGeometry(0.45, 9.5, 6);
+      const spMat = cityType === 'citadel'
+        ? gfx.pbrMat(0xfacc15, 0.9, 0.18, 0xf59e0b, 1.4)
+        : gfx.pbrMat(0xcbd5e1, 0.88, 0.22);
+      spireInst = new THREE.InstancedMesh(spGeo, spMat, count);
+    } else if (cityType === 'cyber') {
+      const bbGeo = new THREE.BoxGeometry(0.7, 11.5, 3.4);
+      const bbMat = gfx.pbrMat(0xf472b6, 0.2, 0.15, 0xec4899, 3.0);
+      spireInst = new THREE.InstancedMesh(bbGeo, bbMat, count);
+    }
+
+    // City-Specific Street Corner Flora & Props (Leafy Trees, Desert Palms, Snowy Pines, Cyber Holo-Totems, Industrial Barrels!)
+    let propTrunkInst = null;
+    let propTopInst = null;
+    let propAccentInst = null;
+    const propCount = count * 2;
+    if (cityType === 'suburbs' || cityType === 'europe') {
+      propTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.45, 4.4, 7), gfx.pbrMat(0x713f12, 0.05, 0.9), propCount);
+      const leafCol = cityType === 'suburbs' ? 0x16a34a : 0x15803d;
+      propTopInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(2.5, 1), gfx.pbrMat(leafCol, 0.05, 0.82), propCount);
+    } else if (cityType === 'sunset') {
+      // Tall desert palm trees lining Sunset Palm Strip!
+      propTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.42, 8.6, 7), gfx.pbrMat(0x92400e, 0.05, 0.9), propCount);
+      propTopInst = new THREE.InstancedMesh(new THREE.ConeGeometry(3.6, 2.2, 7), gfx.pbrMat(0x16a34a, 0.08, 0.78), propCount);
+      propAccentInst = new THREE.InstancedMesh(new THREE.ConeGeometry(2.6, 1.8, 7), gfx.pbrMat(0x22c55e, 0.08, 0.78), propCount);
+    } else if (cityType === 'winter') {
+      // Snow-dusted Alpine evergreen pine trees!
+      propTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28, 0.42, 2.6, 7), gfx.pbrMat(0x5c2d16, 0.05, 0.9), propCount);
+      propTopInst = new THREE.InstancedMesh(new THREE.ConeGeometry(2.4, 6.2, 7), gfx.pbrMat(0x14532d, 0.08, 0.85), propCount);
+      propAccentInst = new THREE.InstancedMesh(new THREE.ConeGeometry(1.75, 2.8, 7), gfx.pbrMat(0xf8fafc, 0.1, 0.75), propCount); // snowy pine top!
+    } else if (cityType === 'cyber') {
+      // Glowing cyan holographic street totems!
+      propTrunkInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.8, 5.4, 0.8), gfx.pbrMat(0x0f172a, 0.8, 0.25), propCount);
+      propTopInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, 3.6, 0.35), gfx.pbrMat(0x22d3ee, 0.1, 0.1, 0x06b6d4, 3.4), propCount);
+    } else if (cityType === 'industrial') {
+      // Weathered industrial oil drums / steel crates on corners
+      propTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.75, 0.75, 1.9, 8), gfx.pbrMat(0xb91c1c, 0.45, 0.55), propCount);
+      propTopInst = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 1.8, 2.2), gfx.pbrMat(0x78350f, 0.2, 0.85), propCount);
+    }
 
     // Instanced Streetlamp Poles + Emissive Lamps + Volumetric Streetlamp Fog Cones!
+    const lampHex = theme.lampColor || 0xfef08a;
     const poleGeo = new THREE.CylinderGeometry(0.16, 0.22, 8.2, 6);
-    const poleMat = gfx.pbrMat(0x1e293b, 0.85, 0.3);
-    const lampBulbGeo = new THREE.BoxGeometry(1.1, 0.28, 0.65);
-    const lampBulbMat = gfx.pbrMat(0xfef08a, 0.1, 0.1, 0xfef08a, 3.4);
+    const poleMat = gfx.pbrMat(cityType === 'europe' ? 0x292524 : 0x1e293b, 0.85, 0.3);
+    const lampBulbGeo = cityType === 'europe' ? new THREE.SphereGeometry(0.55, 8, 6) : new THREE.BoxGeometry(1.1, 0.28, 0.65);
+    const lampBulbMat = gfx.pbrMat(lampHex, 0.1, 0.1, lampHex, cityType === 'suburbs' ? 0.6 : 3.4);
     const lampConeGeo = new THREE.ConeGeometry(4.4, 8.2, 10, 1, true);
-    const lampConeMat = gfx.createVolumetricMaterial(0xfde68a, 0.11);
+    const lampConeMat = gfx.createVolumetricMaterial(lampHex, theme.lampConeOpacity !== undefined ? theme.lampConeOpacity : 0.11);
 
-    const lampInst = new THREE.InstancedMesh(poleGeo, poleMat, count * 2);
-    const bulbInst = new THREE.InstancedMesh(lampBulbGeo, lampBulbMat, count * 2);
-    const coneInst = new THREE.InstancedMesh(lampConeGeo, lampConeMat, count * 2);
+    const lampInst = new THREE.InstancedMesh(poleGeo, poleMat, propCount);
+    const bulbInst = new THREE.InstancedMesh(lampBulbGeo, lampBulbMat, propCount);
+    const coneInst = new THREE.InstancedMesh(lampConeGeo, lampConeMat, propCount);
 
     nonRobberyBlocks.forEach((b, idx) => {
       const cx = (b.bx * STRIDE + ROAD_W / 2 + BLOCK_W / 2) * S;
@@ -1052,28 +1226,61 @@
       tmpCol.setHex(b.colorHex);
       bldInst.setColorAt(idx, tmpCol);
 
-      // Upper hard-surface setback tier
-      const tierH = b.height * 0.26;
-      const tierW = bw * 0.64;
-      dummy.position.set(cx, b.height + 0.38 + tierH * 0.5, cz);
-      dummy.scale.set(tierW, tierH, tierW);
-      dummy.updateMatrix();
-      topTierInst.setMatrixAt(idx, dummy.matrix);
-      topTierInst.setColorAt(idx, tmpCol);
+      // City-Specific Roof Placement
+      if (cityType === 'suburbs' || cityType === 'winter') {
+        const rh = cityType === 'suburbs' ? 4.4 : 5.2;
+        dummy.position.set(cx, b.height + 0.38 + rh * 0.5, cz);
+        dummy.scale.set(bw, rh, bw);
+        dummy.updateMatrix();
+        roofInst.setMatrixAt(idx, dummy.matrix);
+      } else if (cityType === 'europe') {
+        dummy.position.set(cx, b.height + 0.38, cz);
+        dummy.scale.set(bw, bw * 0.55, bw);
+        dummy.updateMatrix();
+        roofInst.setMatrixAt(idx, dummy.matrix);
+        dummy.position.set(cx, b.height + 0.38 + bw * 0.24 + 1.4, cz);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        roofExtraInst.setMatrixAt(idx, dummy.matrix);
+      } else if (cityType === 'industrial') {
+        dummy.position.set(cx - bw * 0.18, b.height + 0.38 + 2.2, cz - bw * 0.18);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        roofInst.setMatrixAt(idx, dummy.matrix);
+        dummy.position.set(cx + bw * 0.22, b.height + 0.38 + 3.6, cz + bw * 0.2);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        roofExtraInst.setMatrixAt(idx, dummy.matrix);
+      } else {
+        const tierH = b.height * 0.26;
+        const tierW = bw * 0.64;
+        dummy.position.set(cx, b.height + 0.38 + tierH * 0.5, cz);
+        dummy.scale.set(tierW, tierH, tierW);
+        dummy.updateMatrix();
+        roofInst.setMatrixAt(idx, dummy.matrix);
+        roofInst.setColorAt(idx, tmpCol);
 
-      // Emissive neon rooftop trim bar (blooms against rainy night sky!)
-      dummy.position.set(cx, b.height + 0.38 + tierH + 0.22, cz);
-      dummy.scale.set(tierW + 0.35, 0.36, tierW + 0.35);
-      dummy.updateMatrix();
-      crownInst.setMatrixAt(idx, dummy.matrix);
+        dummy.position.set(cx, b.height + 0.38 + tierH + 0.22, cz);
+        dummy.scale.set(tierW + 0.35, 0.38, tierW + 0.35);
+        dummy.updateMatrix();
+        roofExtraInst.setMatrixAt(idx, dummy.matrix);
 
-      // Rooftop HVAC box
-      dummy.position.set(cx + tierW * 0.2, b.height + 0.38 + tierH + 1.0, cz - tierW * 0.2);
-      dummy.scale.set(3.2, 1.5, 2.4);
-      dummy.updateMatrix();
-      hvacInst.setMatrixAt(idx, dummy.matrix);
+        if (spireInst) {
+          if (cityType === 'cyber') {
+            dummy.position.set(cx - bw * 0.52, Math.min(b.height * 0.62, 16), cz);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            spireInst.setMatrixAt(idx, dummy.matrix);
+          } else {
+            dummy.position.set(cx, b.height + 0.38 + tierH + 5.0, cz);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            spireInst.setMatrixAt(idx, dummy.matrix);
+          }
+        }
+      }
 
-      // Two corner streetlamps per city block with volumetric fog light shafts!
+      // Two corner streetlamps + two opposite-corner flora/props per city block!
       const halfBlock = BLOCK_W * S * 0.5 - 1.2;
       [
         [cx - halfBlock, cz - halfBlock],
@@ -1093,9 +1300,38 @@
         dummy.updateMatrix();
         coneInst.setMatrixAt(li, dummy.matrix);
       });
+
+      if (propTrunkInst && propTopInst) {
+        [
+          [cx + halfBlock, cz - halfBlock],
+          [cx - halfBlock, cz + halfBlock],
+        ].forEach(([px, pz], k) => {
+          const pi = idx * 2 + k;
+          dummy.scale.set(1, 1, 1);
+          if (cityType === 'suburbs' || cityType === 'europe') {
+            dummy.position.set(px, 2.4, pz); dummy.updateMatrix(); propTrunkInst.setMatrixAt(pi, dummy.matrix);
+            dummy.position.set(px, 5.6, pz); dummy.updateMatrix(); propTopInst.setMatrixAt(pi, dummy.matrix);
+          } else if (cityType === 'sunset') {
+            dummy.position.set(px, 4.5, pz); dummy.updateMatrix(); propTrunkInst.setMatrixAt(pi, dummy.matrix);
+            dummy.position.set(px, 8.6, pz); dummy.updateMatrix(); propTopInst.setMatrixAt(pi, dummy.matrix);
+            dummy.position.set(px, 9.6, pz); dummy.updateMatrix(); propAccentInst.setMatrixAt(pi, dummy.matrix);
+          } else if (cityType === 'winter') {
+            dummy.position.set(px, 1.5, pz); dummy.updateMatrix(); propTrunkInst.setMatrixAt(pi, dummy.matrix);
+            dummy.position.set(px, 5.2, pz); dummy.updateMatrix(); propTopInst.setMatrixAt(pi, dummy.matrix);
+            dummy.position.set(px, 7.1, pz); dummy.updateMatrix(); propAccentInst.setMatrixAt(pi, dummy.matrix);
+          } else if (cityType === 'cyber') {
+            dummy.position.set(px, 2.9, pz); dummy.updateMatrix(); propTrunkInst.setMatrixAt(pi, dummy.matrix);
+            dummy.position.set(px, 5.2, pz); dummy.updateMatrix(); propTopInst.setMatrixAt(pi, dummy.matrix);
+          } else if (cityType === 'industrial') {
+            dummy.position.set(px, 1.2, pz); dummy.updateMatrix(); propTrunkInst.setMatrixAt(pi, dummy.matrix);
+            dummy.position.set(px + (k === 0 ? -1.4 : 1.4), 1.2, pz); dummy.updateMatrix(); propTopInst.setMatrixAt(pi, dummy.matrix);
+          }
+        });
+      }
     });
 
-    [swInst, bldInst, topTierInst, crownInst, hvacInst, lampInst, bulbInst, coneInst].forEach((inst) => {
+    [swInst, bldInst, roofInst, roofExtraInst, spireInst, propTrunkInst, propTopInst, propAccentInst, lampInst, bulbInst, coneInst].forEach((inst) => {
+      if (!inst) return;
       inst.instanceMatrix.needsUpdate = true;
       if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
       worldGroup.add(inst);
@@ -1536,7 +1772,8 @@
             <span class="heist-emoji">${h.emoji}</span>
             <span class="heist-name">${h.name}</span>
           </div>
-          <div class="heist-route" style="margin-top:6px;">
+          <div class="heist-city-tag">${h.cityIcon} ${h.cityName}</div>
+          <div class="heist-route" style="margin-top:4px;">
             Escape to <strong>${h.destIcon} ${h.destination}</strong> (${distM}m away)
           </div>
           <div class="heist-stars" style="margin-top:5px;" title="Difficulty ${h.difficulty}/8">${stars}</div>
@@ -1992,7 +2229,7 @@
     minimapCanvas.classList.remove('hidden');
     els.turnWarning.classList.add('hidden');
     els.driftMeter.classList.add('hidden');
-    els.hudHeistNum.textContent = `HEIST ${heist.id}/8`;
+    els.hudHeistNum.textContent = `HEIST ${heist.id}/8 • ${heist.cityName.toUpperCase()}`;
     els.hudHeistName.textContent = heist.name;
     els.hudCrewCount.textContent = '0/3';
     els.hudCoins.textContent = '0';

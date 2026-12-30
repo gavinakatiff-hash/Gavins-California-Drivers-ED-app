@@ -10,8 +10,10 @@
     let H = window.innerHeight;
     let ultraMode = true; // true = all AAA effects, false = lighter high-FPS fallback
 
-    // ================= 1. PROCEDURAL PMREM ENVIRONMENT MAP (PBR Reflections) =================
-    function buildCityEnvMap() {
+    // ================= 1. PER-CITY PROCEDURAL PMREM ENVIRONMENT MAPS (PBR Reflections) =================
+    const cityEnvCache = {};
+    function buildCityEnvMap(cityType = 'midtown') {
+      if (cityEnvCache[cityType]) return cityEnvCache[cityType];
       const envScene = new THREE.Scene();
       const skyGeo = new THREE.SphereGeometry(50, 24, 16);
       const c = document.createElement('canvas');
@@ -19,21 +21,36 @@
       c.height = 256;
       const g = c.getContext('2d');
 
+      const palettes = {
+        suburbs:    ['#2563eb', '#60a5fa', '#bae6fd', '#fef3c7', '#64748b', '#334155'],
+        sunset:     ['#311042', '#9d174d', '#ea580c', '#fde047', '#451a03', '#1c1917'],
+        industrial: ['#1c1917', '#44403c', '#78350f', '#f59e0b', '#292524', '#0c0a09'],
+        midtown:    ['#070b18', '#172554', '#1e3a8a', '#38bdf8', '#1e293b', '#090d16'],
+        cyber:      ['#120524', '#4c1d95', '#a21caf', '#22d3ee', '#1e1b4b', '#090514'],
+        europe:     ['#0c1a2e', '#1e3a5f', '#334155', '#fde68a', '#1e293b', '#0b1120'],
+        winter:     ['#0c192c', '#1e3a5f', '#38bdf8', '#e0f2fe', '#475569', '#1e293b'],
+        citadel:    ['#1c050a', '#450a0a', '#991b1b', '#facc15', '#1c1917', '#09090b'],
+      };
+      const p = palettes[cityType] || palettes.midtown;
       const grad = g.createLinearGradient(0, 0, 0, 256);
-      grad.addColorStop(0.0, '#070b18');
-      grad.addColorStop(0.38, '#172554');
-      grad.addColorStop(0.52, '#3b1d5a');
-      grad.addColorStop(0.6, '#f97316');
-      grad.addColorStop(0.7, '#1e293b');
-      grad.addColorStop(1.0, '#090d16');
+      grad.addColorStop(0.0, p[0]);
+      grad.addColorStop(0.36, p[1]);
+      grad.addColorStop(0.52, p[2]);
+      grad.addColorStop(0.60, p[3]);
+      grad.addColorStop(0.72, p[4]);
+      grad.addColorStop(1.0, p[5]);
       g.fillStyle = grad;
       g.fillRect(0, 0, 512, 256);
 
-      // Bright city skyline reflection bands for metallic clearcoat highlights!
+      // Skyline / sun reflection strips for metallic car clearcoat highlights
       for (let i = 0; i < 64; i++) {
         const x = (i * 19) % 512;
         const h = 14 + ((i * 37) % 34);
-        g.fillStyle = i % 3 === 0 ? 'rgba(253, 224, 71, 0.7)' : i % 3 === 1 ? 'rgba(56, 189, 248, 0.7)' : 'rgba(244, 114, 182, 0.6)';
+        g.fillStyle = cityType === 'suburbs' ? 'rgba(255,255,255,0.65)' :
+                      cityType === 'sunset'  ? (i % 2 ? 'rgba(253,224,71,0.75)' : 'rgba(244,114,182,0.7)') :
+                      cityType === 'winter'  ? 'rgba(224,242,254,0.75)' :
+                      cityType === 'cyber'   ? (i % 2 ? 'rgba(232,121,249,0.8)' : 'rgba(34,211,238,0.8)') :
+                      i % 3 === 0 ? 'rgba(253, 224, 71, 0.7)' : i % 3 === 1 ? 'rgba(56, 189, 248, 0.7)' : 'rgba(244, 114, 182, 0.6)';
         g.fillRect(x, 128 - h * 0.5, 6, h);
       }
 
@@ -48,11 +65,16 @@
       envTex.dispose();
       skyGeo.dispose();
       skyMat.dispose();
+      cityEnvCache[cityType] = envRT.texture;
       return envRT.texture;
     }
 
-    const envMap = buildCityEnvMap();
+    const envMap = buildCityEnvMap('midtown');
     scene.environment = envMap;
+
+    function setCityEnvironment(cityType) {
+      scene.environment = buildCityEnvMap(cityType || 'midtown');
+    }
 
     // ================= 2. PROCEDURAL PBR TEXTURES & WEATHERING DECALS =================
     function createRoadPBRTextures(theme) {
@@ -112,27 +134,43 @@
         ag.stroke(); bg.stroke();
       }
 
-      // Rain puddles baked into Roughness map (glossy smooth dark patches on road!)
-      for (let p = 0; p < 16; p++) {
-        const onVert = p % 2 === 0;
-        const px = onVert ? (rnd() < 0.5 ? 25 + rnd() * 55 : sz - 25 - rnd() * 55) : rnd() * sz;
-        const py = onVert ? rnd() * sz : (rnd() < 0.5 ? 25 + rnd() * 55 : sz - 25 - rnd() * 55);
-        const rx = 24 + rnd() * 34;
-        const ry = 18 + rnd() * 28;
-        const grad = rg.createRadialGradient(px, py, 2, px, py, Math.max(rx, ry));
-        grad.addColorStop(0, '#0a0a0a'); // mirror wet puddle!
-        grad.addColorStop(0.65, '#262626');
-        grad.addColorStop(1, 'rgba(168,168,168,0)');
-        rg.fillStyle = grad;
-        rg.beginPath();
-        rg.ellipse(px, py, rx, ry, rnd() * Math.PI, 0, Math.PI * 2);
-        rg.fill();
+      // Weathering puddles (wet/rainy/stormy cities) OR snow-dusted icy edges (Alpine Winter) OR dry sunlit asphalt (Suburbs/Sunset)
+      const isDry = theme.weather === 'clear';
+      const isSnow = theme.weather === 'snow';
+      if (!isDry) {
+        const puddleCount = isSnow ? 12 : 16;
+        for (let p = 0; p < puddleCount; p++) {
+          const onVert = p % 2 === 0;
+          const px = onVert ? (rnd() < 0.5 ? 25 + rnd() * 55 : sz - 25 - rnd() * 55) : rnd() * sz;
+          const py = onVert ? rnd() * sz : (rnd() < 0.5 ? 25 + rnd() * 55 : sz - 25 - rnd() * 55);
+          const rx = 24 + rnd() * 34;
+          const ry = 18 + rnd() * 28;
+          const grad = rg.createRadialGradient(px, py, 2, px, py, Math.max(rx, ry));
+          grad.addColorStop(0, isSnow ? '#1e1e1e' : '#0a0a0a');
+          grad.addColorStop(0.65, '#2c2c2c');
+          grad.addColorStop(1, 'rgba(168,168,168,0)');
+          rg.fillStyle = grad;
+          rg.beginPath();
+          rg.ellipse(px, py, rx, ry, rnd() * Math.PI, 0, Math.PI * 2);
+          rg.fill();
 
-        // Darken wet puddle slightly in albedo
-        ag.fillStyle = 'rgba(5, 10, 18, 0.24)';
-        ag.beginPath();
-        ag.ellipse(px, py, rx * 0.85, ry * 0.85, 0, 0, Math.PI * 2);
-        ag.fill();
+          ag.fillStyle = isSnow ? 'rgba(224, 242, 254, 0.22)' : 'rgba(5, 10, 18, 0.24)';
+          ag.beginPath();
+          ag.ellipse(px, py, rx * 0.85, ry * 0.85, 0, 0, Math.PI * 2);
+          ag.fill();
+        }
+      } else {
+        rg.fillStyle = '#dcdcdc'; // dry matte sunlit asphalt
+        rg.fillRect(0, 0, sz, sz);
+      }
+
+      // Snow drifts along curb edges in Alpine Winter City!
+      if (isSnow) {
+        ag.fillStyle = 'rgba(241, 245, 249, 0.72)';
+        ag.fillRect(pad - 12, pad - 12, sz - (pad - 12) * 2, 14);
+        ag.fillRect(pad - 12, sz - pad - 2, sz - (pad - 12) * 2, 14);
+        ag.fillRect(pad - 12, pad - 12, 14, sz - (pad - 12) * 2);
+        ag.fillRect(sz - pad - 2, pad - 12, 14, sz - (pad - 12) * 2);
       }
 
       // Dashed yellow street centerlines
@@ -190,7 +228,9 @@
       };
     }
 
-    function createBuildingPBRTextures() {
+    const cityBuildingPBRCache = {};
+    function createBuildingPBRTextures(cityType = 'midtown') {
+      if (cityBuildingPBRCache[cityType]) return cityBuildingPBRCache[cityType];
       const w = 256, h = 512;
       const alb = document.createElement('canvas'); alb.width = w; alb.height = h;
       const ag = alb.getContext('2d');
@@ -201,70 +241,148 @@
       const emi = document.createElement('canvas'); emi.width = w; emi.height = h;
       const eg = emi.getContext('2d');
 
-      // Architectural concrete/steel curtain wall + street-level grime weathering gradient!
+      const styleWalls = {
+        suburbs:    ['#e7e5e4', '#d6d3d1', '#78716c'], // warm stucco / suburban brick base
+        sunset:     ['#fed7aa', '#fdba74', '#9a3412'], // terracotta & desert stucco
+        industrial: ['#7c2d12', '#572211', '#1c1917'], // weathered rustbelt red brick
+        midtown:    ['#475569', '#334155', '#141922'], // sleek glass/steel skyscrapers
+        cyber:      ['#1e1b4b', '#0f172a', '#090514'], // obsidian cyberpunk megatowers
+        europe:     ['#fef3c7', '#e7e5e4', '#78716c'], // baroque cream limestone
+        winter:     ['#cbd5e1', '#64748b', '#1e293b'], // frosted alpine granite
+        citadel:    ['#27272a', '#18181b', '#09090b'], // obsidian & gold monoliths
+      };
+      const sw = styleWalls[cityType] || styleWalls.midtown;
+
       const wallGrad = ag.createLinearGradient(0, 0, 0, h);
-      wallGrad.addColorStop(0, '#475569');
-      wallGrad.addColorStop(0.72, '#334155');
-      wallGrad.addColorStop(1, '#141922'); // weathered grime near street base!
+      wallGrad.addColorStop(0, sw[0]);
+      wallGrad.addColorStop(0.72, sw[1]);
+      wallGrad.addColorStop(1, sw[2]);
       ag.fillStyle = wallGrad;
       ag.fillRect(0, 0, w, h);
 
-      rg.fillStyle = '#c8c8c8'; // matte concrete pillars
+      rg.fillStyle = cityType === 'midtown' || cityType === 'citadel' ? '#707070' : '#c8c8c8';
       rg.fillRect(0, 0, w, h);
       bg.fillStyle = '#9a9a9a';
       bg.fillRect(0, 0, w, h);
       eg.fillStyle = '#000000';
       eg.fillRect(0, 0, w, h);
 
-      // Vertical hard-surface mullions & spandrel ledges
+      // Architectural texture details unique to each city type!
+      if (cityType === 'industrial' || cityType === 'suburbs') {
+        // Brick mortar horizontal courses
+        ag.fillStyle = 'rgba(0,0,0,0.16)';
+        bg.fillStyle = '#686868';
+        for (let y = 0; y < h; y += 12) {
+          ag.fillRect(0, y, w, 2);
+          bg.fillRect(0, y, w, 2);
+        }
+      } else if (cityType === 'sunset') {
+        // Art-Deco horizontal pastel bands
+        for (let y = 40; y < h; y += 84) {
+          ag.fillStyle = 'rgba(244, 114, 182, 0.35)';
+          ag.fillRect(0, y, w, 8);
+          eg.fillStyle = 'rgba(244, 114, 182, 0.35)';
+          eg.fillRect(0, y, w, 6);
+        }
+      } else if (cityType === 'europe') {
+        // Carved limestone block courses & classical pilasters
+        ag.strokeStyle = 'rgba(120, 113, 108, 0.35)';
+        ag.lineWidth = 2;
+        for (let y = 0; y < h; y += 32) {
+          ag.beginPath(); ag.moveTo(0, y); ag.lineTo(w, y); ag.stroke();
+        }
+      } else if (cityType === 'citadel') {
+        // Brushed gold vertical monolithic ribs
+        for (let x = 0; x < w; x += 32) {
+          ag.fillStyle = '#ca8a04';
+          ag.fillRect(x, 0, 5, h);
+          rg.fillStyle = '#303030';
+          rg.fillRect(x, 0, 5, h);
+          eg.fillStyle = 'rgba(250, 204, 21, 0.35)';
+          eg.fillRect(x + 1, 0, 3, h);
+        }
+      }
+
+      // Vertical mullions
       for (let x = 0; x < w; x += 32) {
-        ag.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        ag.fillStyle = 'rgba(15, 23, 42, 0.25)';
         ag.fillRect(x, 0, 4, h);
         bg.fillStyle = '#d8d8d8';
         bg.fillRect(x, 0, 4, h);
       }
 
-      // Weathering vertical rain water streaks on facade
-      ag.fillStyle = 'rgba(8, 12, 20, 0.14)';
-      for (let i = 0; i < 24; i++) {
-        ag.fillRect((i * 29) % w, 0, 3 + (i % 4), h);
+      // Weathering streaks (rainy/industrial cities) OR snow ledges (winter)
+      if (cityType === 'winter') {
+        ag.fillStyle = 'rgba(248, 250, 252, 0.85)';
+        for (let y = 14; y < h - 30; y += 28) ag.fillRect(0, y - 5, w, 4);
+      } else if (cityType !== 'suburbs' && cityType !== 'sunset') {
+        ag.fillStyle = 'rgba(8, 12, 20, 0.14)';
+        for (let i = 0; i < 24; i++) ag.fillRect((i * 29) % w, 0, 3 + (i % 4), h);
       }
 
-      // Glass windows: glossy low roughness + selective glowing emissive map for bloom!
-      let s = 7771;
+      // Windows & city-specific emissive lighting
+      let s = 7771 + cityType.length * 131;
       const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
       for (let y = 18; y < h - 36; y += 28) {
-        // Floor ledge bump
         bg.fillStyle = '#e5e5e5';
         bg.fillRect(0, y - 5, w, 3);
         for (let x = 8; x < w - 10; x += 32) {
-          // Glossy recessed glass pane
           rg.fillStyle = '#181818';
           rg.fillRect(x, y, 20, 17);
           bg.fillStyle = '#404040';
           bg.fillRect(x, y, 20, 17);
 
           const roll = rnd();
-          if (roll < 0.28) {
-            ag.fillStyle = '#fef08a';
-            eg.fillStyle = '#fde047';
+          if (cityType === 'suburbs') {
+            // Crisp bright daytime reflective sky-blue glass + cozy interior hints
+            ag.fillStyle = roll < 0.25 ? '#fef9c3' : '#38bdf8';
             ag.fillRect(x, y, 20, 17);
-            eg.fillRect(x + 1, y + 1, 18, 15);
-          } else if (roll < 0.42) {
-            ag.fillStyle = '#7dd3fc';
-            eg.fillStyle = '#38bdf8';
+            if (roll < 0.15) { eg.fillStyle = '#fde68a'; eg.fillRect(x + 2, y + 2, 16, 13); }
+          } else if (cityType === 'sunset') {
+            // Golden-hour orange-reflecting glass & warm resort lights
+            ag.fillStyle = roll < 0.35 ? '#fde047' : '#fb923c';
             ag.fillRect(x, y, 20, 17);
-            eg.fillRect(x + 1, y + 1, 18, 15);
-          } else if (roll < 0.47) {
-            ag.fillStyle = '#f0abfc';
-            eg.fillStyle = '#e879f9';
-            ag.fillRect(x, y, 20, 17);
-            eg.fillRect(x + 1, y + 1, 18, 15);
+            if (roll < 0.3) { eg.fillStyle = '#fbbf24'; eg.fillRect(x + 2, y + 2, 16, 13); }
+          } else if (cityType === 'cyber') {
+            // Blazing magenta/cyan/gold cyberpunk neon panes
+            if (roll < 0.26) { ag.fillStyle = '#f0abfc'; eg.fillStyle = '#e879f9'; ag.fillRect(x, y, 20, 17); eg.fillRect(x + 1, y + 1, 18, 15); }
+            else if (roll < 0.52) { ag.fillStyle = '#67e8f9'; eg.fillStyle = '#06b6d4'; ag.fillRect(x, y, 20, 17); eg.fillRect(x + 1, y + 1, 18, 15); }
+            else if (roll < 0.62) { ag.fillStyle = '#fde047'; eg.fillStyle = '#facc15'; ag.fillRect(x, y, 20, 17); eg.fillRect(x + 1, y + 1, 18, 15); }
+            else { ag.fillStyle = '#090514'; ag.fillRect(x, y, 20, 17); }
+          } else if (cityType === 'europe') {
+            // Classical arched windows with warm golden lantern glow
+            ag.fillStyle = roll < 0.42 ? '#fef08a' : '#1e293b';
+            ag.beginPath(); ag.arc(x + 10, y + 7, 9, Math.PI, 0); ag.lineTo(x + 19, y + 18); ag.lineTo(x + 1, y + 18); ag.closePath(); ag.fill();
+            if (roll < 0.42) {
+              eg.fillStyle = '#fbbf24';
+              eg.beginPath(); eg.arc(x + 10, y + 7, 8, Math.PI, 0); eg.lineTo(x + 18, y + 17); eg.lineTo(x + 2, y + 17); eg.closePath(); eg.fill();
+            }
+          } else if (cityType === 'citadel') {
+            // Dramatic gold & crimson illuminated slits
+            if (roll < 0.34) { ag.fillStyle = '#fde047'; eg.fillStyle = '#f59e0b'; ag.fillRect(x, y, 20, 17); eg.fillRect(x + 1, y + 1, 18, 15); }
+            else if (roll < 0.44) { ag.fillStyle = '#fca5a5'; eg.fillStyle = '#ef4444'; ag.fillRect(x, y, 20, 17); eg.fillRect(x + 1, y + 1, 18, 15); }
+            else { ag.fillStyle = '#09090b'; ag.fillRect(x, y, 20, 17); }
           } else {
-            ag.fillStyle = '#0c1322';
-            ag.fillRect(x, y, 20, 17);
+            // Midtown / Industrial / Winter lit office & warm apartment windows
+            if (roll < 0.30) {
+              ag.fillStyle = '#fef08a'; eg.fillStyle = '#fde047';
+              ag.fillRect(x, y, 20, 17); eg.fillRect(x + 1, y + 1, 18, 15);
+            } else if (roll < 0.44 && cityType !== 'industrial') {
+              ag.fillStyle = '#7dd3fc'; eg.fillStyle = '#38bdf8';
+              ag.fillRect(x, y, 20, 17); eg.fillRect(x + 1, y + 1, 18, 15);
+            } else {
+              ag.fillStyle = '#0c1322'; ag.fillRect(x, y, 20, 17);
+            }
           }
         }
+      }
+
+      // Cyberpunk glowing neon billboard bands across the facade!
+      if (cityType === 'cyber') {
+        ag.fillStyle = '#ec4899'; eg.fillStyle = '#f472b6';
+        ag.fillRect(16, h - 130, 100, 26); eg.fillRect(18, h - 128, 96, 22);
+        ag.fillStyle = '#06b6d4'; eg.fillStyle = '#22d3ee';
+        ag.fillRect(132, h - 220, 106, 26); eg.fillRect(134, h - 218, 102, 22);
       }
 
       const mk = (c, isColor) => {
@@ -274,12 +392,14 @@
         if (isColor) t.encoding = THREE.sRGBEncoding;
         return t;
       };
-      return {
+      const out = {
         map: mk(alb, true),
         roughnessMap: mk(rgh, false),
         bumpMap: mk(bmp, false),
         emissiveMap: mk(emi, true),
       };
+      cityBuildingPBRCache[cityType] = out;
+      return out;
     }
 
     function createWeatheringDecalTexture() {
@@ -1958,7 +2078,7 @@
     let planarReflectMesh = null;
     let planarReflectMat = null;
 
-    function createPlanarReflectionOverlay(width, depth, centerX, centerZ, puddleRoughnessTex, tileCols, tileRows) {
+    function createPlanarReflectionOverlay(width, depth, centerX, centerZ, puddleRoughnessTex, tileCols, tileRows, strength = 1.0) {
       const mat = new THREE.ShaderMaterial({
         uniforms: {
           uReflectTex: { value: reflectionRT.texture },
@@ -1967,6 +2087,7 @@
           uRepeat: { value: new THREE.Vector2(tileCols, tileRows) },
           uTime: { value: 0 },
           uCamPos: { value: new THREE.Vector3() },
+          uStrength: { value: strength },
         },
         vertexShader: `
           uniform mat4 uReflectMatrix;
@@ -1987,30 +2108,28 @@
           uniform vec2 uRepeat;
           uniform float uTime;
           uniform vec3 uCamPos;
+          uniform float uStrength;
           varying vec4 vReflCoord;
           varying vec2 vUv;
           varying vec3 vWorldPos;
           void main() {
+            if (uStrength <= 0.01) discard;
             vec2 uv = (vReflCoord.xy / max(0.0001, vReflCoord.w)) * 0.5 + 0.5;
             if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
 
-            // Sample wet puddle mask from our PBR roughness map (dark = wet mirror puddle!)
             float rough = texture2D(uRoughnessTex, vUv * uRepeat).r;
             float wetness = clamp(1.0 - rough * 1.15, 0.0, 1.0);
-            // Always keep subtle wet sheen on rain-slicked road + strong mirror puddles!
             float puddleBoost = smoothstep(0.15, 0.85, wetness);
 
-            // Subtle animated rain-ripple distortion on planar reflection UVs
             float rippleX = sin(vWorldPos.x * 1.4 + uTime * 5.2) * cos(vWorldPos.z * 1.1 - uTime * 3.8);
             float rippleY = cos(vWorldPos.z * 1.5 + uTime * 4.7) * sin(vWorldPos.x * 1.2 + uTime * 3.2);
-            vec2 distUV = clamp(uv + vec2(rippleX, rippleY) * 0.0045, 0.002, 0.998);
+            vec2 distUV = clamp(uv + vec2(rippleX, rippleY) * 0.0045 * uStrength, 0.002, 0.998);
 
             vec3 refl = texture2D(uReflectTex, distUV).rgb;
 
-            // Schlick Fresnel grazing-angle boost for authentic wet asphalt optics!
             vec3 viewDir = normalize(uCamPos - vWorldPos);
             float fresnel = pow(1.0 - clamp(viewDir.y, 0.0, 1.0), 2.6);
-            float alpha = clamp((0.12 + puddleBoost * 0.44) * (0.45 + fresnel * 0.85), 0.0, 0.62);
+            float alpha = clamp((0.12 + puddleBoost * 0.44) * (0.45 + fresnel * 0.85) * uStrength, 0.0, 0.62);
 
             gl_FragColor = vec4(refl, alpha);
           }
@@ -2028,10 +2147,12 @@
       return mesh;
     }
 
-    // ================= 6. 3D PARTICLE RAIN SYSTEM (1,600+ GPU STREAKS) =================
+    // ================= 6. MULTI-WEATHER 3D PARTICLE SYSTEM (RAIN / DRIZZLE / STORM / SNOW / CLEAR) =================
     const RAIN_COUNT = 1600;
-    const rainPositions = new Float32Array(RAIN_COUNT * 6); // 2 vertices per streak line
+    const rainPositions = new Float32Array(RAIN_COUNT * 6);
     const rainSpeeds = new Float32Array(RAIN_COUNT);
+    const snowPositions = new Float32Array(RAIN_COUNT * 3);
+    const snowPhases = new Float32Array(RAIN_COUNT);
     for (let i = 0; i < RAIN_COUNT; i++) {
       const rx = (Math.random() - 0.5) * 95;
       const ry = Math.random() * 44;
@@ -2040,6 +2161,8 @@
       const idx = i * 6;
       rainPositions[idx] = rx; rainPositions[idx + 1] = ry; rainPositions[idx + 2] = rz;
       rainPositions[idx + 3] = rx - 0.25; rainPositions[idx + 4] = ry + 1.8; rainPositions[idx + 5] = rz - 0.25;
+      snowPositions[i * 3] = rx; snowPositions[i * 3 + 1] = ry; snowPositions[i * 3 + 2] = rz;
+      snowPhases[i] = Math.random() * Math.PI * 2;
     }
     const rainGeo = new THREE.BufferGeometry();
     rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
@@ -2054,17 +2177,74 @@
     rainLines.frustumCulled = false;
     scene.add(rainLines);
 
+    const snowGeo = new THREE.BufferGeometry();
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
+    const snowMat = new THREE.PointsMaterial({
+      color: 0xf8fafc,
+      size: 0.45,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const snowPoints = new THREE.Points(snowGeo, snowMat);
+    snowPoints.frustumCulled = false;
+    snowPoints.visible = false;
+    scene.add(snowPoints);
+
+    let weatherMode = 'rain';
+    function setWeather(mode, colorHex) {
+      weatherMode = mode || 'rain';
+      if (colorHex) rainMat.color.setHex(colorHex);
+      else rainMat.color.setHex(0xcbe4ff);
+      rainMat.opacity = weatherMode === 'storm' ? 0.5 : weatherMode === 'drizzle' ? 0.22 : 0.36;
+      rainLines.visible = weatherMode === 'rain' || weatherMode === 'drizzle' || weatherMode === 'storm';
+      snowPoints.visible = weatherMode === 'snow';
+    }
+
     function updateRain(dt, anchorX, anchorZ, velX, velZ) {
+      if (weatherMode === 'clear') {
+        rainLines.visible = false;
+        snowPoints.visible = false;
+        return;
+      }
+      const halfSpan = 48;
+      if (weatherMode === 'snow') {
+        rainLines.visible = false;
+        snowPoints.visible = true;
+        const arr = snowGeo.attributes.position.array;
+        for (let i = 0; i < RAIN_COUNT; i++) {
+          const idx = i * 3;
+          snowPhases[i] += dt * 2.2;
+          let x = arr[idx] + Math.sin(snowPhases[i]) * dt * 2.8 - velX * 0.008 * dt;
+          let y = arr[idx + 1] - (7.5 + (i % 5) * 1.1) * dt;
+          let z = arr[idx + 2] + Math.cos(snowPhases[i] * 0.8) * dt * 2.4 - velZ * 0.008 * dt;
+          if (y < 0) {
+            y = 38 + Math.random() * 10;
+            x = anchorX + (Math.random() - 0.5) * halfSpan * 2;
+            z = anchorZ + (Math.random() - 0.5) * halfSpan * 2;
+          }
+          if (x - anchorX > halfSpan) x -= halfSpan * 2;
+          if (x - anchorX < -halfSpan) x += halfSpan * 2;
+          if (z - anchorZ > halfSpan) z -= halfSpan * 2;
+          if (z - anchorZ < -halfSpan) z += halfSpan * 2;
+          arr[idx] = x; arr[idx + 1] = y; arr[idx + 2] = z;
+        }
+        snowGeo.attributes.position.needsUpdate = true;
+        return;
+      }
+
+      snowPoints.visible = false;
       rainLines.visible = true;
       const arr = rainGeo.attributes.position.array;
-      const windX = -velX * 0.015 - 0.35;
+      const spdMult = weatherMode === 'storm' ? 1.35 : weatherMode === 'drizzle' ? 0.72 : 1.0;
+      const windX = -velX * 0.015 - (weatherMode === 'storm' ? 1.1 : 0.35);
       const windZ = -velZ * 0.015 - 0.35;
-      const halfSpan = 48;
 
       for (let i = 0; i < RAIN_COUNT; i++) {
         const idx = i * 6;
         let x = arr[idx] + windX * dt * 5;
-        let y = arr[idx + 1] - rainSpeeds[i] * dt;
+        let y = arr[idx + 1] - rainSpeeds[i] * spdMult * dt;
         let z = arr[idx + 2] + windZ * dt * 5;
 
         if (y < 0) {
@@ -2072,7 +2252,6 @@
           x = anchorX + (Math.random() - 0.5) * halfSpan * 2;
           z = anchorZ + (Math.random() - 0.5) * halfSpan * 2;
         }
-        // Wrap around moving camera volume
         if (x - anchorX > halfSpan) x -= halfSpan * 2;
         if (x - anchorX < -halfSpan) x += halfSpan * 2;
         if (z - anchorZ > halfSpan) z -= halfSpan * 2;
@@ -2082,7 +2261,7 @@
         arr[idx + 1] = y;
         arr[idx + 2] = z;
         arr[idx + 3] = x - windX * 0.45;
-        arr[idx + 4] = y + 2.1;
+        arr[idx + 4] = y + (weatherMode === 'storm' ? 2.6 : 2.0);
         arr[idx + 5] = z - windZ * 0.45;
       }
       rainGeo.attributes.position.needsUpdate = true;
@@ -2218,19 +2397,61 @@
     postScene.add(postQuad);
 
     function setColorGradeForHeist(heist) {
-      const id = heist.id;
-      if (id === 5) {
-        // Cyberpunk neon magenta/cyan grade
+      const ct = heist.cityType || 'midtown';
+      setCityEnvironment(ct);
+      if (ct === 'suburbs') {
+        // Crisp bright sunny daylight!
+        brightMat.uniforms.uThreshold.value = 0.84;
+        compositeMat.uniforms.uBloomIntensity.value = 0.38;
+        compositeMat.uniforms.uShadowTint.value.setHex(0x3b82f6);
+        compositeMat.uniforms.uHighlightTint.value.setHex(0xfff7ed);
+        compositeMat.uniforms.uSaturation.value = 1.14;
+      } else if (ct === 'sunset') {
+        // Warm golden-hour desert resort sunset!
+        brightMat.uniforms.uThreshold.value = 0.72;
+        compositeMat.uniforms.uBloomIntensity.value = 0.65;
+        compositeMat.uniforms.uShadowTint.value.setHex(0x581c87);
+        compositeMat.uniforms.uHighlightTint.value.setHex(0xfdba74);
+        compositeMat.uniforms.uSaturation.value = 1.24;
+      } else if (ct === 'industrial') {
+        // Gritty amber Rustbelt industrial twilight
+        brightMat.uniforms.uThreshold.value = 0.68;
+        compositeMat.uniforms.uBloomIntensity.value = 0.72;
+        compositeMat.uniforms.uShadowTint.value.setHex(0x292524);
+        compositeMat.uniforms.uHighlightTint.value.setHex(0xfcd34d);
+        compositeMat.uniforms.uSaturation.value = 1.08;
+      } else if (ct === 'cyber') {
+        // Electric Neo-Tokyo neon magenta/cyan overdrive!
+        brightMat.uniforms.uThreshold.value = 0.58;
+        compositeMat.uniforms.uBloomIntensity.value = 0.98;
         compositeMat.uniforms.uShadowTint.value.setHex(0x2e1065);
         compositeMat.uniforms.uHighlightTint.value.setHex(0xf0abfc);
-        compositeMat.uniforms.uSaturation.value = 1.28;
-      } else if (id >= 7) {
-        // High-stakes federal crimson/gold thriller grade
-        compositeMat.uniforms.uShadowTint.value.setHex(0x1e1b2e);
+        compositeMat.uniforms.uSaturation.value = 1.3;
+      } else if (ct === 'europe') {
+        // Romantic moonlit European coastal marble & amber
+        brightMat.uniforms.uThreshold.value = 0.68;
+        compositeMat.uniforms.uBloomIntensity.value = 0.72;
+        compositeMat.uniforms.uShadowTint.value.setHex(0x164e63);
+        compositeMat.uniforms.uHighlightTint.value.setHex(0xfef08a);
+        compositeMat.uniforms.uSaturation.value = 1.15;
+      } else if (ct === 'winter') {
+        // Crisp frosty Alpine ice-blue & snow highlight grade!
+        brightMat.uniforms.uThreshold.value = 0.74;
+        compositeMat.uniforms.uBloomIntensity.value = 0.68;
+        compositeMat.uniforms.uShadowTint.value.setHex(0x0c4a6e);
+        compositeMat.uniforms.uHighlightTint.value.setHex(0xe0f2fe);
+        compositeMat.uniforms.uSaturation.value = 1.12;
+      } else if (ct === 'citadel') {
+        // Dramatic high-stakes crimson & gold federal storm!
+        brightMat.uniforms.uThreshold.value = 0.62;
+        compositeMat.uniforms.uBloomIntensity.value = 0.92;
+        compositeMat.uniforms.uShadowTint.value.setHex(0x2b0a18);
         compositeMat.uniforms.uHighlightTint.value.setHex(0xfde047);
-        compositeMat.uniforms.uSaturation.value = 1.22;
+        compositeMat.uniforms.uSaturation.value = 1.24;
       } else {
-        // Moody wet-asphalt neo-noir teal & amber grade
+        // Moody wet-asphalt neo-noir teal & amber Midtown
+        brightMat.uniforms.uThreshold.value = 0.66;
+        compositeMat.uniforms.uBloomIntensity.value = 0.84;
         compositeMat.uniforms.uShadowTint.value.setHex(0x0c2240);
         compositeMat.uniforms.uHighlightTint.value.setHex(0xffdfa6);
         compositeMat.uniforms.uSaturation.value = 1.16;
@@ -2262,7 +2483,9 @@
         planarReflectMesh.visible = false;
         if (groundObjectsToHide) groundObjectsToHide.forEach((o) => { if (o) o.visible = false; });
         const prevRainVis = rainLines.visible;
+        const prevSnowVis = snowPoints.visible;
         rainLines.visible = false;
+        snowPoints.visible = false;
 
         reflectCamera.fov = camera.fov;
         reflectCamera.aspect = camera.aspect;
@@ -2282,6 +2505,7 @@
 
         if (groundObjectsToHide) groundObjectsToHide.forEach((o) => { if (o) o.visible = true; });
         rainLines.visible = prevRainVis;
+        snowPoints.visible = prevSnowVis;
         planarReflectMesh.visible = true;
 
         planarReflectMat.uniforms.uTime.value = time;
@@ -2457,6 +2681,7 @@
       decalTex,
       roadblockTex,
       createRoadPBRTextures,
+      createBuildingPBRTextures,
       createSignTexture,
       createVolumetricMaterial,
       createPlanarReflectionOverlay,
@@ -2469,6 +2694,8 @@
       build3DChopper,
       build3DSafehouse,
       animateSafehouse,
+      setWeather,
+      setCityEnvironment,
       updateRain,
       setColorGradeForHeist,
       onResize,
