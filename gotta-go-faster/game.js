@@ -30,8 +30,8 @@
       safehouseOffset: { col: 1, row: -3 },
       reward: 150,
       policeCount: 1,
-      policeSpeed: 365,
-      policeTurnRate: 3.1,
+      policeSpeed: 245,
+      policeTurnRate: 2.2,
       trafficCount: 6,
       roadblockCount: 0,
       hasChopper: false,
@@ -76,8 +76,8 @@
       safehouseOffset: { col: -2, row: -4 },
       reward: 250,
       policeCount: 2,
-      policeSpeed: 392,
-      policeTurnRate: 3.3,
+      policeSpeed: 285,
+      policeTurnRate: 2.5,
       trafficCount: 9,
       roadblockCount: 2,
       hasChopper: false,
@@ -122,8 +122,8 @@
       safehouseOffset: { col: 3, row: -6 },
       reward: 400,
       policeCount: 2,
-      policeSpeed: 420,
-      policeTurnRate: 3.5,
+      policeSpeed: 330,
+      policeTurnRate: 2.85,
       trafficCount: 16,
       roadblockCount: 4,
       hasChopper: false,
@@ -168,8 +168,8 @@
       safehouseOffset: { col: -5, row: -9 },
       reward: 650,
       policeCount: 3,
-      policeSpeed: 448,
-      policeTurnRate: 3.7,
+      policeSpeed: 380,
+      policeTurnRate: 3.25,
       trafficCount: 26,
       roadblockCount: 8,
       hasChopper: false,
@@ -214,8 +214,8 @@
       safehouseOffset: { col: 7, row: -12 },
       reward: 950,
       policeCount: 3,
-      policeSpeed: 476,
-      policeTurnRate: 3.9,
+      policeSpeed: 430,
+      policeTurnRate: 3.6,
       trafficCount: 38,
       roadblockCount: 12,
       hasChopper: false,
@@ -261,8 +261,8 @@
       safehouseOffset: { col: -9, row: -15 },
       reward: 1350,
       policeCount: 4,
-      policeSpeed: 504,
-      policeTurnRate: 4.1,
+      policeSpeed: 480,
+      policeTurnRate: 3.95,
       trafficCount: 52,
       roadblockCount: 18,
       hasChopper: true,
@@ -307,7 +307,7 @@
       safehouseOffset: { col: 11, row: -19 },
       reward: 1900,
       policeCount: 4,
-      policeSpeed: 534,
+      policeSpeed: 530,
       policeTurnRate: 4.25,
       trafficCount: 68,
       roadblockCount: 26,
@@ -353,8 +353,8 @@
       safehouseOffset: { col: -14, row: -24 },
       reward: 3000,
       policeCount: 5,
-      policeSpeed: 562,
-      policeTurnRate: 4.4,
+      policeSpeed: 580,
+      policeTurnRate: 4.55,
       trafficCount: 88,
       roadblockCount: 36,
       hasChopper: true,
@@ -2903,15 +2903,18 @@
       const diff = angleDiff(desiredHeading, cop.heading);
       cop.heading += Math.max(-cop.turnRate * dt, Math.min(cop.turnRate * dt, diff * 4.5 * dt));
 
-      const cornerSlow = Math.abs(diff) > 0.7 ? 0.68 : 1.0;
-      const farBoost = distToPlayer > 1150 ? 1.24 : distToPlayer > 720 ? 1.14 : 1.0;
+      const cornerSlow = Math.abs(diff) > 0.7 ? 0.66 : 1.0;
+      // Early heists (1-2) have zero unfair rubber-banding; higher heists scale up pursuit speed & acceleration!
+      const diffScale = Math.max(0, (currentHeist.difficulty - 2) / 6);
+      const farBoost = distToPlayer > 1150 ? (1.0 + 0.18 * diffScale) : distToPlayer > 720 ? (1.0 + 0.10 * diffScale) : 1.0;
       const desiredSpd = cop.maxSpeed * cornerSlow * farBoost * (isHeadOn ? 0.45 : 1.0);
 
       const cfx = Math.cos(cop.heading), cfy = Math.sin(cop.heading);
       const crx = -cfy, cry = cfx;
       let cFwd = cop.vx * cfx + cop.vy * cfy;
       let cLat = cop.vx * crx + cop.vy * cry;
-      cFwd += (desiredSpd - cFwd) * Math.min(1, dt * 3.8);
+      const copAccel = 2.0 + (currentHeist.difficulty - 1) * 0.34;
+      cFwd += (desiredSpd - cFwd) * Math.min(1, dt * copAccel);
       cLat *= Math.exp(-4.2 * dt);
 
       cop.vx = cfx * cFwd + crx * cLat;
