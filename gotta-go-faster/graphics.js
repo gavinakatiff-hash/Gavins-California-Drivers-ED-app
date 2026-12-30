@@ -461,12 +461,150 @@
       });
     }
 
+    // Procedural Automotive PBR Textures (metallic paint flake, carbon weave, honeycomb grille, alloy wheel spokes)
+    function createCarDetailTextures() {
+      // 1. Metallic Flake & Clearcoat Micro-Grain Bump/Roughness Map
+      const fc = document.createElement('canvas');
+      fc.width = 128; fc.height = 128;
+      const fg = fc.getContext('2d');
+      fg.fillStyle = '#808080';
+      fg.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 1600; i++) {
+        const v = 96 + Math.floor(Math.random() * 72);
+        fg.fillStyle = `rgb(${v},${v},${v})`;
+        fg.fillRect(Math.random() * 128, Math.random() * 128, 2, 2);
+      }
+      const flakeTex = new THREE.CanvasTexture(fc);
+      flakeTex.wrapS = flakeTex.wrapT = THREE.RepeatWrapping;
+      flakeTex.repeat.set(3, 3);
+
+      // 2. Diagonal Carbon Fiber Twill Weave Texture
+      const cc = document.createElement('canvas');
+      cc.width = 64; cc.height = 64;
+      const cg = cc.getContext('2d');
+      cg.fillStyle = '#141923';
+      cg.fillRect(0, 0, 64, 64);
+      for (let y = 0; y < 64; y += 8) {
+        for (let x = 0; x < 64; x += 8) {
+          const shift = ((x + y) / 8) % 2 === 0;
+          cg.fillStyle = shift ? '#273142' : '#0b0f17';
+          cg.fillRect(x, y, 7, 4);
+          cg.fillStyle = shift ? '#1a2230' : '#313d52';
+          cg.fillRect(x, y + 4, 7, 4);
+        }
+      }
+      const carbonTex = new THREE.CanvasTexture(cc);
+      carbonTex.wrapS = carbonTex.wrapT = THREE.RepeatWrapping;
+      carbonTex.repeat.set(4, 4);
+      carbonTex.encoding = THREE.sRGBEncoding;
+
+      // 3. Hexagonal Honeycomb Front Grille Mesh Texture
+      const gc = document.createElement('canvas');
+      gc.width = 128; gc.height = 128;
+      const gg = gc.getContext('2d');
+      gg.fillStyle = '#070a10';
+      gg.fillRect(0, 0, 128, 128);
+      gg.strokeStyle = '#334155';
+      gg.lineWidth = 2.2;
+      for (let row = 0; row < 12; row++) {
+        for (let col = 0; col < 10; col++) {
+          const cx = col * 14 + (row % 2 ? 7 : 0);
+          const cy = row * 12;
+          gg.beginPath();
+          for (let k = 0; k < 6; k++) {
+            const a = (k * Math.PI) / 3;
+            const px = cx + Math.cos(a) * 6;
+            const py = cy + Math.sin(a) * 6;
+            if (k === 0) gg.moveTo(px, py); else gg.lineTo(px, py);
+          }
+          gg.closePath();
+          gg.stroke();
+        }
+      }
+      const grilleTex = new THREE.CanvasTexture(gc);
+      grilleTex.wrapS = grilleTex.wrapT = THREE.RepeatWrapping;
+      grilleTex.repeat.set(2, 1);
+      grilleTex.encoding = THREE.sRGBEncoding;
+
+      // 4. Machined 5-Twin-Spoke Alloy Rim Texture
+      const rc = document.createElement('canvas');
+      rc.width = 128; rc.height = 128;
+      const rg = rc.getContext('2d');
+      rg.fillStyle = '#0f172a';
+      rg.fillRect(0, 0, 128, 128);
+      rg.save();
+      rg.translate(64, 64);
+      // Outer metallic lip
+      rg.strokeStyle = '#e2e8f0';
+      rg.lineWidth = 10;
+      rg.beginPath();
+      rg.arc(0, 0, 56, 0, Math.PI * 2);
+      rg.stroke();
+      // 5 twin alloy spokes
+      rg.fillStyle = '#cbd5e1';
+      for (let i = 0; i < 5; i++) {
+        rg.save();
+        rg.rotate((i * Math.PI * 2) / 5);
+        rg.fillRect(-10, -52, 6, 42);
+        rg.fillRect(4, -52, 6, 42);
+        rg.restore();
+      }
+      // Center hubcap + lug nuts
+      rg.fillStyle = '#94a3b8';
+      rg.beginPath();
+      rg.arc(0, 0, 16, 0, Math.PI * 2);
+      rg.fill();
+      rg.fillStyle = '#1e293b';
+      rg.beginPath();
+      rg.arc(0, 0, 7, 0, Math.PI * 2);
+      rg.fill();
+      rg.restore();
+      const rimTex = new THREE.CanvasTexture(rc);
+      rimTex.encoding = THREE.sRGBEncoding;
+
+      return { flakeTex, carbonTex, grilleTex, rimTex };
+    }
+
+    const carTextures = createCarDetailTextures();
+
     function createPaintMaterial(colorHex, finish = 'gloss') {
-      if (finish === 'metallic') return pbrMat(colorHex, 0.84, 0.22);
-      if (finish === 'matte') return pbrMat(colorHex, 0.12, 0.72);
-      if (finish === 'chrome') return pbrMat(colorHex, 0.98, 0.06);
-      // default 'gloss' — deep showroom automotive clearcoat feel
-      return pbrMat(colorHex, 0.48, 0.13);
+      const cfg =
+        finish === 'metallic' ? { metalness: 0.84, roughness: 0.22, bumpScale: 0.018 } :
+        finish === 'matte'    ? { metalness: 0.14, roughness: 0.68, bumpScale: 0.012 } :
+        finish === 'chrome'   ? { metalness: 0.98, roughness: 0.06, bumpScale: 0.004 } :
+                                { metalness: 0.52, roughness: 0.14, bumpScale: 0.010 };
+      return new THREE.MeshStandardMaterial({
+        color: colorHex,
+        metalness: cfg.metalness,
+        roughness: cfg.roughness,
+        bumpMap: carTextures.flakeTex,
+        bumpScale: cfg.bumpScale,
+        envMapIntensity: 1.45,
+      });
+    }
+
+    function createCarbonMaterial() {
+      return new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: carTextures.carbonTex,
+        bumpMap: carTextures.carbonTex,
+        bumpScale: 0.025,
+        metalness: 0.45,
+        roughness: 0.36,
+        envMapIntensity: 1.25,
+      });
+    }
+
+    function createGrilleMaterial() {
+      return new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: carTextures.grilleTex,
+        bumpMap: carTextures.grilleTex,
+        bumpScale: 0.04,
+        metalness: 0.62,
+        roughness: 0.42,
+        envMapIntensity: 1.1,
+      });
     }
 
     function addPart(parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
@@ -519,8 +657,8 @@
     }
 
     // Extrude a smooth 2D side-profile THREE.Shape symmetrically along Z with automotive edge bevels
-    function extrudeCarProfile(shape, totalWidth, bevelSize = 0.22, bevelThickness = 0.32, bevelSegments = 3, curveSegments = 8) {
-      const depth = Math.max(0.1, totalWidth - bevelThickness * 2);
+    function extrudeCarProfile(shape, totalWidth, bevelSize = 0.12, bevelThickness = 0.28, bevelSegments = 3, curveSegments = 8) {
+      const depth = Math.max(0.06, totalWidth - bevelThickness * 2);
       const geo = new THREE.ExtrudeGeometry(shape, {
         depth,
         bevelEnabled: true,
@@ -542,70 +680,86 @@
       sh.lineTo(radius, -0.05);
       sh.closePath();
       const geo = new THREE.ExtrudeGeometry(sh, {
-        depth: 0.28,
+        depth: 0.26,
         bevelEnabled: true,
-        bevelThickness: 0.12,
-        bevelSize: 0.1,
+        bevelThickness: 0.1,
+        bevelSize: 0.08,
         bevelSegments: 2,
         curveSegments: 8,
       });
-      geo.translate(0, 0, -0.14);
+      geo.translate(0, 0, -0.13);
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, zSign * (width * 0.5 - 0.12));
       parent.add(m);
       return m;
     }
 
-    // Hard-surface wheel with rounded rubber tire torus, metallic multi-spoke rim & brake disc!
-    function createHardSurfaceWheel(radius, thickness, goldRim = false, yellowRing = false) {
+    // Hard-surface wheel with rounded tire torus, 5-twin-spoke alloy rim texture & accent brake caliper!
+    function createHardSurfaceWheel(radius, thickness, goldRim = false, yellowRing = false, caliperColor = null) {
       const g = new THREE.Group();
-      const tireMat = pbrMat(0x11151d, 0.08, 0.85);
-      const rimMat = pbrMat(goldRim ? 0xfacc15 : 0xcbd5e1, 0.88, 0.2);
-      const discMat = pbrMat(0x64748b, 0.9, 0.3);
+      const tireMat = pbrMat(0x11151d, 0.08, 0.86);
+      const rimFaceMat = new THREE.MeshStandardMaterial({
+        color: goldRim ? 0xfacc15 : 0xf1f5f9,
+        map: carTextures.rimTex,
+        metalness: 0.86,
+        roughness: 0.18,
+        envMapIntensity: 1.4,
+      });
+      const rimBarrelMat = pbrMat(goldRim ? 0xeab308 : 0x94a3b8, 0.85, 0.22);
 
-      addPart(g, new THREE.CylinderGeometry(radius, radius, thickness * 0.82, 14), tireMat, 0, 0, 0, Math.PI / 2);
-      // Rounded tire shoulder sidewalls
-      addPart(g, new THREE.TorusGeometry(radius * 0.82, thickness * 0.18, 5, 14), tireMat, 0, 0, thickness * 0.32);
-      addPart(g, new THREE.TorusGeometry(radius * 0.82, thickness * 0.18, 5, 14), tireMat, 0, 0, -thickness * 0.32);
-      addPart(g, new THREE.CylinderGeometry(radius * 0.62, radius * 0.62, thickness + 0.03, 12), rimMat, 0, 0, 0, Math.PI / 2);
-      addPart(g, new THREE.CylinderGeometry(radius * 0.38, radius * 0.38, thickness + 0.05, 8), discMat, 0, 0, 0, Math.PI / 2);
+      addPart(g, new THREE.CylinderGeometry(radius, radius, thickness * 0.82, 16), tireMat, 0, 0, 0, Math.PI / 2);
+      addPart(g, new THREE.TorusGeometry(radius * 0.82, thickness * 0.18, 5, 16), tireMat, 0, 0, thickness * 0.32);
+      addPart(g, new THREE.TorusGeometry(radius * 0.82, thickness * 0.18, 5, 16), tireMat, 0, 0, -thickness * 0.32);
+      // Alloy barrel + textured twin-spoke wheel faces on both sides
+      addPart(g, new THREE.CylinderGeometry(radius * 0.66, radius * 0.66, thickness + 0.02, 14), rimBarrelMat, 0, 0, 0, Math.PI / 2);
+      addPart(g, new THREE.CircleGeometry(radius * 0.65, 16), rimFaceMat, 0, 0, thickness * 0.52);
+      addPart(g, new THREE.CircleGeometry(radius * 0.65, 16), rimFaceMat, 0, 0, -thickness * 0.52, 0, Math.PI, 0);
+
+      // Visible painted performance brake caliper peeking behind rim
+      if (caliperColor) {
+        const calMat = pbrMat(caliperColor, 0.35, 0.25, caliperColor, 0.35);
+        addPart(g, new THREE.BoxGeometry(radius * 0.42, radius * 0.32, thickness * 0.96), calMat, radius * 0.32, radius * 0.18, 0);
+      }
 
       if (yellowRing) {
-        const ringMat = pbrMat(0xfacc15, 0.2, 0.4, 0xfacc15, 0.4);
-        addPart(g, new THREE.TorusGeometry(radius * 0.78, 0.045, 6, 16), ringMat, 0, 0, thickness * 0.52);
-        addPart(g, new THREE.TorusGeometry(radius * 0.78, 0.045, 6, 16), ringMat, 0, 0, -thickness * 0.52);
+        const ringMat = pbrMat(0xfacc15, 0.2, 0.4, 0xfacc15, 0.45);
+        addPart(g, new THREE.TorusGeometry(radius * 0.78, 0.045, 6, 16), ringMat, 0, 0, thickness * 0.53);
+        addPart(g, new THREE.TorusGeometry(radius * 0.78, 0.045, 6, 16), ringMat, 0, 0, -thickness * 0.53);
       }
       return g;
     }
 
-    // Shared cached rounded geometries for civilian traffic sedans (fast on 60+ traffic cars!)
-    let cachedSedanBodyGeo = null;
-    let cachedSedanGlassGeo = null;
+    // Shared cached rounded geometries for civilian traffic sedans (two-tier: lower body + distinct glass cabin!)
+    let cachedSedanLowerGeo = null;
+    let cachedSedanCabinGeo = null;
+    let cachedSedanRoofGeo = null;
     function getSedanSharedGeos() {
-      if (!cachedSedanBodyGeo) {
-        const sBody = new THREE.Shape();
-        sBody.moveTo(-2.75, 0.34);
-        sBody.lineTo(2.74, 0.34);
-        sBody.quadraticCurveTo(3.04, 0.48, 2.98, 0.88);
-        sBody.quadraticCurveTo(2.76, 1.18, 1.88, 1.22);
-        sBody.lineTo(1.12, 1.24);
-        sBody.quadraticCurveTo(0.76, 1.76, 0.34, 1.9);
-        sBody.quadraticCurveTo(-0.28, 1.96, -1.04, 1.88);
-        sBody.quadraticCurveTo(-1.54, 1.7, -1.88, 1.26);
-        sBody.lineTo(-2.68, 1.2);
-        sBody.quadraticCurveTo(-3.02, 1.12, -3.0, 0.78);
-        sBody.quadraticCurveTo(-3.0, 0.44, -2.75, 0.34);
-        cachedSedanBodyGeo = extrudeCarProfile(sBody, 3.16, 0.22, 0.34, 2, 5);
+      if (!cachedSedanLowerGeo) {
+        const sLow = new THREE.Shape();
+        sLow.moveTo(-2.78, 0.36);
+        sLow.lineTo(2.78, 0.36);
+        sLow.quadraticCurveTo(3.04, 0.48, 2.98, 0.88);
+        sLow.quadraticCurveTo(2.78, 1.14, 1.85, 1.18);
+        sLow.lineTo(-1.95, 1.18);
+        sLow.quadraticCurveTo(-2.72, 1.16, -2.98, 0.96);
+        sLow.quadraticCurveTo(-3.04, 0.54, -2.78, 0.36);
+        cachedSedanLowerGeo = extrudeCarProfile(sLow, 3.16, 0.1, 0.26, 2, 5);
 
-        const sGlass = new THREE.Shape();
-        sGlass.moveTo(-1.8, 1.28);
-        sGlass.lineTo(1.06, 1.28);
-        sGlass.quadraticCurveTo(0.72, 1.74, 0.32, 1.85);
-        sGlass.quadraticCurveTo(-0.28, 1.91, -1.0, 1.83);
-        sGlass.quadraticCurveTo(-1.48, 1.66, -1.8, 1.28);
-        cachedSedanGlassGeo = extrudeCarProfile(sGlass, 2.86, 0.08, 0.14, 2, 5);
+        const sCab = new THREE.Shape();
+        sCab.moveTo(-1.82, 1.2);
+        sCab.lineTo(1.22, 1.2);
+        sCab.quadraticCurveTo(0.84, 1.72, 0.38, 1.84);
+        sCab.quadraticCurveTo(-0.3, 1.9, -1.04, 1.82);
+        sCab.quadraticCurveTo(-1.52, 1.64, -1.82, 1.2);
+        cachedSedanCabinGeo = extrudeCarProfile(sCab, 2.66, 0.06, 0.14, 2, 5);
+
+        const sRoof = new THREE.Shape();
+        sRoof.moveTo(-1.12, 1.82);
+        sRoof.lineTo(0.44, 1.84);
+        sRoof.quadraticCurveTo(-0.3, 1.94, -1.12, 1.82);
+        cachedSedanRoofGeo = extrudeCarProfile(sRoof, 2.52, 0.05, 0.12, 2, 5);
       }
-      return { body: cachedSedanBodyGeo, glass: cachedSedanGlassGeo };
+      return { lower: cachedSedanLowerGeo, cabin: cachedSedanCabinGeo, roof: cachedSedanRoofGeo };
     }
 
     function buildTwinNitroGroup(rearX, spread) {
@@ -623,12 +777,15 @@
     function build3DCar(model, colorHex, stripeHex, crewProfiles, paintFinish = 'gloss') {
       const root = new THREE.Group();
       const paintMat = createPaintMaterial(colorHex, paintFinish);
-      const stripeMat = createPaintMaterial(stripeHex || '#ffffff', paintFinish === 'matte' ? 'matte' : 'gloss');
-      const carbonMat = pbrMat(0x0f141e, 0.42, 0.42);
-      const chromeMat = pbrMat(0xe2e8f0, 0.95, 0.12);
-      const glassMat = pbrMat(0x081120, 0.92, 0.07);
-      const headLedMat = pbrMat(0xfef9c3, 0.1, 0.1, 0xfef08a, 2.8);
-      const tailLedMat = pbrMat(0xff2a2a, 0.1, 0.1, 0xef4444, 3.0);
+      const accentHex = stripeHex || '#ffffff';
+      const stripeMat = createPaintMaterial(accentHex, paintFinish === 'matte' ? 'matte' : 'gloss');
+      const carbonMat = createCarbonMaterial();
+      const grilleMat = createGrilleMaterial();
+      const trimDarkMat = pbrMat(0x0b1019, 0.35, 0.48);
+      const chromeMat = pbrMat(0xe2e8f0, 0.96, 0.1);
+      const glassMat = pbrMat(0x0a1729, 0.92, 0.06, 0x0b1d36, 0.25);
+      const headLedMat = pbrMat(0xfef9c3, 0.1, 0.08, 0xfef08a, 3.0);
+      const tailLedMat = pbrMat(0xff2a2a, 0.1, 0.08, 0xef4444, 3.2);
 
       const wheels = [];
       let nitroMesh = null;
@@ -648,349 +805,395 @@
 
       if (model === 'f1') {
         // ===== SCULPTED AERODYNAMIC OPEN-WHEEL FORMULA 1 RACER =====
-        // Rounded carbon suspension wishbones (upper + lower A-arms)
         addPart(root, new THREE.CylinderGeometry(0.055, 0.055, 3.7, 10), carbonMat, 1.85, 0.54, 0, Math.PI / 2);
         addPart(root, new THREE.CylinderGeometry(0.055, 0.055, 3.7, 10), carbonMat, 1.55, 0.34, 0, Math.PI / 2);
         addPart(root, new THREE.CylinderGeometry(0.06, 0.06, 3.8, 10), carbonMat, -1.85, 0.58, 0, Math.PI / 2);
         addPart(root, new THREE.CylinderGeometry(0.06, 0.06, 3.8, 10), carbonMat, -2.15, 0.34, 0, Math.PI / 2);
 
-        // 4 Exposed F1 Slicks with Pirelli yellow rings
         [
           [1.75, 0.5, -1.78, 0.5, 0.74],
           [1.75, 0.5, 1.78, 0.5, 0.74],
           [-1.92, 0.58, -1.85, 0.58, 0.98],
           [-1.92, 0.58, 1.85, 0.58, 0.98],
         ].forEach(([wx, wy, wz, rad, th]) => {
-          const wh = createHardSurfaceWheel(rad, th, false, true);
+          const wh = createHardSurfaceWheel(rad, th, false, true, accentHex);
           wh.position.set(wx, wy, wz);
           root.add(wh);
           wheels.push(wh);
         });
 
-        // Curved Multi-Element Front Wing + Rounded Endplates
-        addRoundedBox(root, 0.95, 0.14, 4.2, carbonMat, 3.3, 0.22, 0, 0.06, 0.05);
-        addRoundedBox(root, 0.5, 0.14, 3.9, paintMat, 3.12, 0.34, 0, 0.06, 0.05, 0, 0, 0.14);
-        addRoundedBox(root, 1.15, 0.52, 0.18, stripeMat, 3.25, 0.4, -2.1, 0.18, 0.05);
-        addRoundedBox(root, 1.15, 0.52, 0.18, stripeMat, 3.25, 0.4, 2.1, 0.18, 0.05);
+        // Curved Multi-Element Front Wing + Rounded Accent Endplates
+        addRoundedBox(root, 0.95, 0.14, 4.2, carbonMat, 3.3, 0.22, 0, 0.06, 0.04);
+        addRoundedBox(root, 0.5, 0.14, 3.9, paintMat, 3.12, 0.34, 0, 0.06, 0.04, 0, 0, 0.14);
+        addRoundedBox(root, 1.15, 0.52, 0.18, stripeMat, 3.25, 0.4, -2.1, 0.16, 0.04);
+        addRoundedBox(root, 1.15, 0.52, 0.18, stripeMat, 3.25, 0.4, 2.1, 0.16, 0.04);
 
-        // Smooth Tapered Aerodynamic Nosecone + Monocoque + Engine Cover (sculpted profile!)
+        // Smooth Tapered Aerodynamic Nosecone + Monocoque + Engine Cover (exact bevelSize = 0.10!)
         const f1Body = new THREE.Shape();
-        f1Body.moveTo(-3.15, 0.28);
-        f1Body.lineTo(3.45, 0.28);
-        f1Body.quadraticCurveTo(3.68, 0.42, 3.35, 0.56);
+        f1Body.moveTo(-3.15, 0.3);
+        f1Body.lineTo(3.48, 0.3);
+        f1Body.quadraticCurveTo(3.68, 0.42, 3.36, 0.56);
         f1Body.quadraticCurveTo(2.15, 0.88, 1.1, 0.96);
         f1Body.lineTo(-0.3, 1.02);
-        f1Body.quadraticCurveTo(-0.55, 1.56, -0.95, 1.56); // smooth teardrop airbox hoop
-        f1Body.quadraticCurveTo(-1.85, 1.48, -3.05, 0.88); // sweeping engine cover
-        f1Body.quadraticCurveTo(-3.3, 0.62, -3.15, 0.28);
-        const f1BodyMesh = new THREE.Mesh(extrudeCarProfile(f1Body, 1.42, 0.18, 0.28, 6), paintMat);
-        root.add(f1BodyMesh);
+        f1Body.quadraticCurveTo(-0.55, 1.56, -0.95, 1.56);
+        f1Body.quadraticCurveTo(-1.85, 1.48, -3.05, 0.88);
+        f1Body.quadraticCurveTo(-3.3, 0.62, -3.15, 0.3);
+        root.add(new THREE.Mesh(extrudeCarProfile(f1Body, 1.42, 0.10, 0.26, 3, 8), paintMat));
 
-        // Sculpted Rounded Center Stripe running along nose & roll hoop
-        const f1Stripe = new THREE.Shape();
-        f1Stripe.moveTo(-2.7, 0.58);
-        f1Stripe.lineTo(3.3, 0.48);
-        f1Stripe.quadraticCurveTo(2.15, 0.92, 1.1, 1.0);
-        f1Stripe.lineTo(-0.3, 1.06);
-        f1Stripe.quadraticCurveTo(-0.55, 1.6, -0.95, 1.6);
-        f1Stripe.quadraticCurveTo(-1.8, 1.5, -2.7, 0.94);
-        f1Stripe.closePath();
-        root.add(new THREE.Mesh(extrudeCarProfile(f1Stripe, 0.42, 0.04, 0.04, 3), stripeMat));
+        // Guaranteed Proud Center Accent Stripe (same exact contour +0.025 larger bevelSize!)
+        root.add(new THREE.Mesh(extrudeCarProfile(f1Body, 0.44, 0.125, 0.06, 2, 8), stripeMat));
 
-        // Curvy Coke-Bottle Undercut Sidepods (Left & Right)
+        // Curvy Coke-Bottle Undercut Sidepods + Honeycomb Intakes
         const podShape = new THREE.Shape();
-        podShape.moveTo(-2.15, 0.26);
-        podShape.lineTo(1.0, 0.26);
+        podShape.moveTo(-2.15, 0.28);
+        podShape.lineTo(1.0, 0.28);
         podShape.quadraticCurveTo(1.18, 0.58, 0.85, 0.88);
         podShape.quadraticCurveTo(-0.4, 0.98, -1.65, 0.72);
-        podShape.quadraticCurveTo(-2.25, 0.52, -2.15, 0.26);
-        const podGeo = extrudeCarProfile(podShape, 0.94, 0.16, 0.22, 5);
+        podShape.quadraticCurveTo(-2.25, 0.52, -2.15, 0.28);
+        const podGeo = extrudeCarProfile(podShape, 0.94, 0.10, 0.20, 3, 7);
         addPart(root, podGeo, paintMat, 0, 0, -0.98);
         addPart(root, podGeo, paintMat, 0, 0, 0.98);
-        // Sidepod radiator intake openings
-        addRoundedBox(root, 0.22, 0.44, 0.64, carbonMat, 1.04, 0.58, -0.98, 0.14, 0.05);
-        addRoundedBox(root, 0.22, 0.44, 0.64, carbonMat, 1.04, 0.58, 0.98, 0.14, 0.05);
-        // Carbon Venturi Floor + Curved Dorsal Shark Fin
+        addRoundedBox(root, 0.22, 0.44, 0.64, grilleMat, 1.12, 0.58, -0.98, 0.12, 0.04);
+        addRoundedBox(root, 0.22, 0.44, 0.64, grilleMat, 1.12, 0.58, 0.98, 0.12, 0.04);
+        // Sidepod accent aero stripes
+        addRoundedBox(root, 2.2, 0.12, 0.1, stripeMat, -0.45, 0.58, -1.48, 0.04, 0.03);
+        addRoundedBox(root, 2.2, 0.12, 0.1, stripeMat, -0.45, 0.58, 1.48, 0.04, 0.03);
         addRoundedBox(root, 4.4, 0.12, 2.85, carbonMat, -0.4, 0.2, 0, 0.1, 0.04);
-        addRoundedBox(root, 0.22, 0.34, 0.42, carbonMat, -0.52, 1.44, 0, 0.12, 0.05);
-        addRoundedBox(root, 1.75, 0.54, 0.12, paintMat, -1.9, 1.32, 0, 0.2, 0.04);
+        addRoundedBox(root, 0.24, 0.34, 0.44, grilleMat, -0.46, 1.46, 0, 0.1, 0.04);
+        addRoundedBox(root, 1.75, 0.54, 0.12, stripeMat, -1.9, 1.38, 0, 0.18, 0.04);
 
         // Open Cockpit + Smooth Rounded Driver Helmet + Curved Carbon Halo Arc
-        addPart(root, new THREE.CylinderGeometry(0.46, 0.52, 0.32, 16), carbonMat, 0.08, 0.98, 0);
-        addPart(root, new THREE.SphereGeometry(0.36, 18, 14), chromeMat, 0.08, 1.28, 0);
-        addPart(root, new THREE.SphereGeometry(0.37, 16, 12, -0.7, 1.4, 0.9, 0.7), pbrMat(0x0ea5e9, 0.92, 0.08, 0x0284c7, 1.2), 0.1, 1.29, 0);
-        // Curved Halo hoop around cockpit
+        addPart(root, new THREE.CylinderGeometry(0.46, 0.52, 0.32, 16), carbonMat, 0.08, 1.06, 0);
+        addPart(root, new THREE.SphereGeometry(0.36, 16, 12), chromeMat, 0.08, 1.36, 0);
+        addPart(root, new THREE.SphereGeometry(0.37, 14, 10, -0.7, 1.4, 0.9, 0.7), pbrMat(0x0ea5e9, 0.92, 0.08, 0x0284c7, 1.2), 0.1, 1.37, 0);
         const haloArc = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.065, 8, 18, Math.PI * 1.15), carbonMat);
         haloArc.rotation.x = Math.PI / 2;
         haloArc.rotation.z = -Math.PI * 0.575;
-        haloArc.position.set(0.38, 1.46, 0);
+        haloArc.position.set(0.38, 1.54, 0);
         root.add(haloArc);
-        addPart(root, new THREE.CylinderGeometry(0.06, 0.07, 0.48, 10), carbonMat, 0.92, 1.24, 0, 0, 0, -0.18);
+        addPart(root, new THREE.CylinderGeometry(0.06, 0.07, 0.48, 10), carbonMat, 0.92, 1.32, 0, 0, 0, -0.18);
 
-        // Rounded Multi-Element DRS Rear Wing + Swan-Neck Mounts + Diffuser
-        addRoundedBox(root, 0.18, 0.98, 0.14, carbonMat, -3.12, 1.08, -0.46, 0.05, 0.04);
-        addRoundedBox(root, 0.18, 0.98, 0.14, carbonMat, -3.12, 1.08, 0.46, 0.05, 0.04);
-        addRoundedBox(root, 0.88, 0.16, 3.65, carbonMat, -3.28, 1.56, 0, 0.07, 0.05);
-        addRoundedBox(root, 0.48, 0.14, 3.45, paintMat, -3.18, 1.72, 0, 0.06, 0.05, 0, 0, 0.18);
-        addRoundedBox(root, 1.12, 0.9, 0.16, stripeMat, -3.28, 1.42, -1.84, 0.22, 0.05);
-        addRoundedBox(root, 1.12, 0.9, 0.16, stripeMat, -3.28, 1.42, 1.84, 0.22, 0.05);
+        // Multi-Element DRS Rear Wing + Swan-Neck Mounts + Diffuser
+        addRoundedBox(root, 0.18, 0.98, 0.14, carbonMat, -3.12, 1.12, -0.46, 0.05, 0.04);
+        addRoundedBox(root, 0.18, 0.98, 0.14, carbonMat, -3.12, 1.12, 0.46, 0.05, 0.04);
+        addRoundedBox(root, 0.88, 0.16, 3.65, carbonMat, -3.28, 1.6, 0, 0.07, 0.04);
+        addRoundedBox(root, 0.48, 0.14, 3.45, paintMat, -3.18, 1.76, 0, 0.06, 0.04, 0, 0, 0.18);
+        addRoundedBox(root, 1.12, 0.9, 0.16, stripeMat, -3.28, 1.46, -1.84, 0.2, 0.04);
+        addRoundedBox(root, 1.12, 0.9, 0.16, stripeMat, -3.28, 1.46, 1.84, 0.2, 0.04);
         [-0.7, -0.25, 0.25, 0.7].forEach((dz) => addRoundedBox(root, 0.5, 0.34, 0.08, carbonMat, -3.35, 0.3, dz, 0.04, 0.03));
 
-        // Blinking Emissive F1 Rain Light
-        rainLight = addRoundedBox(root, 0.22, 0.36, 0.28, tailLedMat.clone(), -3.48, 0.56, 0, 0.08, 0.04);
+        rainLight = addRoundedBox(root, 0.22, 0.36, 0.28, tailLedMat.clone(), -3.48, 0.58, 0, 0.08, 0.04);
 
-        // Central Nitro Jet Cone
         const flame = new THREE.Group();
-        addPart(flame, new THREE.ConeGeometry(0.48, 3.2, 12), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 }), -4.9, 0.56, 0, 0, 0, Math.PI / 2);
-        addPart(flame, new THREE.ConeGeometry(0.24, 1.8, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.95 }), -4.2, 0.56, 0, 0, 0, Math.PI / 2);
+        addPart(flame, new THREE.ConeGeometry(0.48, 3.2, 12), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 }), -4.9, 0.58, 0, 0, 0, Math.PI / 2);
+        addPart(flame, new THREE.ConeGeometry(0.24, 1.8, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.95 }), -4.2, 0.58, 0, 0, 0, Math.PI / 2);
         flame.visible = false;
         root.add(flame);
         nitroMesh = flame;
       } else if (model === 'mustang') {
-        // ===== SCULPTED ROUNDED FORD MUSTANG GT V8 FASTBACK =====
+        // ===== SCULPTED TWO-TIER ROUNDED FORD MUSTANG GT V8 FASTBACK =====
         [
           [1.88, 0.48, -1.78],
           [1.88, 0.48, 1.78],
           [-1.88, 0.52, -1.82],
           [-1.88, 0.52, 1.82],
         ].forEach(([wx, wy, wz]) => {
-          const wh = createHardSurfaceWheel(0.48, 0.54, false, false);
+          const wh = createHardSurfaceWheel(0.48, 0.54, false, false, accentHex);
           wh.position.set(wx, wy, wz);
           root.add(wh);
           wheels.push(wh);
         });
 
-        // Sculpted Rounded Fastback Side Silhouette (long curved hood -> swept windshield -> curved fastback!)
-        const mBody = new THREE.Shape();
-        mBody.moveTo(-3.18, 0.36);
-        mBody.lineTo(3.16, 0.34);
-        mBody.quadraticCurveTo(3.52, 0.44, 3.44, 0.86); // rounded front nose
-        mBody.quadraticCurveTo(3.26, 1.18, 2.55, 1.24); // rounded hood front curve
-        mBody.quadraticCurveTo(1.75, 1.3, 0.95, 1.28);  // long muscular hood
-        mBody.quadraticCurveTo(0.45, 1.76, -0.05, 1.9); // sloped windshield
-        mBody.quadraticCurveTo(-0.78, 1.98, -1.45, 1.82); // rounded fastback roof arch
-        mBody.quadraticCurveTo(-2.22, 1.56, -2.85, 1.28); // sweeping fastback slope
-        mBody.quadraticCurveTo(-3.36, 1.24, -3.4, 0.88);  // rounded rear trunk & bumper
-        mBody.quadraticCurveTo(-3.42, 0.48, -3.18, 0.36);
-        root.add(new THREE.Mesh(extrudeCarProfile(mBody, 3.58, 0.24, 0.36, 6), paintMat));
+        // TIER 1: Sculpted Rounded Lower Muscle Chassis (bevelSize = 0.10 -> exact outer hood y=1.34, front x=3.52, rear x=-3.46!)
+        const mLower = new THREE.Shape();
+        mLower.moveTo(-3.26, 0.38);
+        mLower.lineTo(3.24, 0.36);
+        mLower.quadraticCurveTo(3.46, 0.48, 3.42, 0.88);  // aggressive sculpted Mustang nose
+        mLower.quadraticCurveTo(3.28, 1.16, 2.65, 1.22);  // curved front hood slope
+        mLower.quadraticCurveTo(1.75, 1.26, 0.88, 1.24);  // long muscular V8 hood
+        mLower.lineTo(-2.55, 1.24);                       // beltline with rear haunch kick
+        mLower.quadraticCurveTo(-3.24, 1.22, -3.36, 0.98);// rounded trunk & tail
+        mLower.quadraticCurveTo(-3.38, 0.52, -3.26, 0.38);
+        root.add(new THREE.Mesh(extrudeCarProfile(mLower, 3.58, 0.10, 0.28, 3, 8), paintMat));
 
-        // Rounded Muscular Wheel Arches + Curved Tinted Fastback Cabin Glass
+        // Muscular Rear Haunches & Rounded Wheel Arches
         [-1, 1].forEach((zs) => {
           addWheelArch(root, paintMat, 1.88, 0.52, zs, 3.68, 0.66);
           addWheelArch(root, paintMat, -1.88, 0.56, zs, 3.76, 0.72);
+          // Crisp dark door seam lines & sculpted lower side air intake!
+          addRoundedBox(root, 0.04, 0.66, 0.06, trimDarkMat, 0.78, 0.84, zs * 1.80, 0.02, 0.01);
+          addRoundedBox(root, 0.04, 0.66, 0.06, trimDarkMat, -0.96, 0.84, zs * 1.80, 0.02, 0.01);
+          addRoundedBox(root, 1.78, 0.05, 0.08, trimDarkMat, -0.09, 1.06, zs * 1.80, 0.02, 0.01); // beltline crease
+          addRoundedBox(root, 0.32, 0.1, 0.1, chromeMat, -0.45, 1.12, zs * 1.82, 0.04, 0.02); // chrome door handle
+          addRoundedBox(root, 0.56, 0.34, 0.12, grilleMat, -1.16, 0.84, zs * 1.81, 0.08, 0.03); // side quarter scoop!
+          // Bold Lower Rocker "GT" Accent Side Stripe!
+          addRoundedBox(root, 2.52, 0.17, 0.1, stripeMat, 0.0, 0.54, zs * 1.81, 0.05, 0.02);
         });
+
+        // TIER 2: Sculpted Tapered Fastback Glass Greenhouse (100% visible tinted windshield, side windows & fastback glass!)
         const mGlass = new THREE.Shape();
-        mGlass.moveTo(-2.5, 1.32);
-        mGlass.lineTo(0.88, 1.3);
-        mGlass.quadraticCurveTo(0.42, 1.73, -0.06, 1.85);
-        mGlass.quadraticCurveTo(-0.75, 1.92, -1.4, 1.77);
-        mGlass.quadraticCurveTo(-2.05, 1.54, -2.5, 1.32);
-        root.add(new THREE.Mesh(extrudeCarProfile(mGlass, 3.16, 0.08, 0.16, 4), glassMat));
-        // Wrap-around front/rear window glass inset
-        const mGlassWide = new THREE.Shape();
-        mGlassWide.moveTo(-2.05, 1.35);
-        mGlassWide.lineTo(0.45, 1.34);
-        mGlassWide.quadraticCurveTo(0.18, 1.72, -0.15, 1.82);
-        mGlassWide.quadraticCurveTo(-0.75, 1.88, -1.32, 1.74);
-        mGlassWide.quadraticCurveTo(-1.75, 1.55, -2.05, 1.35);
-        root.add(new THREE.Mesh(extrudeCarProfile(mGlassWide, 3.36, 0.06, 0.1, 4), glassMat));
+        mGlass.moveTo(-2.55, 1.26);
+        mGlass.lineTo(0.95, 1.26);
+        mGlass.quadraticCurveTo(0.46, 1.76, -0.04, 1.92); // raked windshield
+        mGlass.quadraticCurveTo(-0.78, 1.99, -1.44, 1.84); // fastback arch
+        mGlass.quadraticCurveTo(-2.08, 1.58, -2.55, 1.26); // sweeping fastback rear glass
+        root.add(new THREE.Mesh(extrudeCarProfile(mGlass, 2.94, 0.07, 0.16, 3, 8), glassMat));
 
-        // Dual Contoured Shelby Racing Stripes following the exact rounded body silhouette!
-        const mStripe = new THREE.Shape();
-        mStripe.moveTo(-3.26, 0.92);
-        mStripe.lineTo(3.26, 0.88);
-        mStripe.quadraticCurveTo(3.15, 1.21, 2.55, 1.27);
-        mStripe.quadraticCurveTo(1.75, 1.33, 0.95, 1.31);
-        mStripe.quadraticCurveTo(0.45, 1.79, -0.05, 1.93);
-        mStripe.quadraticCurveTo(-0.78, 2.01, -1.45, 1.85);
-        mStripe.quadraticCurveTo(-2.22, 1.59, -2.85, 1.31);
-        mStripe.quadraticCurveTo(-3.25, 1.26, -3.26, 0.92);
-        const mStripeGeo = extrudeCarProfile(mStripe, 0.44, 0.03, 0.03, 3);
-        addPart(root, mStripeGeo, stripeMat, 0, 0.01, -0.44);
-        addPart(root, mStripeGeo, stripeMat, 0, 0.01, 0.44);
+        // Painted Fastback Roof Cap + Swept A-Pillars & Fastback C-Pillars framing the glass cleanly!
+        const mRoof = new THREE.Shape();
+        mRoof.moveTo(-1.58, 1.80);
+        mRoof.lineTo(0.08, 1.90);
+        mRoof.quadraticCurveTo(-0.78, 2.04, -1.58, 1.80);
+        root.add(new THREE.Mesh(extrudeCarProfile(mRoof, 2.74, 0.06, 0.14, 3, 6), paintMat));
+        // Painted fastback C-pillar quarter sails & A-pillars (left & right)
+        [-1, 1].forEach((zs) => {
+          addRoundedBox(root, 0.85, 0.12, 0.14, paintMat, 0.44, 1.62, zs * 1.38, 0.04, 0.02, 0, 0, 0.62); // A-pillar
+          addRoundedBox(root, 1.18, 0.22, 0.2, paintMat, -1.86, 1.58, zs * 1.38, 0.06, 0.04, 0, 0, -0.44); // C-pillar fastback sail
+          addRoundedBox(root, 0.12, 0.56, 0.14, trimDarkMat, -0.68, 1.62, zs * 1.44, 0.03, 0.02); // black B-pillar divider
+        });
 
-        // Carbon Front Chin Splitter + Side Skirts + Rear Diffuser + Quad Chrome Exhausts
-        addRoundedBox(root, 0.72, 0.14, 3.54, carbonMat, 3.22, 0.28, 0, 0.07, 0.05);
-        addRoundedBox(root, 4.1, 0.16, 3.62, carbonMat, 0, 0.3, 0, 0.07, 0.05);
-        addRoundedBox(root, 0.58, 0.32, 3.24, carbonMat, -3.22, 0.36, 0, 0.12, 0.06);
+        // DUAL FULL-LENGTH SHELBY RACING STRIPES (exact body & roof contours +0.025 proud — 100% VISIBLE & PAINTABLE!)
+        const mLowStripeGeo = extrudeCarProfile(mLower, 0.44, 0.125, 0.05, 2, 8);
+        const mRoofStripeGeo = extrudeCarProfile(mRoof, 0.44, 0.085, 0.04, 2, 6);
+        [-0.44, 0.44].forEach((sz) => {
+          addPart(root, mLowStripeGeo, stripeMat, 0, 0, sz);
+          addPart(root, mRoofStripeGeo, stripeMat, 0, 0, sz);
+        });
+
+        // Carbon-Weave Front Chin Splitter + Accent Pinstripe + Side Skirts + Rear Diffuser + Quad Chrome Exhausts
+        addRoundedBox(root, 0.78, 0.14, 3.58, carbonMat, 3.24, 0.28, 0, 0.06, 0.04);
+        addRoundedBox(root, 0.14, 0.07, 3.48, stripeMat, 3.60, 0.28, 0, 0.03, 0.02); // front splitter accent edge!
+        addRoundedBox(root, 4.15, 0.16, 3.68, carbonMat, 0, 0.3, 0, 0.06, 0.04);
+        addRoundedBox(root, 0.58, 0.34, 3.28, carbonMat, -3.26, 0.36, 0, 0.1, 0.05);
         [-1.15, -0.82, 0.82, 1.15].forEach((ez) => {
-          addPart(root, new THREE.CylinderGeometry(0.11, 0.11, 0.42, 12), chromeMat, -3.48, 0.38, ez, 0, 0, Math.PI / 2);
+          addPart(root, new THREE.CylinderGeometry(0.11, 0.11, 0.48, 12), chromeMat, -3.56, 0.38, ez, 0, 0, Math.PI / 2);
         });
 
-        // Rounded V8 Power-Dome Hood Scoop + Aerodynamic Tear-Drop Side Mirrors + Ducktail Lip
-        addRoundedBox(root, 1.52, 0.26, 1.22, carbonMat, 1.66, 1.34, 0, 0.14, 0.09);
-        addRoundedBox(root, 0.14, 0.18, 0.92, chromeMat, 2.38, 1.34, 0, 0.06, 0.04);
-        addPart(root, new THREE.SphereGeometry(0.24, 12, 10), paintMat, 0.72, 1.34, -1.86);
-        addPart(root, new THREE.SphereGeometry(0.24, 12, 10), paintMat, 0.72, 1.34, 1.86);
-        addRoundedBox(root, 0.52, 0.24, 3.28, carbonMat, -3.14, 1.32, 0, 0.1, 0.07, 0, 0, -0.22);
+        // Bold Proud V8 Carbon-Weave Vented Power-Dome Hood Scoop (sitting cleanly ABOVE hood y=1.34!)
+        addRoundedBox(root, 1.62, 0.24, 1.28, carbonMat, 1.82, 1.42, 0, 0.1, 0.07);
+        addRoundedBox(root, 0.16, 0.16, 0.98, grilleMat, 2.60, 1.42, 0, 0.05, 0.03); // front hood vent mesh
+        addRoundedBox(root, 0.08, 0.06, 1.06, chromeMat, 2.66, 1.49, 0, 0.02, 0.01); // chrome lip on scoop
+        // Sleek Sculpted Side Mirrors
+        [-1, 1].forEach((zs) => {
+          addRoundedBox(root, 0.36, 0.2, 0.42, paintMat, 0.72, 1.38, zs * 1.84, 0.08, 0.05);
+        });
+        // Carbon Ducktail Spoiler with Painted Accent Lip!
+        addRoundedBox(root, 0.56, 0.26, 3.36, carbonMat, -3.18, 1.42, 0, 0.08, 0.05, 0, 0, -0.22);
+        addRoundedBox(root, 0.16, 0.08, 3.24, stripeMat, -3.44, 1.50, 0, 0.03, 0.02);
 
-        // Recessed Rounded Front Grille + Sleek Headlights + Iconic Mustang TRI-BAR Taillights!
-        addRoundedBox(root, 0.2, 0.46, 1.98, carbonMat, 3.42, 0.74, 0, 0.14, 0.06);
-        addRoundedBox(root, 0.2, 0.3, 0.68, headLedMat, 3.38, 0.82, -1.28, 0.1, 0.06);
-        addRoundedBox(root, 0.2, 0.3, 0.68, headLedMat, 3.38, 0.82, 1.28, 0.1, 0.06);
+        // Front Honeycomb Grille + Chrome Mustang Pony Bar + Angry Recessed Headlights!
+        addRoundedBox(root, 0.22, 0.48, 1.92, grilleMat, 3.48, 0.78, 0, 0.1, 0.04);
+        addRoundedBox(root, 0.08, 0.07, 1.84, chromeMat, 3.58, 0.78, 0, 0.02, 0.01); // chrome grille bar
+        addRoundedBox(root, 0.1, 0.16, 0.34, chromeMat, 3.60, 0.78, 0, 0.04, 0.02); // Mustang center pony emblem
+        // Lower front bumper air dam grille
+        addRoundedBox(root, 0.2, 0.24, 2.3, grilleMat, 3.44, 0.44, 0, 0.06, 0.03);
+        // Dark Headlight Housings + Glowing Projectors & DRL Strips (clearly proud at x=3.52!)
+        [-1.28, 1.28].forEach((hz) => {
+          addRoundedBox(root, 0.22, 0.34, 0.76, trimDarkMat, 3.46, 0.86, hz, 0.08, 0.04);
+          addRoundedBox(root, 0.12, 0.2, 0.62, headLedMat, 3.56, 0.86, hz, 0.05, 0.02);
+        });
+
+        // Black Rear Taillight Decklid Panel + Chrome GT Badge + Iconic Glowing Mustang TRI-BAR Taillights!
+        addRoundedBox(root, 0.18, 0.56, 3.24, trimDarkMat, -3.42, 0.90, 0, 0.08, 0.04);
+        addPart(root, new THREE.CylinderGeometry(0.18, 0.18, 0.1, 14), chromeMat, -3.52, 0.90, 0, 0, 0, Math.PI / 2);
         [-1.38, -1.12, -0.86, 0.86, 1.12, 1.38].forEach((tz) => {
-          addRoundedBox(root, 0.18, 0.42, 0.16, tailLedMat, -3.38, 0.84, tz, 0.05, 0.04);
+          addRoundedBox(root, 0.14, 0.42, 0.16, tailLedMat, -3.50, 0.90, tz, 0.04, 0.02);
         });
 
-        nitroMesh = buildTwinNitroGroup(-3.55, 0.98);
+        nitroMesh = buildTwinNitroGroup(-3.62, 0.98);
         root.add(nitroMesh);
       } else if (model === 'rally') {
-        // ===== SCULPTED ROUNDED WRX RALLY TURBO WIDEBODY =====
+        // ===== SCULPTED TWO-TIER ROUNDED WRX RALLY TURBO WIDEBODY =====
         [
           [1.82, 0.48, -1.84],
           [1.82, 0.48, 1.84],
           [-1.82, 0.48, -1.84],
           [-1.82, 0.48, 1.84],
         ].forEach(([wx, wy, wz]) => {
-          const wh = createHardSurfaceWheel(0.48, 0.54, true, false);
+          const wh = createHardSurfaceWheel(0.48, 0.54, true, false, accentHex);
           wh.position.set(wx, wy, wz);
           root.add(wh);
           wheels.push(wh);
         });
 
-        // Smooth Sculpted Rally Sport-Sedan Silhouette
-        const rBody = new THREE.Shape();
-        rBody.moveTo(-3.08, 0.36);
-        rBody.lineTo(3.04, 0.36);
-        rBody.quadraticCurveTo(3.38, 0.48, 3.32, 0.92); // rounded front rally bumper
-        rBody.quadraticCurveTo(3.15, 1.22, 2.38, 1.26); // sloped hood
-        rBody.lineTo(1.22, 1.3);
-        rBody.quadraticCurveTo(0.84, 1.84, 0.38, 1.98); // raked windshield
-        rBody.quadraticCurveTo(-0.32, 2.06, -1.16, 1.96); // rounded cabin roof
-        rBody.quadraticCurveTo(-1.68, 1.76, -2.06, 1.32); // rear glass slope
-        rBody.lineTo(-2.98, 1.28);
-        rBody.quadraticCurveTo(-3.32, 1.22, -3.32, 0.86); // rounded rear bumper
-        rBody.quadraticCurveTo(-3.32, 0.46, -3.08, 0.36);
-        root.add(new THREE.Mesh(extrudeCarProfile(rBody, 3.66, 0.24, 0.36, 6), paintMat));
+        // TIER 1: Sculpted Lower Rally Body (bevelSize = 0.10 -> hood y=1.34, front x=3.42, rear x=-3.40)
+        const rLower = new THREE.Shape();
+        rLower.moveTo(-3.16, 0.38);
+        rLower.lineTo(3.12, 0.38);
+        rLower.quadraticCurveTo(3.36, 0.5, 3.32, 0.92);
+        rLower.quadraticCurveTo(3.16, 1.2, 2.38, 1.24);
+        rLower.lineTo(-2.98, 1.24);
+        rLower.quadraticCurveTo(-3.3, 1.18, -3.3, 0.86);
+        rLower.quadraticCurveTo(-3.3, 0.48, -3.16, 0.38);
+        root.add(new THREE.Mesh(extrudeCarProfile(rLower, 3.66, 0.10, 0.28, 3, 8), paintMat));
 
-        // Rounded Widebody Fender Flares over all 4 wheels + Curved WRC Livery Accent
+        // Widebody Fender Flares + Door Seams + Bold WRC Side Livery Accent
         [-1, 1].forEach((zs) => {
           addWheelArch(root, paintMat, 1.82, 0.52, zs, 3.92, 0.72);
           addWheelArch(root, paintMat, -1.82, 0.52, zs, 3.92, 0.72);
-          addRoundedBox(root, 4.15, 0.34, 0.16, stripeMat, -0.08, 0.74, zs * 1.84, 0.12, 0.06);
+          addRoundedBox(root, 4.15, 0.34, 0.16, stripeMat, -0.08, 0.74, zs * 1.86, 0.1, 0.04);
+          addRoundedBox(root, 0.04, 0.68, 0.06, trimDarkMat, 0.85, 0.88, zs * 1.85, 0.02, 0.01);
+          addRoundedBox(root, 0.04, 0.68, 0.06, trimDarkMat, -0.18, 0.88, zs * 1.85, 0.02, 0.01);
+          addRoundedBox(root, 0.04, 0.68, 0.06, trimDarkMat, -1.16, 0.88, zs * 1.85, 0.02, 0.01);
+          addRoundedBox(root, 0.28, 0.09, 0.09, chromeMat, 0.08, 1.1, zs * 1.87, 0.03, 0.02);
         });
 
-        // Curved Sedan Glass Greenhouse
+        // TIER 2: Distinct Curved Rally Glass Greenhouse + Painted Roof Cap & Pillars
         const rGlass = new THREE.Shape();
-        rGlass.moveTo(-1.98, 1.34);
-        rGlass.lineTo(1.16, 1.32);
-        rGlass.quadraticCurveTo(0.8, 1.8, 0.36, 1.92);
-        rGlass.quadraticCurveTo(-0.32, 2.0, -1.12, 1.9);
-        rGlass.quadraticCurveTo(-1.62, 1.72, -1.98, 1.34);
-        root.add(new THREE.Mesh(extrudeCarProfile(rGlass, 3.22, 0.08, 0.14, 4), glassMat));
-        const rGlassSide = new THREE.Shape();
-        rGlassSide.moveTo(-1.58, 1.38);
-        rGlassSide.lineTo(0.74, 1.38);
-        rGlassSide.quadraticCurveTo(0.52, 1.78, 0.25, 1.88);
-        rGlassSide.quadraticCurveTo(-0.32, 1.94, -1.04, 1.86);
-        rGlassSide.quadraticCurveTo(-1.38, 1.68, -1.58, 1.38);
-        root.add(new THREE.Mesh(extrudeCarProfile(rGlassSide, 3.44, 0.06, 0.08, 4), glassMat));
-
-        // Rounded Hood Intercooler Scoop + Roof Rally Scoop + Front Chin Lip + Side Mirrors
-        addRoundedBox(root, 0.62, 0.14, 3.56, carbonMat, 3.06, 0.28, 0, 0.06, 0.05);
-        addRoundedBox(root, 1.15, 0.3, 1.34, carbonMat, 1.8, 1.38, 0, 0.14, 0.1);
-        addRoundedBox(root, 1.12, 0.08, 1.32, stripeMat, 1.8, 1.52, 0, 0.06, 0.03);
-        addRoundedBox(root, 0.78, 0.24, 0.8, carbonMat, 0.14, 2.1, 0, 0.12, 0.08);
-        addPart(root, new THREE.SphereGeometry(0.22, 12, 10), paintMat, 0.96, 1.36, -1.86);
-        addPart(root, new THREE.SphereGeometry(0.22, 12, 10), paintMat, 0.96, 1.36, 1.86);
-
-        // 4 Emissive Round Rally Light Pods on Tubular Bull Bar!
-        addPart(root, new THREE.CylinderGeometry(0.08, 0.08, 2.55, 10), carbonMat, 3.34, 0.82, 0, Math.PI / 2);
-        [-1.02, -0.34, 0.34, 1.02].forEach((ly) => {
-          addPart(root, new THREE.CylinderGeometry(0.26, 0.28, 0.3, 16), carbonMat, 3.35, 0.84, ly, 0, 0, Math.PI / 2);
-          addPart(root, new THREE.SphereGeometry(0.24, 14, 10), headLedMat, 3.46, 0.84, ly);
+        rGlass.moveTo(-2.02, 1.26);
+        rGlass.lineTo(1.22, 1.26);
+        rGlass.quadraticCurveTo(0.84, 1.82, 0.38, 1.96);
+        rGlass.quadraticCurveTo(-0.32, 2.04, -1.16, 1.94);
+        rGlass.quadraticCurveTo(-1.66, 1.74, -2.02, 1.26);
+        root.add(new THREE.Mesh(extrudeCarProfile(rGlass, 3.06, 0.07, 0.16, 3, 7), glassMat));
+        const rRoof = new THREE.Shape();
+        rRoof.moveTo(-1.26, 1.92);
+        rRoof.lineTo(0.46, 1.94);
+        rRoof.quadraticCurveTo(-0.32, 2.08, -1.26, 1.92);
+        root.add(new THREE.Mesh(extrudeCarProfile(rRoof, 2.9, 0.06, 0.14, 3, 6), paintMat));
+        [-1, 1].forEach((zs) => {
+          addRoundedBox(root, 0.78, 0.12, 0.14, paintMat, 0.78, 1.64, zs * 1.44, 0.04, 0.02, 0, 0, 0.72);
+          addRoundedBox(root, 0.12, 0.62, 0.14, trimDarkMat, -0.22, 1.64, zs * 1.50, 0.03, 0.02);
+          addRoundedBox(root, 0.78, 0.16, 0.16, paintMat, -1.56, 1.62, zs * 1.44, 0.05, 0.02, 0, 0, -0.68);
         });
 
-        // Tall Twin-Strut WRC Aero Wing + Rounded Endplates
-        addRoundedBox(root, 0.32, 0.94, 0.14, carbonMat, -2.9, 1.58, -1.22, 0.06, 0.04);
-        addRoundedBox(root, 0.32, 0.94, 0.14, carbonMat, -2.9, 1.58, 1.22, 0.06, 0.04);
-        addRoundedBox(root, 0.78, 0.16, 3.62, carbonMat, -3.02, 2.04, 0, 0.07, 0.05, 0, 0, 0.12);
-        addRoundedBox(root, 0.88, 0.52, 0.16, stripeMat, -3.02, 1.98, -1.82, 0.18, 0.05);
-        addRoundedBox(root, 0.88, 0.52, 0.16, stripeMat, -3.02, 1.98, 1.82, 0.18, 0.05);
+        // Carbon Front Chin Splitter + Honeycomb Grille + Proud WRX Hood Scoop + Roof Air Scoop + Mirrors
+        addRoundedBox(root, 0.68, 0.14, 3.58, carbonMat, 3.10, 0.28, 0, 0.06, 0.04);
+        addRoundedBox(root, 0.2, 0.38, 1.96, grilleMat, 3.38, 0.84, 0, 0.08, 0.04);
+        addRoundedBox(root, 1.2, 0.28, 1.36, carbonMat, 1.88, 1.44, 0, 0.12, 0.07);
+        addRoundedBox(root, 0.16, 0.16, 1.06, grilleMat, 2.46, 1.44, 0, 0.05, 0.02);
+        addRoundedBox(root, 1.12, 0.08, 1.32, stripeMat, 1.88, 1.58, 0, 0.05, 0.02);
+        addRoundedBox(root, 0.78, 0.22, 0.8, carbonMat, 0.12, 2.12, 0, 0.1, 0.06);
+        [-1, 1].forEach((zs) => {
+          addRoundedBox(root, 0.34, 0.2, 0.4, paintMat, 0.96, 1.40, zs * 1.88, 0.08, 0.05);
+        });
 
-        // Rounded Emissive Taillights + Large Titanium Rally Exhaust
-        addRoundedBox(root, 0.18, 0.36, 0.92, tailLedMat, -3.28, 0.86, -1.14, 0.1, 0.05);
-        addRoundedBox(root, 0.18, 0.36, 0.92, tailLedMat, -3.28, 0.86, 1.14, 0.1, 0.05);
-        addPart(root, new THREE.CylinderGeometry(0.18, 0.18, 0.46, 14), chromeMat, -3.44, 0.38, 1.05, 0, 0, Math.PI / 2);
+        // 4 Emissive Round Rally Light Pods on Tubular Bull Bar + Side Headlights!
+        addPart(root, new THREE.CylinderGeometry(0.08, 0.08, 2.55, 10), carbonMat, 3.44, 0.82, 0, Math.PI / 2);
+        [-1.02, -0.34, 0.34, 1.02].forEach((ly) => {
+          addPart(root, new THREE.CylinderGeometry(0.26, 0.28, 0.3, 14), carbonMat, 3.45, 0.84, ly, 0, 0, Math.PI / 2);
+          addPart(root, new THREE.SphereGeometry(0.24, 12, 10), headLedMat, 3.56, 0.84, ly);
+        });
 
-        nitroMesh = buildTwinNitroGroup(-3.45, 0.82);
+        // Tall Twin-Strut WRC Carbon Rear Wing + Rounded Accent Endplates
+        addRoundedBox(root, 0.32, 0.96, 0.14, carbonMat, -2.9, 1.62, -1.22, 0.06, 0.04);
+        addRoundedBox(root, 0.32, 0.96, 0.14, carbonMat, -2.9, 1.62, 1.22, 0.06, 0.04);
+        addRoundedBox(root, 0.78, 0.16, 3.62, carbonMat, -3.02, 2.10, 0, 0.07, 0.04, 0, 0, 0.12);
+        addRoundedBox(root, 0.88, 0.54, 0.16, stripeMat, -3.02, 2.02, -1.82, 0.16, 0.04);
+        addRoundedBox(root, 0.88, 0.54, 0.16, stripeMat, -3.02, 2.02, 1.82, 0.16, 0.04);
+
+        // Emissive Taillights + Large Titanium Rally Exhaust
+        addRoundedBox(root, 0.18, 0.36, 0.92, tailLedMat, -3.38, 0.88, -1.14, 0.08, 0.04);
+        addRoundedBox(root, 0.18, 0.36, 0.92, tailLedMat, -3.38, 0.88, 1.14, 0.08, 0.04);
+        addPart(root, new THREE.CylinderGeometry(0.18, 0.18, 0.5, 14), chromeMat, -3.52, 0.38, 1.05, 0, 0, Math.PI / 2);
+
+        nitroMesh = buildTwinNitroGroup(-3.55, 0.82);
         root.add(nitroMesh);
       } else if (model === 'prius') {
-        // ===== SCULPTED AERODYNAMIC TEARDROP TOYOTA PRIUS HYBRID =====
+        // ===== SCULPTED TWO-TIER ROUNDED TOYOTA PRIUS HYBRID =====
         [
           [1.72, 0.44, -1.62],
           [1.72, 0.44, 1.62],
           [-1.72, 0.44, -1.62],
           [-1.72, 0.44, 1.62],
         ].forEach(([wx, wy, wz]) => {
-          const wh = createHardSurfaceWheel(0.44, 0.42, false, false);
+          const wh = createHardSurfaceWheel(0.44, 0.42, false, false, accentHex);
           wh.position.set(wx, wy, wz);
           root.add(wh);
           wheels.push(wh);
         });
 
-        // Iconic Prius Smooth Teardrop Wedge Silhouette (curved nose -> single sweeping arch -> Kammback hatch!)
-        const pBody = new THREE.Shape();
-        pBody.moveTo(-2.95, 0.36);
-        pBody.lineTo(2.92, 0.36);
-        pBody.quadraticCurveTo(3.32, 0.5, 3.22, 0.92);  // sleek rounded Prius nose
-        pBody.quadraticCurveTo(2.82, 1.24, 1.82, 1.38); // smoothly sloped hybrid hood
-        pBody.quadraticCurveTo(0.86, 1.88, -0.05, 2.02); // iconic teardrop roof peak
-        pBody.quadraticCurveTo(-1.12, 2.02, -2.02, 1.62); // sloping aerodynamic hatchback
-        pBody.quadraticCurveTo(-2.78, 1.4, -3.14, 1.22);  // signature Kammback tail
-        pBody.quadraticCurveTo(-3.26, 0.8, -2.95, 0.36);
-        root.add(new THREE.Mesh(extrudeCarProfile(pBody, 3.38, 0.26, 0.42, 6), paintMat));
+        // TIER 1: Sculpted Aerodynamic Lower Wedge Body (bevelSize = 0.10 -> exact front x=3.34, rear x=-3.28, beltline y=1.34!)
+        const pLower = new THREE.Shape();
+        pLower.moveTo(-2.98, 0.38);
+        pLower.lineTo(2.96, 0.38);
+        pLower.quadraticCurveTo(3.26, 0.5, 3.22, 0.88);   // sleek rounded Prius bumper
+        pLower.quadraticCurveTo(2.88, 1.16, 1.88, 1.28);  // sloping wedge hybrid hood
+        pLower.lineTo(-2.45, 1.30);                       // rising wedge beltline
+        pLower.quadraticCurveTo(-3.1, 1.28, -3.18, 1.04); // signature Kammback rear
+        pLower.quadraticCurveTo(-3.2, 0.58, -2.98, 0.38);
+        root.add(new THREE.Mesh(extrudeCarProfile(pLower, 3.38, 0.10, 0.28, 3, 8), paintMat));
 
-        // Subtle Rounded Wheel Arch Lips
+        // Rounded Wheel Arch Lips, Crisp Door Panel Seams, Chrome Handles, Black Aero Skirts & Accent Side Blades!
         [-1, 1].forEach((zs) => {
           addWheelArch(root, paintMat, 1.72, 0.48, zs, 3.44, 0.6);
           addWheelArch(root, paintMat, -1.72, 0.48, zs, 3.44, 0.6);
-          // Paintable Sleek Side Trim Accent Strip
-          addRoundedBox(root, 3.4, 0.14, 0.12, stripeMat, 0.0, 0.64, zs * 1.68, 0.06, 0.04);
+          // Crisp dark door seams & sculpted character crease along body sides
+          addRoundedBox(root, 0.04, 0.68, 0.06, trimDarkMat, 0.92, 0.88, zs * 1.70, 0.02, 0.01);
+          addRoundedBox(root, 0.04, 0.68, 0.06, trimDarkMat, -0.14, 0.88, zs * 1.70, 0.02, 0.01);
+          addRoundedBox(root, 0.04, 0.68, 0.06, trimDarkMat, -1.16, 0.88, zs * 1.70, 0.02, 0.01);
+          addRoundedBox(root, 2.55, 0.05, 0.08, trimDarkMat, -0.12, 1.06, zs * 1.70, 0.02, 0.01); // side character line
+          addRoundedBox(root, 0.28, 0.09, 0.09, chromeMat, 0.12, 1.12, zs * 1.72, 0.03, 0.02); // front chrome door handle
+          addRoundedBox(root, 0.28, 0.09, 0.09, chromeMat, -0.92, 1.14, zs * 1.72, 0.03, 0.02); // rear chrome door handle
+          // Sleek Accent Lower Aero Blade along doors!
+          addRoundedBox(root, 2.65, 0.16, 0.11, stripeMat, -0.05, 0.54, zs * 1.71, 0.05, 0.02);
+        });
+        // Black aero lower side skirts & rear diffuser
+        addRoundedBox(root, 3.85, 0.14, 3.44, carbonMat, 0, 0.30, 0, 0.05, 0.03);
+        addRoundedBox(root, 0.48, 0.26, 3.06, carbonMat, -3.08, 0.36, 0, 0.08, 0.04);
+
+        // TIER 2: Iconic Prius Teardrop Panoramic Glass Canopy (100% exposed glossy dark glass!)
+        const pGlass = new THREE.Shape();
+        pGlass.moveTo(-2.82, 1.32);
+        pGlass.lineTo(1.88, 1.30);
+        pGlass.quadraticCurveTo(0.86, 1.88, -0.05, 2.02);  // iconic sweeping teardrop windshield & roof arch
+        pGlass.quadraticCurveTo(-1.12, 2.02, -2.06, 1.64); // aerodynamic fastback hatch slope
+        pGlass.quadraticCurveTo(-2.54, 1.46, -2.82, 1.32);
+        root.add(new THREE.Mesh(extrudeCarProfile(pGlass, 2.86, 0.07, 0.16, 3, 8), glassMat));
+
+        // Sculpted Painted Roof Arch Panel + Sleek Accent Twin Roof Rails + Shark-Fin Antenna!
+        const pRoof = new THREE.Shape();
+        pRoof.moveTo(-1.68, 1.78);
+        pRoof.quadraticCurveTo(-0.85, 2.06, -0.05, 2.06);
+        pRoof.quadraticCurveTo(0.45, 2.02, 0.82, 1.86);
+        pRoof.lineTo(0.70, 1.82);
+        pRoof.quadraticCurveTo(-0.05, 2.0, -1.62, 1.74);
+        pRoof.closePath();
+        root.add(new THREE.Mesh(extrudeCarProfile(pRoof, 2.52, 0.05, 0.12, 3, 7), paintMat));
+        // Paintable Accent Roof Rails (left & right) + Center Hood-to-Roof Hybrid Accent Stripe!
+        const pRoofRailGeo = extrudeCarProfile(pRoof, 0.22, 0.065, 0.04, 2, 7);
+        addPart(root, pRoofRailGeo, stripeMat, 0, 0.01, -1.16);
+        addPart(root, pRoofRailGeo, stripeMat, 0, 0.01, 1.16);
+        // Painted A-pillars, Glossy Black B/C Pillars framing the side windows cleanly
+        [-1, 1].forEach((zs) => {
+          addRoundedBox(root, 1.15, 0.11, 0.14, paintMat, 1.24, 1.60, zs * 1.34, 0.04, 0.02, 0, 0, 0.48); // sloped A-pillar
+          addRoundedBox(root, 0.12, 0.62, 0.14, trimDarkMat, -0.14, 1.66, zs * 1.40, 0.03, 0.02); // black B-pillar
+          addRoundedBox(root, 0.14, 0.44, 0.14, trimDarkMat, -1.26, 1.60, zs * 1.38, 0.03, 0.02); // black C-pillar
+          // Accent-painted aerodynamic side mirror caps!
+          addRoundedBox(root, 0.34, 0.18, 0.38, stripeMat, 1.12, 1.36, zs * 1.76, 0.08, 0.05);
+        });
+        // Shark-fin roof antenna
+        addRoundedBox(root, 0.42, 0.18, 0.10, carbonMat, -1.12, 2.02, 0, 0.05, 0.03, 0, 0, -0.22);
+
+        // Signature Prius Curved Black Mid-Glass Aero Spoiler Bar (sitting cleanly proud on rear hatch!)
+        addRoundedBox(root, 0.46, 0.15, 2.92, carbonMat, -2.92, 1.40, 0, 0.06, 0.04);
+        addRoundedBox(root, 0.14, 0.06, 2.74, stripeMat, -3.12, 1.44, 0, 0.02, 0.01); // accent spoiler lip
+
+        // Lower Honeycomb Aero Grille + Upper Chrome-Trimmed Hybrid Grille + Accent Front Lip + Glowing Nose Emblem!
+        addRoundedBox(root, 0.22, 0.34, 2.24, grilleMat, 3.24, 0.56, 0, 0.08, 0.04);
+        addRoundedBox(root, 0.14, 0.07, 2.48, stripeMat, 3.30, 0.36, 0, 0.03, 0.01); // front bumper accent lip
+        addRoundedBox(root, 0.20, 0.16, 1.56, trimDarkMat, 3.26, 0.94, 0, 0.05, 0.03);
+        addRoundedBox(root, 0.10, 0.05, 1.62, chromeMat, 3.34, 1.00, 0, 0.02, 0.01); // chrome upper grille brow
+        // Glowing Hybrid Nose Emblem in the user's chosen Accent color!
+        const emblemMat = pbrMat(accentHex, 0.4, 0.15, accentHex, 2.4);
+        addPart(root, new THREE.CylinderGeometry(0.22, 0.22, 0.14, 16), emblemMat, 3.32, 0.94, 0, 0, 0, Math.PI / 2);
+
+        // Sleek Boomerang LED Headlights (dark housing + bright LEDs, cleanly proud at x=3.26!)
+        [-1.18, 1.18].forEach((hz) => {
+          addRoundedBox(root, 0.26, 0.32, 0.70, trimDarkMat, 3.18, 0.94, hz, 0.09, 0.04);
+          addRoundedBox(root, 0.14, 0.18, 0.58, headLedMat, 3.28, 0.94, hz, 0.05, 0.02);
+        });
+        // Signature Prius Vertical Boomerang LED Taillights + Rear Chrome Accent Bar!
+        addRoundedBox(root, 0.14, 0.1, 2.44, chromeMat, -3.26, 1.16, 0, 0.03, 0.02);
+        [-1.24, 1.24].forEach((tz) => {
+          addRoundedBox(root, 0.2, 0.72, 0.36, trimDarkMat, -3.22, 0.94, tz, 0.09, 0.04);
+          addRoundedBox(root, 0.12, 0.62, 0.24, tailLedMat, -3.30, 0.94, tz, 0.05, 0.02);
         });
 
-        // Smooth Curved Panoramic Glass Canopy
-        const pGlass = new THREE.Shape();
-        pGlass.moveTo(-2.74, 1.28);
-        pGlass.lineTo(1.78, 1.36);
-        pGlass.quadraticCurveTo(0.86, 1.84, -0.05, 1.96);
-        pGlass.quadraticCurveTo(-1.08, 1.96, -1.96, 1.58);
-        pGlass.quadraticCurveTo(-2.48, 1.42, -2.74, 1.28);
-        root.add(new THREE.Mesh(extrudeCarProfile(pGlass, 2.98, 0.1, 0.18, 4), glassMat));
-        const pGlassSide = new THREE.Shape();
-        pGlassSide.moveTo(-2.1, 1.34);
-        pGlassSide.lineTo(1.22, 1.38);
-        pGlassSide.quadraticCurveTo(0.55, 1.82, -0.08, 1.91);
-        pGlassSide.quadraticCurveTo(-0.98, 1.9, -1.75, 1.56);
-        pGlassSide.lineTo(-2.1, 1.34);
-        root.add(new THREE.Mesh(extrudeCarProfile(pGlassSide, 3.18, 0.06, 0.1, 4), glassMat));
-
-        // Paintable Accent Roof Fin / Racing Strip on Prius so stripe color always shows!
-        const pRoofStripe = new THREE.Shape();
-        pRoofStripe.moveTo(-1.85, 1.62);
-        pRoofStripe.quadraticCurveTo(-0.98, 2.02, -0.05, 2.05);
-        pRoofStripe.quadraticCurveTo(0.4, 2.02, 0.72, 1.86);
-        pRoofStripe.lineTo(0.65, 1.8);
-        pRoofStripe.quadraticCurveTo(-0.05, 1.97, -1.78, 1.58);
-        pRoofStripe.closePath();
-        root.add(new THREE.Mesh(extrudeCarProfile(pRoofStripe, 0.56, 0.03, 0.03, 3), stripeMat));
-
-        // Signature Prius Curved Mid-Glass Aero Spoiler Bar + Rounded Side Mirrors
-        addRoundedBox(root, 0.48, 0.15, 2.86, carbonMat, -2.66, 1.38, 0, 0.07, 0.05);
-        addPart(root, new THREE.SphereGeometry(0.2, 12, 10), paintMat, 1.15, 1.32, -1.74);
-        addPart(root, new THREE.SphereGeometry(0.2, 12, 10), paintMat, 1.15, 1.32, 1.74);
-
-        // Emissive Hybrid Nose Emblem + Curved Boomerang Headlights + Vertical LED Taillights
-        addPart(root, new THREE.CylinderGeometry(0.22, 0.22, 0.16, 14), pbrMat(stripeHex || 0x38bdf8, 0.4, 0.2, stripeHex || 0x0284c7, 2.0), 3.22, 0.88, 0, 0, 0, Math.PI / 2);
-        addRoundedBox(root, 0.2, 0.28, 0.62, headLedMat, 3.12, 0.86, -1.16, 0.1, 0.06);
-        addRoundedBox(root, 0.2, 0.28, 0.62, headLedMat, 3.12, 0.86, 1.16, 0.1, 0.06);
-        addRoundedBox(root, 0.18, 0.64, 0.3, tailLedMat, -3.12, 0.92, -1.24, 0.1, 0.05);
-        addRoundedBox(root, 0.18, 0.64, 0.3, tailLedMat, -3.12, 0.92, 1.24, 0.1, 0.05);
-
-        nitroMesh = buildTwinNitroGroup(-3.28, 0.62);
+        nitroMesh = buildTwinNitroGroup(-3.38, 0.62);
         root.add(nitroMesh);
       } else {
-        // ===== SCULPTED ROUNDED MODERN CIVILIAN SEDAN =====
+        // ===== SCULPTED TWO-TIER ROUNDED MODERN CIVILIAN SEDAN =====
         [
           [1.65, 0.44, -1.54],
           [1.65, 0.44, 1.54],
@@ -1002,24 +1205,26 @@
           root.add(wh);
           wheels.push(wh);
         });
-        const { body: sedanBodyGeo, glass: sedanGlassGeo } = getSedanSharedGeos();
-        root.add(new THREE.Mesh(sedanBodyGeo, paintMat));
-        root.add(new THREE.Mesh(sedanGlassGeo, glassMat));
+        const { lower: sedanLowerGeo, cabin: sedanCabinGeo, roof: sedanRoofGeo } = getSedanSharedGeos();
+        root.add(new THREE.Mesh(sedanLowerGeo, paintMat));
+        root.add(new THREE.Mesh(sedanCabinGeo, glassMat));
+        root.add(new THREE.Mesh(sedanRoofGeo, paintMat));
 
-        addRoundedBox(root, 0.16, 0.26, 0.54, headLedMat, 2.96, 0.82, -1.02, 0.09, 0.05);
-        addRoundedBox(root, 0.16, 0.26, 0.54, headLedMat, 2.96, 0.82, 1.02, 0.09, 0.05);
-        addRoundedBox(root, 0.16, 0.28, 0.58, tailLedMat, -2.96, 0.82, -1.02, 0.09, 0.05);
-        addRoundedBox(root, 0.16, 0.28, 0.58, tailLedMat, -2.96, 0.82, 1.02, 0.09, 0.05);
+        addRoundedBox(root, 0.18, 0.28, 1.5, grilleMat, 3.04, 0.72, 0, 0.06, 0.03);
+        addRoundedBox(root, 0.16, 0.24, 0.56, headLedMat, 3.06, 0.84, -1.04, 0.08, 0.03);
+        addRoundedBox(root, 0.16, 0.24, 0.56, headLedMat, 3.06, 0.84, 1.04, 0.08, 0.03);
+        addRoundedBox(root, 0.16, 0.26, 0.6, tailLedMat, -3.06, 0.86, -1.04, 0.08, 0.03);
+        addRoundedBox(root, 0.16, 0.26, 0.6, tailLedMat, -3.06, 0.86, 1.04, 0.08, 0.03);
       }
 
       // Add Volumetric Headlight Light Shafts to player vehicles!
       let headlightCones = null;
       if (model !== 'sedan') {
-        headlightCones = createHeadlightVolumetricCones(model === 'f1' ? 3.2 : 3.25, model === 'f1' ? 1.1 : 1.25);
+        headlightCones = createHeadlightVolumetricCones(model === 'f1' ? 3.2 : 3.38, model === 'f1' ? 1.1 : 1.25);
         root.add(headlightCones);
 
         // 3 Crew Badges on roof
-        const yPos = model === 'f1' ? 1.24 : 2.12;
+        const yPos = model === 'f1' ? 1.30 : 2.18;
         const xPos = model === 'f1' ? -1.45 : -0.45;
         (crewProfiles || []).forEach((cp, idx) => {
           const dot = new THREE.Mesh(
@@ -1041,12 +1246,13 @@
       const root = new THREE.Group();
       const len = isSwat ? 7.4 : 6.45;
       const w = isSwat ? 3.85 : 3.48;
-      const blackMat = pbrMat(0x0b101b, 0.68, 0.22);
-      const whiteMat = pbrMat(0xf8fafc, 0.52, 0.22);
+      const blackMat = createPaintMaterial(0x0b101b, 'gloss');
+      const whiteMat = createPaintMaterial(0xf8fafc, 'gloss');
+      const grilleMat = createGrilleMaterial();
       const steelMat = pbrMat(0x94a3b8, 0.85, 0.25);
-      const glassMat = pbrMat(0x050a14, 0.9, 0.08);
-      const headLedMat = pbrMat(0xfef9c3, 0.1, 0.1, 0xfef08a, 2.6);
-      const tailLedMat = pbrMat(0xff2a2a, 0.1, 0.1, 0xef4444, 2.6);
+      const glassMat = pbrMat(0x071222, 0.92, 0.07);
+      const headLedMat = pbrMat(0xfef9c3, 0.1, 0.08, 0xfef08a, 2.8);
+      const tailLedMat = pbrMat(0xff2a2a, 0.1, 0.08, 0xef4444, 2.8);
       const wheels = [];
 
       const shadowGeo = new THREE.CircleGeometry((len + 0.9) * 0.52, 24);
@@ -1072,7 +1278,6 @@
       });
 
       if (isSwat) {
-        // Rounded Tactical SWAT Armored SUV/Van
         const swBody = new THREE.Shape();
         swBody.moveTo(-3.45, 0.4);
         swBody.lineTo(3.45, 0.4);
@@ -1083,64 +1288,58 @@
         swBody.quadraticCurveTo(-3.68, 2.2, -3.68, 1.6);
         swBody.lineTo(-3.65, 0.72);
         swBody.quadraticCurveTo(-3.62, 0.44, -3.45, 0.4);
-        root.add(new THREE.Mesh(extrudeCarProfile(swBody, w, 0.2, 0.3, 5), blackMat));
-        addRoundedBox(root, len * 0.66, 0.52, w + 0.08, pbrMat(0x334155, 0.6, 0.35), -0.45, 1.54, 0, 0.14, 0.06);
-        addRoundedBox(root, 0.22, 0.62, w * 0.82, glassMat, 2.45, 1.88, 0, 0.12, 0.05, 0, 0, 0.34);
+        root.add(new THREE.Mesh(extrudeCarProfile(swBody, w, 0.12, 0.24, 3, 6), blackMat));
+        addRoundedBox(root, len * 0.66, 0.52, w + 0.08, pbrMat(0x334155, 0.6, 0.35), -0.45, 1.54, 0, 0.14, 0.05);
+        addRoundedBox(root, 0.24, 0.64, w * 0.84, glassMat, 2.54, 1.92, 0, 0.1, 0.04, 0, 0, 0.34);
       } else {
-        // Rounded Police Interceptor Cruiser (sculpted black body + white rounded doors & roof!)
-        const cBody = new THREE.Shape();
-        cBody.moveTo(-3.04, 0.36);
-        cBody.lineTo(3.04, 0.36);
-        cBody.quadraticCurveTo(3.36, 0.48, 3.3, 0.9);
-        cBody.quadraticCurveTo(3.08, 1.2, 2.2, 1.26);
-        cBody.lineTo(1.22, 1.28);
-        cBody.quadraticCurveTo(0.84, 1.82, 0.38, 1.98);
-        cBody.quadraticCurveTo(-0.3, 2.04, -1.12, 1.96);
-        cBody.quadraticCurveTo(-1.62, 1.76, -2.02, 1.28);
-        cBody.lineTo(-2.96, 1.24);
-        cBody.quadraticCurveTo(-3.3, 1.16, -3.3, 0.82);
-        cBody.quadraticCurveTo(-3.28, 0.46, -3.04, 0.36);
-        root.add(new THREE.Mesh(extrudeCarProfile(cBody, w, 0.22, 0.34, 5), blackMat));
+        // Two-Tier Rounded Police Interceptor Cruiser (crisp white doors, black nose/trunk, visible tinted windows!)
+        const cLower = new THREE.Shape();
+        cLower.moveTo(-3.08, 0.38);
+        cLower.lineTo(3.08, 0.38);
+        cLower.quadraticCurveTo(3.36, 0.5, 3.3, 0.9);
+        cLower.quadraticCurveTo(3.1, 1.18, 2.2, 1.24);
+        cLower.lineTo(-2.96, 1.24);
+        cLower.quadraticCurveTo(-3.3, 1.16, -3.3, 0.82);
+        cLower.quadraticCurveTo(-3.28, 0.46, -3.08, 0.38);
+        root.add(new THREE.Mesh(extrudeCarProfile(cLower, w, 0.10, 0.26, 3, 7), blackMat));
 
-        // White rounded center doors & cruiser roof wrap
-        const cWhite = new THREE.Shape();
-        cWhite.moveTo(-1.38, 0.42);
-        cWhite.lineTo(1.14, 0.42);
-        cWhite.lineTo(1.18, 1.3);
-        cWhite.quadraticCurveTo(0.82, 1.84, 0.38, 2.0);
-        cWhite.quadraticCurveTo(-0.3, 2.06, -1.1, 1.98);
-        cWhite.quadraticCurveTo(-1.3, 1.86, -1.42, 1.3);
-        cWhite.closePath();
-        root.add(new THREE.Mesh(extrudeCarProfile(cWhite, w + 0.04, 0.16, 0.26, 4), whiteMat));
+        // Crisp white police cruiser center doors (proud by +0.02!)
+        addRoundedBox(root, 2.55, 0.84, w + 0.06, whiteMat, -0.08, 0.82, 0, 0.12, 0.06);
 
-        // Curved Cruiser Glass
+        // Distinct dark tinted glass cabin + white cruiser roof cap!
         const cGlass = new THREE.Shape();
-        cGlass.moveTo(-1.94, 1.32);
-        cGlass.lineTo(1.14, 1.32);
-        cGlass.quadraticCurveTo(0.78, 1.78, 0.35, 1.92);
-        cGlass.quadraticCurveTo(-0.3, 1.98, -1.08, 1.9);
-        cGlass.quadraticCurveTo(-1.56, 1.72, -1.94, 1.32);
-        root.add(new THREE.Mesh(extrudeCarProfile(cGlass, w * 0.9, 0.08, 0.14, 4), glassMat));
+        cGlass.moveTo(-1.96, 1.26);
+        cGlass.lineTo(1.18, 1.26);
+        cGlass.quadraticCurveTo(0.8, 1.8, 0.36, 1.94);
+        cGlass.quadraticCurveTo(-0.3, 2.0, -1.1, 1.92);
+        cGlass.quadraticCurveTo(-1.58, 1.72, -1.96, 1.26);
+        root.add(new THREE.Mesh(extrudeCarProfile(cGlass, w * 0.86, 0.06, 0.14, 3, 6), glassMat));
+
+        const cRoof = new THREE.Shape();
+        cRoof.moveTo(-1.2, 1.92);
+        cRoof.lineTo(0.42, 1.94);
+        cRoof.quadraticCurveTo(-0.3, 2.04, -1.2, 1.92);
+        root.add(new THREE.Mesh(extrudeCarProfile(cRoof, w * 0.8, 0.05, 0.12, 2, 5), whiteMat));
       }
 
-      // Rounded Tubular Steel Ram Push-Bar
-      addPart(root, new THREE.CylinderGeometry(0.11, 0.11, w * 0.78, 12), steelMat, len / 2 + 0.2, 0.68, 0, Math.PI / 2);
-      addRoundedBox(root, 0.3, 0.56, 0.18, steelMat, len / 2 + 0.16, 0.66, -w * 0.26, 0.07, 0.04);
-      addRoundedBox(root, 0.3, 0.56, 0.18, steelMat, len / 2 + 0.16, 0.66, w * 0.26, 0.07, 0.04);
-      addRoundedBox(root, 0.16, 0.28, 0.58, headLedMat, len / 2 + 0.02, 0.84, -w * 0.32, 0.09, 0.05);
-      addRoundedBox(root, 0.16, 0.28, 0.58, headLedMat, len / 2 + 0.02, 0.84, w * 0.32, 0.09, 0.05);
-      addRoundedBox(root, 0.16, 0.28, 0.64, tailLedMat, -len / 2 - 0.02, 0.84, -w * 0.32, 0.09, 0.05);
-      addRoundedBox(root, 0.16, 0.28, 0.64, tailLedMat, -len / 2 - 0.02, 0.84, w * 0.32, 0.09, 0.05);
+      // Honeycomb Front Grille + Heavy Tubular Steel Ram Push-Bar + Proud LED Lights!
+      addRoundedBox(root, 0.2, 0.42, w * 0.56, grilleMat, len / 2 + 0.14, 0.82, 0, 0.08, 0.03);
+      addPart(root, new THREE.CylinderGeometry(0.11, 0.11, w * 0.78, 12), steelMat, len / 2 + 0.34, 0.68, 0, Math.PI / 2);
+      addRoundedBox(root, 0.3, 0.56, 0.18, steelMat, len / 2 + 0.28, 0.66, -w * 0.26, 0.07, 0.04);
+      addRoundedBox(root, 0.3, 0.56, 0.18, steelMat, len / 2 + 0.28, 0.66, w * 0.26, 0.07, 0.04);
+      addRoundedBox(root, 0.16, 0.28, 0.58, headLedMat, len / 2 + 0.14, 0.84, -w * 0.32, 0.08, 0.04);
+      addRoundedBox(root, 0.16, 0.28, 0.58, headLedMat, len / 2 + 0.14, 0.84, w * 0.32, 0.08, 0.04);
+      addRoundedBox(root, 0.16, 0.28, 0.64, tailLedMat, -len / 2 - 0.14, 0.84, -w * 0.32, 0.08, 0.04);
+      addRoundedBox(root, 0.16, 0.28, 0.64, tailLedMat, -len / 2 - 0.14, 0.84, w * 0.32, 0.08, 0.04);
 
       // Rounded Aero Emissive Red/Blue Lightbar (triggers bloom!)
-      const barY = isSwat ? 2.38 : 2.16;
+      const barY = isSwat ? 2.46 : 2.16;
       const redMat = pbrMat(0xff2a2a, 0.1, 0.1, 0xff1e1e, 4.0);
       const blueMat = pbrMat(0x3b82f6, 0.1, 0.1, 0x2563eb, 4.0);
-      addRoundedBox(root, 0.5, 0.26, w * 0.35, redMat, 0.1, barY, -w * 0.2, 0.11, 0.06);
-      addRoundedBox(root, 0.5, 0.26, w * 0.35, blueMat, 0.1, barY, w * 0.2, 0.11, 0.06);
+      addRoundedBox(root, 0.5, 0.26, w * 0.35, redMat, 0.1, barY, -w * 0.2, 0.1, 0.05);
+      addRoundedBox(root, 0.5, 0.26, w * 0.35, blueMat, 0.1, barY, w * 0.2, 0.1, 0.05);
 
-      // Volumetric headlight cones on police cruisers too!
-      const cones = createHeadlightVolumetricCones(len / 2, w * 0.34);
+      const cones = createHeadlightVolumetricCones(len / 2 + 0.15, w * 0.34);
       root.add(cones);
 
       root.userData = { wheels, redMat, blueMat };

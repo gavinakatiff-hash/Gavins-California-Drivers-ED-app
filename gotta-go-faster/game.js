@@ -580,7 +580,13 @@
     if (code === 'ArrowUp' || code === 'KeyW') keys.up = true;
     if (code === 'ArrowDown' || code === 'KeyS') keys.down = true;
     if (code === 'ShiftLeft' || code === 'ShiftRight') keys.drift = true;
-    if (code === 'Space') keys.nitro = true;
+    if (code === 'Space') {
+      if (!e.repeat && !els.loseOverlay.classList.contains('hidden')) {
+        startHeist(currentHeist);
+        return;
+      }
+      keys.nitro = true;
+    }
 
     if (code === 'KeyG') toggleGraphicsMode();
     if (code === 'KeyC') cycleCamera();
