@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Gotta Go Faster — Heist Getaway</title>
-  <link rel="stylesheet" href="/gotta-go-faster/styles.css?v=13" />
+  <link rel="stylesheet" href="/gotta-go-faster/styles.css?v=14" />
 </head>
 <body>
   <div id="game-shell">
@@ -162,6 +162,57 @@
           </div>
         </div>
 
+        <div class="paint-shop-panel">
+          <div class="paint-stage-wrap">
+            <canvas id="garage-3d-canvas" class="garage-3d-canvas" width="420" height="200" aria-label="Interactive 3D Car Paint Preview"></canvas>
+            <div class="paint-stage-caption">
+              <strong id="paint-car-name">Toyota Prius</strong>
+              <span>Drag to rotate 360°</span>
+            </div>
+          </div>
+
+          <div class="paint-controls">
+            <div class="paint-header-row">
+              <h3>🎨 Custom Paint Shop</h3>
+              <button id="btn-paint-reset" class="btn btn-ghost btn-xs" type="button">↺ Factory Paint</button>
+            </div>
+
+            <div class="paint-group">
+              <div class="paint-label-row">
+                <span>Body Color</span>
+                <label class="custom-color-label" title="Pick any custom body color">
+                  <span>Custom</span>
+                  <input id="paint-body-custom" type="color" value="#cbd5e1" aria-label="Custom body paint color" />
+                </label>
+              </div>
+              <div id="paint-body-swatches" class="swatch-row"></div>
+            </div>
+
+            <div class="paint-group">
+              <div class="paint-label-row">
+                <span>Stripe &amp; Accent Color</span>
+                <label class="custom-color-label" title="Pick any custom stripe or accent color">
+                  <span>Custom</span>
+                  <input id="paint-stripe-custom" type="color" value="#38bdf8" aria-label="Custom stripe accent color" />
+                </label>
+              </div>
+              <div id="paint-stripe-swatches" class="swatch-row"></div>
+            </div>
+
+            <div class="paint-group">
+              <div class="paint-label-row">
+                <span>Paint Finish</span>
+              </div>
+              <div id="paint-finish-row" class="finish-row">
+                <button class="finish-btn" data-finish="gloss" type="button">✨ Glossy</button>
+                <button class="finish-btn" data-finish="metallic" type="button">⚙️ Metallic</button>
+                <button class="finish-btn" data-finish="matte" type="button">🖤 Matte</button>
+                <button class="finish-btn" data-finish="chrome" type="button">🪞 Chrome</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="garage-body">
           <div class="garage-section">
             <h3>Performance Upgrades</h3>
@@ -295,9 +346,9 @@
     </section>
   </div>
 
-  <script src="/gotta-go-faster/three.min.js?v=13"></script>
-  <script src="/gotta-go-faster/graphics.js?v=13"></script>
-  <script src="/gotta-go-faster/audio.js?v=13"></script>
-  <script src="/gotta-go-faster/game.js?v=13"></script>
+  <script src="/gotta-go-faster/three.min.js?v=14"></script>
+  <script src="/gotta-go-faster/graphics.js?v=14"></script>
+  <script src="/gotta-go-faster/audio.js?v=14"></script>
+  <script src="/gotta-go-faster/game.js?v=14"></script>
 </body>
 </html>

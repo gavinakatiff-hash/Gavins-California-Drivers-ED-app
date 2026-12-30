@@ -384,6 +384,33 @@
     'Release a clean drift for a DRIFT BOOST + bonus coins!',
   ];
 
+  // ================= CUSTOM PAINT PALETTES =================
+  const PAINT_BODY_SWATCHES = [
+    { name: 'Crimson Red', hex: '#dc2626' },
+    { name: 'Sunset Orange', hex: '#f97316' },
+    { name: 'Solar Yellow', hex: '#facc15' },
+    { name: 'Emerald Green', hex: '#10b981' },
+    { name: 'Electric Cyan', hex: '#06b6d4' },
+    { name: 'Cobalt Blue', hex: '#2563eb' },
+    { name: 'Hyper Purple', hex: '#9333ea' },
+    { name: 'Hot Magenta', hex: '#ec4899' },
+    { name: 'Pearl White', hex: '#f8fafc' },
+    { name: 'Liquid Silver', hex: '#cbd5e1' },
+    { name: 'Graphite Gray', hex: '#475569' },
+    { name: 'Stealth Black', hex: '#111827' },
+  ];
+
+  const PAINT_STRIPE_SWATCHES = [
+    { name: 'Racing White', hex: '#ffffff' },
+    { name: 'Champagne Gold', hex: '#facc15' },
+    { name: 'Neon Cyan', hex: '#38bdf8' },
+    { name: 'Viper Red', hex: '#ef4444' },
+    { name: 'Acid Lime', hex: '#84cc16' },
+    { name: 'Blaze Orange', hex: '#fb923c' },
+    { name: 'Ultra Pink', hex: '#f472b6' },
+    { name: 'Carbon Black', hex: '#0f172a' },
+  ];
+
   // ================= PERSISTENT SAVE STATE =================
   function loadSave() {
     const defaults = {
@@ -392,6 +419,7 @@
       ownedCars: ['coupe'],
       selectedCar: 'coupe',
       upgrades: { engine: 0, nitro: 0, tires: 0 },
+      carPaints: {},
     };
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -407,6 +435,7 @@
           nitro: parsed.upgrades?.nitro || 0,
           tires: parsed.upgrades?.tires || 0,
         },
+        carPaints: parsed.carPaints && typeof parsed.carPaints === 'object' ? parsed.carPaints : {},
       };
     } catch {
       return defaults;
@@ -422,6 +451,15 @@
 
   function getEquippedCar() {
     return CARS.find((c) => c.id === save.selectedCar) || CARS[0];
+  }
+
+  function getCarPaint(car) {
+    const custom = save.carPaints && save.carPaints[car.id];
+    return {
+      color: (custom && custom.color) || car.color,
+      stripe: (custom && custom.stripe) || car.stripe,
+      finish: (custom && custom.finish) || 'gloss',
+    };
   }
 
   function getPlayerStats() {
@@ -485,6 +523,14 @@
 
     garageOverlay: document.getElementById('garage-overlay'),
     garageCoins: document.getElementById('garage-coins'),
+    garage3dCanvas: document.getElementById('garage-3d-canvas'),
+    paintCarName: document.getElementById('paint-car-name'),
+    paintBodySwatches: document.getElementById('paint-body-swatches'),
+    paintStripeSwatches: document.getElementById('paint-stripe-swatches'),
+    paintBodyCustom: document.getElementById('paint-body-custom'),
+    paintStripeCustom: document.getElementById('paint-stripe-custom'),
+    paintFinishRow: document.getElementById('paint-finish-row'),
+    btnPaintReset: document.getElementById('btn-paint-reset'),
     upgradesList: document.getElementById('upgrades-list'),
     carsList: document.getElementById('cars-list'),
 
@@ -1184,8 +1230,8 @@
       cop.mesh = m;
     });
 
-    // 10. 3D HARD-SURFACE PBR PLAYER CAR + FLOATING EMISSIVE COMPASS ARROW
-    const pCar = gfx.build3DCar(player.model, player.color, player.stripe, CREW_PROFILES);
+    // 10. 3D SCULPTED ROUNDED PBR PLAYER CAR + FLOATING EMISSIVE COMPASS ARROW
+    const pCar = gfx.build3DCar(player.model, player.color, player.stripe, CREW_PROFILES, player.finish || 'gloss');
     pCar.position.set(player.x * S, 0, player.y * S);
     pCar.rotation.y = -player.heading;
     worldGroup.add(pCar);
@@ -1535,12 +1581,20 @@
     });
   }
 
-  // Crisp 2D top-down previews inside Garage cards (click any car to rev its custom engine!)
+  // Crisp rounded 2D top-down previews inside Garage cards (click any car to rev its custom engine!)
   function drawGarageCarPreview(pCtx, c) {
+    const paint = getCarPaint(c);
     pCtx.fillStyle = '#0f172a';
     pCtx.fillRect(0, 0, 96, 58);
     pCtx.save();
     pCtx.translate(48, 29);
+
+    const fillRound = (x, y, w, h, r) => {
+      pCtx.beginPath();
+      if (pCtx.roundRect) pCtx.roundRect(x, y, w, h, r);
+      else pCtx.rect(x, y, w, h);
+      pCtx.fill();
+    };
 
     if (c.model === 'f1') {
       pCtx.strokeStyle = '#334155'; pCtx.lineWidth = 3;
@@ -1550,46 +1604,121 @@
       pCtx.stroke();
       pCtx.fillStyle = '#090d16';
       [[16, -17, 14, 8], [16, 17, 14, 8], [-18, -17, 16, 10], [-18, 17, 16, 10]].forEach(([x, y, w, h]) => {
-        pCtx.fillRect(x - w / 2, y - h / 2, w, h);
+        fillRound(x - w / 2, y - h / 2, w, h, 3);
         pCtx.strokeStyle = '#facc15'; pCtx.lineWidth = 1.2; pCtx.strokeRect(x - w / 2 + 2, y - h / 2 + 1.5, w - 4, h - 3);
       });
-      pCtx.fillStyle = c.color;
-      pCtx.fillRect(26, -19, 8, 38); // front wing
-      pCtx.fillRect(-35, -16, 9, 32); // rear wing
+      pCtx.fillStyle = paint.color;
+      fillRound(26, -19, 8, 38, 3); // front wing
+      fillRound(-35, -16, 9, 32, 3); // rear wing
       pCtx.beginPath();
-      pCtx.moveTo(34, -3); pCtx.lineTo(34, 3); pCtx.lineTo(4, 12); pCtx.lineTo(-12, 11); pCtx.lineTo(-28, 5);
-      pCtx.lineTo(-28, -5); pCtx.lineTo(-12, -11); pCtx.lineTo(4, -12); pCtx.closePath();
+      pCtx.moveTo(34, -3); pCtx.quadraticCurveTo(37, 0, 34, 3);
+      pCtx.quadraticCurveTo(18, 12, 4, 12); pCtx.lineTo(-12, 11); pCtx.quadraticCurveTo(-24, 9, -28, 4);
+      pCtx.lineTo(-28, -4); pCtx.quadraticCurveTo(-24, -9, -12, -11); pCtx.lineTo(4, -12);
+      pCtx.quadraticCurveTo(18, -12, 34, -3); pCtx.closePath();
       pCtx.fill();
-      pCtx.fillStyle = c.stripe; pCtx.fillRect(-24, -2.5, 52, 5);
+      pCtx.fillStyle = paint.stripe; fillRound(-24, -2.5, 52, 5, 2);
       pCtx.fillStyle = '#fff'; pCtx.beginPath(); pCtx.arc(0, 0, 4.5, 0, Math.PI * 2); pCtx.fill();
     } else if (c.model === 'mustang') {
-      pCtx.fillStyle = c.color; pCtx.fillRect(-33, -17, 66, 34);
-      pCtx.fillStyle = c.stripe; pCtx.fillRect(-33, -6, 66, 4); pCtx.fillRect(-33, 2, 66, 4);
-      pCtx.fillStyle = '#090d16'; pCtx.fillRect(10, -6, 13, 12); pCtx.fillRect(-32, -15, 5, 30);
-      pCtx.fillStyle = '#0f172a'; pCtx.fillRect(-22, -13, 24, 26);
-      pCtx.fillStyle = '#ff2a2a'; pCtx.fillRect(-34, -14, 3, 9); pCtx.fillRect(-34, 5, 3, 9);
+      pCtx.fillStyle = paint.color; fillRound(-33, -17, 66, 34, 10);
+      pCtx.fillStyle = paint.stripe; fillRound(-31, -6, 62, 4, 2); fillRound(-31, 2, 62, 4, 2);
+      pCtx.fillStyle = '#090d16'; fillRound(10, -6, 13, 12, 4); fillRound(-32, -15, 5, 30, 2);
+      pCtx.fillStyle = '#0f172a'; fillRound(-22, -13, 24, 26, 7);
+      pCtx.fillStyle = '#ff2a2a'; fillRound(-34, -14, 3, 9, 1); fillRound(-34, 5, 3, 9, 1);
     } else if (c.model === 'rally') {
-      pCtx.fillStyle = c.color; pCtx.fillRect(-32, -17, 64, 34);
-      pCtx.fillStyle = c.stripe; pCtx.fillRect(-18, -17, 34, 6); pCtx.fillRect(-18, 11, 34, 6);
-      pCtx.fillStyle = '#090d16'; pCtx.fillRect(12, -6, 10, 12); pCtx.fillRect(-34, -18, 7, 36);
-      pCtx.fillStyle = '#0f172a'; pCtx.fillRect(-18, -13, 24, 26);
+      pCtx.fillStyle = paint.color; fillRound(-32, -17, 64, 34, 10);
+      pCtx.fillStyle = paint.stripe; fillRound(-18, -17, 34, 5, 2); fillRound(-18, 12, 34, 5, 2);
+      pCtx.fillStyle = '#090d16'; fillRound(12, -6, 10, 12, 4); fillRound(-34, -18, 7, 36, 3);
+      pCtx.fillStyle = '#0f172a'; fillRound(-18, -13, 24, 26, 7);
       pCtx.fillStyle = '#fef9c3'; [-10, -3.5, 3.5, 10].forEach((ly) => { pCtx.beginPath(); pCtx.arc(33, ly, 2.8, 0, Math.PI * 2); pCtx.fill(); });
     } else {
       // Prius
-      pCtx.fillStyle = c.color;
-      pCtx.beginPath();
-      pCtx.roundRect ? pCtx.roundRect(-30, -16, 60, 32, 10) : pCtx.rect(-30, -16, 60, 32);
-      pCtx.fill();
-      pCtx.fillStyle = '#0f172a'; pCtx.fillRect(-24, -12, 42, 24);
-      pCtx.fillStyle = '#e2e8f0'; pCtx.fillRect(-11, -11, 14, 22);
-      pCtx.fillStyle = '#020617'; pCtx.fillRect(-21, -13, 4, 26); // split glass spoiler
-      pCtx.fillStyle = c.stripe; pCtx.beginPath(); pCtx.arc(24, 0, 3, 0, Math.PI * 2); pCtx.fill();
+      pCtx.fillStyle = paint.color; fillRound(-30, -16, 60, 32, 12);
+      pCtx.fillStyle = '#0f172a'; fillRound(-24, -12, 42, 24, 9);
+      pCtx.fillStyle = paint.stripe; fillRound(-12, -4, 16, 8, 3);
+      pCtx.fillStyle = '#020617'; fillRound(-21, -13, 4, 26, 2);
+      pCtx.fillStyle = paint.stripe; pCtx.beginPath(); pCtx.arc(24, 0, 3, 0, Math.PI * 2); pCtx.fill();
     }
     pCtx.restore();
   }
 
+  let garagePreview = null;
+  function ensureGaragePreview() {
+    if (!garagePreview && els.garage3dCanvas && gfx.createGaragePreview) {
+      garagePreview = gfx.createGaragePreview(els.garage3dCanvas);
+    }
+    return garagePreview;
+  }
+
+  function applyPaintPatch(patch) {
+    const car = getEquippedCar();
+    if (!save.carPaints) save.carPaints = {};
+    const prev = getCarPaint(car);
+    save.carPaints[car.id] = {
+      color: patch.color !== undefined ? patch.color : prev.color,
+      stripe: patch.stripe !== undefined ? patch.stripe : prev.stripe,
+      finish: patch.finish !== undefined ? patch.finish : prev.finish,
+    };
+    persistSave();
+    renderPaintShop();
+    // Refresh equipped car card thumbnail without rebuilding whole DOM
+    const cards = els.carsList.querySelectorAll('.car-card');
+    CARS.forEach((c, idx) => {
+      if (c.id === car.id && cards[idx]) {
+        const cv = cards[idx].querySelector('.car-preview-canvas');
+        if (cv) drawGarageCarPreview(cv.getContext('2d'), c);
+      }
+    });
+  }
+
+  function renderPaintShop() {
+    const car = getEquippedCar();
+    const paint = getCarPaint(car);
+    if (els.paintCarName) els.paintCarName.textContent = `${car.emoji} ${car.name}`;
+
+    const prev = ensureGaragePreview();
+    if (prev) prev.setCar(car.model, paint.color, paint.stripe, paint.finish);
+
+    if (els.paintBodyCustom) els.paintBodyCustom.value = paint.color;
+    if (els.paintStripeCustom) els.paintStripeCustom.value = paint.stripe;
+
+    if (els.paintBodySwatches) {
+      els.paintBodySwatches.innerHTML = '';
+      PAINT_BODY_SWATCHES.forEach((sw) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `paint-swatch${paint.color.toLowerCase() === sw.hex.toLowerCase() ? ' active' : ''}`;
+        b.style.background = sw.hex;
+        b.title = sw.name;
+        b.setAttribute('aria-label', `Body paint ${sw.name}`);
+        b.addEventListener('click', () => applyPaintPatch({ color: sw.hex }));
+        els.paintBodySwatches.appendChild(b);
+      });
+    }
+
+    if (els.paintStripeSwatches) {
+      els.paintStripeSwatches.innerHTML = '';
+      PAINT_STRIPE_SWATCHES.forEach((sw) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `paint-swatch${paint.stripe.toLowerCase() === sw.hex.toLowerCase() ? ' active' : ''}`;
+        b.style.background = sw.hex;
+        b.title = sw.name;
+        b.setAttribute('aria-label', `Stripe paint ${sw.name}`);
+        b.addEventListener('click', () => applyPaintPatch({ stripe: sw.hex }));
+        els.paintStripeSwatches.appendChild(b);
+      });
+    }
+
+    if (els.paintFinishRow) {
+      els.paintFinishRow.querySelectorAll('.finish-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.finish === paint.finish);
+      });
+    }
+  }
+
   function renderGarage() {
     els.garageCoins.textContent = save.coins.toLocaleString();
+    renderPaintShop();
 
     els.upgradesList.innerHTML = '';
     UPGRADES.forEach((u) => {
@@ -1702,7 +1831,8 @@
     buildCityForHeist(currentHeist);
     roadCoins = []; boostPads = []; traffic = []; policeCars = []; crewMembers = [];
     const car = getEquippedCar();
-    player = { x: 46, y: STRIDE * 0.5, heading: -Math.PI / 2, model: car.model, color: car.color, stripe: car.stripe, crewInside: 0 };
+    const paint = getCarPaint(car);
+    player = { x: 46, y: STRIDE * 0.5, heading: -Math.PI / 2, model: car.model, color: paint.color, stripe: paint.stripe, finish: paint.finish, crewInside: 0 };
     build3DWorld(currentHeist);
     renderMenu();
     showOverlay('menu');
@@ -1710,8 +1840,8 @@
 
   function openGarage(returnTo) {
     garageReturnTo = returnTo;
-    renderGarage();
     showOverlay('garage');
+    renderGarage();
   }
 
   function togglePause() {
@@ -1812,6 +1942,7 @@
     screenShake = 0;
     chopperAngle = 0;
 
+    const paint = getCarPaint(car);
     player = {
       x: city.startX,
       y: city.startY,
@@ -1828,8 +1959,9 @@
       maxNitro: stats.maxNitro,
       usingNitro: false,
       model: car.model,
-      color: car.color,
-      stripe: car.stripe,
+      color: paint.color,
+      stripe: paint.stripe,
+      finish: paint.finish,
       bounce: 0,
       crewInside: 0,
       hitCooldown: 0,
@@ -2930,12 +3062,36 @@
   els.btnMenuSound.addEventListener('click', handleToggleMute);
   els.btnMusic.addEventListener('click', handleToggleMusic);
 
+  if (els.paintBodyCustom) {
+    els.paintBodyCustom.addEventListener('input', (e) => applyPaintPatch({ color: e.target.value }));
+  }
+  if (els.paintStripeCustom) {
+    els.paintStripeCustom.addEventListener('input', (e) => applyPaintPatch({ stripe: e.target.value }));
+  }
+  if (els.paintFinishRow) {
+    els.paintFinishRow.querySelectorAll('.finish-btn').forEach((btn) => {
+      btn.addEventListener('click', () => applyPaintPatch({ finish: btn.dataset.finish }));
+    });
+  }
+  if (els.btnPaintReset) {
+    els.btnPaintReset.addEventListener('click', () => {
+      const car = getEquippedCar();
+      if (save.carPaints) delete save.carPaints[car.id];
+      persistSave();
+      renderGarage();
+    });
+  }
+
   // ================= MAIN LOOP =================
   let lastTs = performance.now();
   function loop(ts) {
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
     update(dt);
+
+    if (garagePreview && els.garageOverlay && !els.garageOverlay.classList.contains('hidden')) {
+      garagePreview.render(dt);
+    }
 
     gfx.renderFrame({
       time: globalTime,
