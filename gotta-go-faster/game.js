@@ -844,19 +844,35 @@
     const blockPalette = heist.theme.blockPalette || [0x475569, 0x334155, 0x52525b, 0x3f3f46, 0x3b4d6b, 0x4c4a75, 0x374151];
     const minH = heist.theme.minH || 10;
     const maxH = heist.theme.maxH || 28;
+    const cityType = heist.cityType || 'midtown';
+    const archetypePools = {
+      suburbs:    ['cluster', 'cluster', 'cluster', 'lshape', 'lshape', 'park', 'stepped', 'cluster'],
+      sunset:     ['cluster', 'lshape', 'cylinder', 'stepped', 'twin', 'cluster', 'park', 'wedge'],
+      industrial: ['cluster', 'lshape', 'cylinder', 'stepped', 'twin', 'cluster', 'lshape', 'octagon'],
+      midtown:    ['stepped', 'cylinder', 'twin', 'wedge', 'octagon', 'lshape', 'cluster', 'park'],
+      cyber:      ['twin', 'wedge', 'cylinder', 'stepped', 'octagon', 'lshape', 'twin', 'cluster'],
+      europe:     ['lshape', 'cluster', 'cylinder', 'octagon', 'lshape', 'cluster', 'park', 'stepped'],
+      winter:     ['cluster', 'lshape', 'stepped', 'octagon', 'twin', 'cluster', 'park', 'wedge'],
+      citadel:    ['stepped', 'twin', 'octagon', 'cylinder', 'wedge', 'stepped', 'lshape', 'park'],
+    };
+    const archPool = archetypePools[cityType] || archetypePools.midtown;
     const blocks = new Map();
     for (let bx = minCol; bx < maxCol; bx++) {
       for (let by = minRow; by < maxRow; by++) {
         const isRobbery = bx === 0 && by === 0;
         const height = isRobbery ? 13 : minH + rand() * (maxH - minH);
+        const archetype = isRobbery ? 'robbery' : archPool[Math.floor(rand() * archPool.length)];
         blocks.set(`${bx},${by}`, {
           bx,
           by,
           isRobbery,
           height,
+          archetype,
+          rot: Math.floor(rand() * 4),
           colorHex: blockPalette[Math.floor(rand() * blockPalette.length)],
-          pad: 2.2 + rand() * 1.4,
-          hasAc: rand() < 0.72,
+          altColorHex: blockPalette[Math.floor(rand() * blockPalette.length)],
+          pad: 2.0 + rand() * 1.4,
+          subSeed: rand(),
         });
       }
     }
@@ -1097,7 +1113,8 @@
       worldGroup.add(top);
     });
 
-    // 3. Multi-Tier Procedural Instancing Tailored to Each City Biome (Roofs, Architecture, Flora & Street Props!)
+    // 3. Multi-Architecture Procedural Instancing (8 Distinct Building Types per City: Clusters, Twin Skybridge Towers,
+    //    Curved Glass Cylinders, Wedding-Cake Setbacks, L-Shaped Courtyards, Octagonal High-Rises, Slanted Wedges & City Parks!)
     const nonRobberyBlocks = [];
     city.blocks.forEach((b) => { if (!b.isRobbery) nonRobberyBlocks.push(b); });
     const count = nonRobberyBlocks.length;
@@ -1108,7 +1125,8 @@
     const swInst = new THREE.InstancedMesh(swGeo, swMat, count);
 
     const cityBldPBR = gfx.createBuildingPBRTextures(cityType);
-    const bldGeo = new THREE.BoxGeometry(1, 1, 1);
+    const glassBldPBR = gfx.createBuildingPBRTextures(cityType === 'cyber' ? 'cyber' : cityType === 'citadel' ? 'citadel' : 'midtown');
+
     const bldMat = new THREE.MeshStandardMaterial({
       map: cityBldPBR.map,
       roughnessMap: cityBldPBR.roughnessMap,
@@ -1116,86 +1134,90 @@
       bumpScale: 0.25,
       emissive: new THREE.Color(0xffffff),
       emissiveMap: cityBldPBR.emissiveMap,
-      emissiveIntensity: cityType === 'suburbs' ? 0.45 : cityType === 'cyber' ? 2.15 : 1.65,
+      emissiveIntensity: cityType === 'suburbs' ? 0.45 : cityType === 'cyber' ? 2.15 : 1.55,
       roughness: cityType === 'midtown' || cityType === 'citadel' ? 0.45 : 0.72,
       metalness: cityType === 'midtown' || cityType === 'citadel' ? 0.55 : 0.22,
     });
-    const bldInst = new THREE.InstancedMesh(bldGeo, bldMat, count);
 
-    // City-Specific Roof Architecture (Pitched Gables, Copper Domes, Water Towers, Setbacks, Gold Spires!)
-    let roofInst = null;
-    let roofExtraInst = null;
-    if (cityType === 'suburbs' || cityType === 'winter') {
-      const pitchGeo = new THREE.ConeGeometry(0.76, 1, 4);
-      pitchGeo.rotateY(Math.PI / 4);
-      const pitchMat = cityType === 'winter'
-        ? gfx.pbrMat(0xf1f5f9, 0.08, 0.82) // snow-blanketed Alpine roofs!
-        : gfx.pbrMat(0x9a3412, 0.12, 0.85); // warm suburban shingled gable roofs!
-      roofInst = new THREE.InstancedMesh(pitchGeo, pitchMat, count);
-    } else if (cityType === 'europe') {
-      // Classical oxidized copper-green domes atop Old European limestone palazzos!
-      const domeGeo = new THREE.SphereGeometry(0.42, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
-      const domeMat = gfx.pbrMat(0x2dd4bf, 0.58, 0.36);
-      roofInst = new THREE.InstancedMesh(domeGeo, domeMat, count);
-      const finialGeo = new THREE.ConeGeometry(0.28, 3.2, 6);
-      roofExtraInst = new THREE.InstancedMesh(finialGeo, gfx.pbrMat(0xfacc15, 0.85, 0.22), count);
-    } else if (cityType === 'industrial') {
-      // Rustbelt wooden/steel rooftop water towers & factory smokestacks!
-      const tankGeo = new THREE.CylinderGeometry(2.2, 2.2, 3.8, 10);
-      roofInst = new THREE.InstancedMesh(tankGeo, gfx.pbrMat(0x78350f, 0.2, 0.82), count);
-      const stackGeo = new THREE.CylinderGeometry(0.7, 1.0, 7.5, 8);
-      roofExtraInst = new THREE.InstancedMesh(stackGeo, gfx.pbrMat(0x44403c, 0.55, 0.65), count);
-    } else {
-      // Midtown / Sunset / Cyber / Citadel: setback upper tier + glowing crown + antenna spires!
-      roofInst = new THREE.InstancedMesh(bldGeo, bldMat, count);
-      const crownMat = gfx.pbrMat(theme.stripe, 0.2, 0.2, theme.stripe, cityType === 'cyber' ? 3.2 : 2.2);
-      roofExtraInst = new THREE.InstancedMesh(bldGeo, crownMat, count);
-    }
+    const glassTowerMat = new THREE.MeshStandardMaterial({
+      map: glassBldPBR.map,
+      roughnessMap: glassBldPBR.roughnessMap,
+      bumpMap: glassBldPBR.bumpMap,
+      bumpScale: 0.18,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: glassBldPBR.emissiveMap,
+      emissiveIntensity: cityType === 'suburbs' ? 0.55 : 1.85,
+      roughness: 0.22,
+      metalness: 0.78,
+    });
 
-    // Optional Towering Spires (Midtown & Capital Citadel) or Glowing Vertical Cyber Billboards (Neo-Tokyo)
-    let spireInst = null;
-    if (cityType === 'midtown' || cityType === 'citadel') {
-      const spGeo = new THREE.ConeGeometry(0.45, 9.5, 6);
-      const spMat = cityType === 'citadel'
-        ? gfx.pbrMat(0xfacc15, 0.9, 0.18, 0xf59e0b, 1.4)
-        : gfx.pbrMat(0xcbd5e1, 0.88, 0.22);
-      spireInst = new THREE.InstancedMesh(spGeo, spMat, count);
-    } else if (cityType === 'cyber') {
-      const bbGeo = new THREE.BoxGeometry(0.7, 11.5, 3.4);
-      const bbMat = gfx.pbrMat(0xf472b6, 0.2, 0.15, 0xec4899, 3.0);
-      spireInst = new THREE.InstancedMesh(bbGeo, bbMat, count);
-    }
+    const crownMat = gfx.pbrMat(theme.stripe, 0.2, 0.15, theme.stripe, cityType === 'cyber' ? 3.2 : 2.1);
+    const billboardMat = gfx.pbrMat(0xf472b6, 0.2, 0.15, 0xec4899, 3.0);
+    const spireMat = cityType === 'citadel'
+      ? gfx.pbrMat(0xfacc15, 0.9, 0.18, 0xf59e0b, 1.4)
+      : gfx.pbrMat(0xcbd5e1, 0.88, 0.22);
+    const pitchMat = cityType === 'winter'
+      ? gfx.pbrMat(0xf1f5f9, 0.08, 0.82)
+      : cityType === 'europe'
+        ? gfx.pbrMat(0x9a3412, 0.15, 0.82)
+        : gfx.pbrMat(0x7c2d12, 0.12, 0.85);
+    const domeMat = cityType === 'europe'
+      ? gfx.pbrMat(0x2dd4bf, 0.58, 0.34)
+      : cityType === 'citadel'
+        ? gfx.pbrMat(0xfacc15, 0.88, 0.18)
+        : gfx.pbrMat(0x38bdf8, 0.82, 0.16);
+    const waterTankMat = gfx.pbrMat(0x78350f, 0.25, 0.8);
+    const parkGroundMat = cityType === 'winter'
+      ? gfx.pbrMat(0xe2e8f0, 0.1, 0.78)
+      : cityType === 'sunset'
+        ? gfx.pbrMat(0xd6b48c, 0.1, 0.85)
+        : gfx.pbrMat(0x166534, 0.05, 0.9);
+    const fountainMat = gfx.pbrMat(0x38bdf8, 0.4, 0.1, 0x0ea5e9, 2.2);
+    const stoneTrimMat = gfx.pbrMat(0x94a3b8, 0.25, 0.72);
 
-    // City-Specific Street Corner Flora & Props (Leafy Trees, Desert Palms, Snowy Pines, Cyber Holo-Totems, Industrial Barrels!)
-    let propTrunkInst = null;
-    let propTopInst = null;
-    let propAccentInst = null;
-    const propCount = count * 2;
-    if (cityType === 'suburbs' || cityType === 'europe') {
-      propTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.45, 4.4, 7), gfx.pbrMat(0x713f12, 0.05, 0.9), propCount);
-      const leafCol = cityType === 'suburbs' ? 0x16a34a : 0x15803d;
-      propTopInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(2.5, 1), gfx.pbrMat(leafCol, 0.05, 0.82), propCount);
-    } else if (cityType === 'sunset') {
-      // Tall desert palm trees lining Sunset Palm Strip!
-      propTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.42, 8.6, 7), gfx.pbrMat(0x92400e, 0.05, 0.9), propCount);
-      propTopInst = new THREE.InstancedMesh(new THREE.ConeGeometry(3.6, 2.2, 7), gfx.pbrMat(0x16a34a, 0.08, 0.78), propCount);
-      propAccentInst = new THREE.InstancedMesh(new THREE.ConeGeometry(2.6, 1.8, 7), gfx.pbrMat(0x22c55e, 0.08, 0.78), propCount);
-    } else if (cityType === 'winter') {
-      // Snow-dusted Alpine evergreen pine trees!
-      propTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28, 0.42, 2.6, 7), gfx.pbrMat(0x5c2d16, 0.05, 0.9), propCount);
-      propTopInst = new THREE.InstancedMesh(new THREE.ConeGeometry(2.4, 6.2, 7), gfx.pbrMat(0x14532d, 0.08, 0.85), propCount);
-      propAccentInst = new THREE.InstancedMesh(new THREE.ConeGeometry(1.75, 2.8, 7), gfx.pbrMat(0xf8fafc, 0.1, 0.75), propCount); // snowy pine top!
-    } else if (cityType === 'cyber') {
-      // Glowing cyan holographic street totems!
-      propTrunkInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.8, 5.4, 0.8), gfx.pbrMat(0x0f172a, 0.8, 0.25), propCount);
-      propTopInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, 3.6, 0.35), gfx.pbrMat(0x22d3ee, 0.1, 0.1, 0x06b6d4, 3.4), propCount);
-    } else if (cityType === 'industrial') {
-      // Weathered industrial oil drums / steel crates on corners
-      propTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.75, 0.75, 1.9, 8), gfx.pbrMat(0xb91c1c, 0.45, 0.55), propCount);
-      propTopInst = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 1.8, 2.2), gfx.pbrMat(0x78350f, 0.2, 0.85), propCount);
-    }
+    // Reusable unit geometries for all 8 building archetypes
+    const unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+    const unitCylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 18);
+    const unitOctGeo = new THREE.CylinderGeometry(0.54, 0.54, 1, 8);
+    const pitchRoofGeo = new THREE.ConeGeometry(0.76, 1, 4);
+    pitchRoofGeo.rotateY(Math.PI / 4);
+    const domeGeo = new THREE.SphereGeometry(0.5, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    const spireGeo = new THREE.ConeGeometry(0.45, 9.5, 6);
+    const waterTankGeo = new THREE.CylinderGeometry(2.1, 2.1, 3.6, 10);
+    // Slanted modernist wedge roof prism (1x1x1 right-triangle wedge sloping from back +Y down to front!)
+    const wedgeShape = new THREE.Shape();
+    wedgeShape.moveTo(-0.5, -0.5);
+    wedgeShape.lineTo(0.5, -0.5);
+    wedgeShape.lineTo(-0.5, 0.5);
+    wedgeShape.closePath();
+    const wedgeGeo = new THREE.ExtrudeGeometry(wedgeShape, { depth: 1, bevelEnabled: false });
+    wedgeGeo.translate(0, 0, -0.5);
+
+    const B = {
+      boxPrimary: [],
+      boxGlass: [],
+      cylGlass: [],
+      octTower: [],
+      wedgeRoof: [],
+      pitchRoof: [],
+      domeRoof: [],
+      crownNeon: [],
+      billboard: [],
+      spire: [],
+      waterTank: [],
+      parkPad: [],
+      fountainBase: [],
+      fountainWater: [],
+      treeTrunk: [],
+      treeTop: [],
+      treeAccent: [],
+    };
+    const pushB = (key, x, y, z, sx, sy, sz, col = null, ry = 0) => {
+      B[key].push({ x, y, z, sx, sy, sz, col, ry });
+    };
 
     // Instanced Streetlamp Poles + Emissive Lamps + Volumetric Streetlamp Fog Cones!
+    const propCount = count * 2;
     const lampHex = theme.lampColor || 0xfef08a;
     const poleGeo = new THREE.CylinderGeometry(0.16, 0.22, 8.2, 6);
     const poleMat = gfx.pbrMat(cityType === 'europe' ? 0x292524 : 0x1e293b, 0.85, 0.3);
@@ -1208,6 +1230,27 @@
     const bulbInst = new THREE.InstancedMesh(lampBulbGeo, lampBulbMat, propCount);
     const coneInst = new THREE.InstancedMesh(lampConeGeo, lampConeMat, propCount);
 
+    const addStreetFlora = (px, pz) => {
+      if (cityType === 'suburbs' || cityType === 'europe' || cityType === 'midtown' || cityType === 'citadel') {
+        pushB('treeTrunk', px, 2.3, pz, 1, 1, 1);
+        pushB('treeTop', px, 5.5, pz, 1, 1, 1);
+      } else if (cityType === 'sunset') {
+        pushB('treeTrunk', px, 4.5, pz, 1, 1, 1);
+        pushB('treeTop', px, 8.6, pz, 1, 1, 1);
+        pushB('treeAccent', px, 9.6, pz, 1, 1, 1);
+      } else if (cityType === 'winter') {
+        pushB('treeTrunk', px, 1.5, pz, 1, 1, 1);
+        pushB('treeTop', px, 5.2, pz, 1, 1, 1);
+        pushB('treeAccent', px, 7.1, pz, 1, 1, 1);
+      } else if (cityType === 'cyber') {
+        pushB('treeTrunk', px, 2.9, pz, 1, 1, 1);
+        pushB('treeTop', px, 5.2, pz, 1, 1, 1);
+      } else if (cityType === 'industrial') {
+        pushB('treeTrunk', px, 1.2, pz, 1, 1, 1);
+        pushB('treeTop', px + 1.3, 1.2, pz, 1, 1, 1);
+      }
+    };
+
     nonRobberyBlocks.forEach((b, idx) => {
       const cx = (b.bx * STRIDE + ROAD_W / 2 + BLOCK_W / 2) * S;
       const cz = (b.by * STRIDE + ROAD_W / 2 + BLOCK_W / 2) * S;
@@ -1219,65 +1262,153 @@
       swInst.setMatrixAt(idx, dummy.matrix);
 
       const bw = BLOCK_W * S - b.pad * 2;
-      dummy.position.set(cx, b.height * 0.5 + 0.38, cz);
-      dummy.scale.set(bw, b.height, bw);
-      dummy.updateMatrix();
-      bldInst.setMatrixAt(idx, dummy.matrix);
-      tmpCol.setHex(b.colorHex);
-      bldInst.setColorAt(idx, tmpCol);
+      const h = b.height;
+      const baseY = 0.38;
+      const arch = b.archetype || 'stepped';
+      const rotY = (b.rot || 0) * (Math.PI / 2);
+      const usePitched = cityType === 'suburbs' || cityType === 'winter';
+      const useDomes = cityType === 'europe';
 
-      // City-Specific Roof Placement
-      if (cityType === 'suburbs' || cityType === 'winter') {
-        const rh = cityType === 'suburbs' ? 4.4 : 5.2;
-        dummy.position.set(cx, b.height + 0.38 + rh * 0.5, cz);
-        dummy.scale.set(bw, rh, bw);
-        dummy.updateMatrix();
-        roofInst.setMatrixAt(idx, dummy.matrix);
-      } else if (cityType === 'europe') {
-        dummy.position.set(cx, b.height + 0.38, cz);
-        dummy.scale.set(bw, bw * 0.55, bw);
-        dummy.updateMatrix();
-        roofInst.setMatrixAt(idx, dummy.matrix);
-        dummy.position.set(cx, b.height + 0.38 + bw * 0.24 + 1.4, cz);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        roofExtraInst.setMatrixAt(idx, dummy.matrix);
-      } else if (cityType === 'industrial') {
-        dummy.position.set(cx - bw * 0.18, b.height + 0.38 + 2.2, cz - bw * 0.18);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        roofInst.setMatrixAt(idx, dummy.matrix);
-        dummy.position.set(cx + bw * 0.22, b.height + 0.38 + 3.6, cz + bw * 0.2);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        roofExtraInst.setMatrixAt(idx, dummy.matrix);
-      } else {
-        const tierH = b.height * 0.26;
-        const tierW = bw * 0.64;
-        dummy.position.set(cx, b.height + 0.38 + tierH * 0.5, cz);
-        dummy.scale.set(tierW, tierH, tierW);
-        dummy.updateMatrix();
-        roofInst.setMatrixAt(idx, dummy.matrix);
-        roofInst.setColorAt(idx, tmpCol);
-
-        dummy.position.set(cx, b.height + 0.38 + tierH + 0.22, cz);
-        dummy.scale.set(tierW + 0.35, 0.38, tierW + 0.35);
-        dummy.updateMatrix();
-        roofExtraInst.setMatrixAt(idx, dummy.matrix);
-
-        if (spireInst) {
-          if (cityType === 'cyber') {
-            dummy.position.set(cx - bw * 0.52, Math.min(b.height * 0.62, 16), cz);
-            dummy.scale.set(1, 1, 1);
-            dummy.updateMatrix();
-            spireInst.setMatrixAt(idx, dummy.matrix);
+      if (arch === 'park') {
+        // ===== OPEN CITY PARK / FOUNTAIN PLAZA BLOCK =====
+        pushB('parkPad', cx, baseY + 0.12, cz, bw + 1.6, 0.24, bw + 1.6);
+        pushB('fountainBase', cx, baseY + 0.9, cz, 7.8, 1.4, 7.8);
+        pushB('fountainWater', cx, baseY + 2.0, cz, 5.6, 1.1, 5.6);
+        pushB('fountainWater', cx, baseY + 3.4, cz, 2.2, 2.4, 2.2);
+        const po = bw * 0.36;
+        [[-po, -po], [po, -po], [-po, po], [po, po]].forEach(([dx, dz]) => addStreetFlora(cx + dx, cz + dz));
+      } else if (arch === 'cluster') {
+        // ===== MULTI-BUILDING CITY BLOCK (4 Distinct Smaller Buildings of Varied Heights & Colors!) =====
+        const q = bw * 0.255;
+        const subW = bw * 0.44;
+        const specs = [
+          [-q, -q, h * (0.72 + (b.subSeed * 0.28)), b.colorHex, 'boxPrimary'],
+          [q, -q, h * (1.05 - (b.subSeed * 0.25)), b.altColorHex, b.subSeed > 0.5 ? 'boxGlass' : 'boxPrimary'],
+          [-q, q, h * (0.85 + ((1 - b.subSeed) * 0.3)), b.altColorHex, 'boxPrimary'],
+          [q, q, h * (0.64 + (b.subSeed * 0.32)), b.colorHex, b.subSeed < 0.4 ? 'boxGlass' : 'boxPrimary'],
+        ];
+        specs.forEach(([ox, oz, sh, col, bucket], si) => {
+          const sx = subW * (si % 2 === 0 ? 1.0 : 0.9);
+          const sz = subW * (si % 2 === 0 ? 0.92 : 1.02);
+          pushB(bucket, cx + ox, baseY + sh * 0.5, cz + oz, sx, sh, sz, col);
+          if (usePitched || (cityType === 'europe' && si % 2 === 0)) {
+            const rh = Math.min(4.2, sx * 0.38);
+            pushB('pitchRoof', cx + ox, baseY + sh + rh * 0.5, cz + oz, sx * 1.04, rh, sz * 1.04);
+          } else if (useDomes && si === 1) {
+            pushB('domeRoof', cx + ox, baseY + sh, cz + oz, sx * 0.78, sx * 0.48, sz * 0.78);
+          } else if (cityType === 'industrial' && si === 0) {
+            pushB('waterTank', cx + ox, baseY + sh + 1.8, cz + oz, 0.8, 0.8, 0.8);
           } else {
-            dummy.position.set(cx, b.height + 0.38 + tierH + 5.0, cz);
-            dummy.scale.set(1, 1, 1);
-            dummy.updateMatrix();
-            spireInst.setMatrixAt(idx, dummy.matrix);
+            pushB('crownNeon', cx + ox, baseY + sh + 0.18, cz + oz, sx + 0.25, 0.3, sz + 0.25);
           }
+        });
+      } else if (arch === 'twin') {
+        // ===== TWIN TOWERS + ELEVATED GLASS SKYBRIDGE =====
+        const podH = Math.max(3.6, h * 0.22);
+        pushB('boxPrimary', cx, baseY + podH * 0.5, cz, bw, podH, bw, b.colorHex);
+        const tw = bw * 0.38;
+        const td = bw * 0.82;
+        const off = bw * 0.28;
+        const t1H = h * 0.95;
+        const t2H = h * 0.82;
+        const alongX = b.rot % 2 === 0;
+        const t1x = cx + (alongX ? -off : 0), t1z = cz + (alongX ? 0 : -off);
+        const t2x = cx + (alongX ? off : 0), t2z = cz + (alongX ? 0 : off);
+        const sx = alongX ? tw : td, sz = alongX ? td : tw;
+        pushB('boxGlass', t1x, baseY + podH + t1H * 0.5, t1z, sx, t1H, sz, b.colorHex);
+        pushB('boxGlass', t2x, baseY + podH + t2H * 0.5, t2z, sx, t2H, sz, b.altColorHex);
+        // Elevated Glass Skybridge connecting the twin towers!
+        const brY = baseY + podH + t2H * 0.62;
+        pushB('boxGlass', cx, brY, cz, alongX ? off * 2 : td * 0.36, 2.8, alongX ? td * 0.36 : off * 2, 0x38bdf8);
+        pushB('crownNeon', cx, brY - 1.5, cz, alongX ? off * 2 : td * 0.38, 0.32, alongX ? td * 0.38 : off * 2);
+        pushB('crownNeon', t1x, baseY + podH + t1H + 0.2, t1z, sx + 0.3, 0.36, sz + 0.3);
+        pushB('crownNeon', t2x, baseY + podH + t2H + 0.2, t2z, sx + 0.3, 0.36, sz + 0.3);
+        pushB('spire', t1x, baseY + podH + t1H + 4.8, t1z, 1, 1, 1);
+      } else if (arch === 'cylinder') {
+        // ===== CURVED CYLINDRICAL GLASS / ROTUNDA TOWER =====
+        const podH = Math.max(3.4, h * 0.2);
+        pushB('boxPrimary', cx, baseY + podH * 0.5, cz, bw * 0.94, podH, bw * 0.94, b.altColorHex);
+        const diam = bw * 0.78;
+        const cylH = h * 0.96;
+        pushB('cylGlass', cx, baseY + podH + cylH * 0.5, cz, diam, cylH, diam, b.colorHex);
+        if (useDomes || cityType === 'citadel' || cityType === 'sunset') {
+          pushB('domeRoof', cx, baseY + podH + cylH, cz, diam * 0.88, diam * 0.48, diam * 0.88);
+        } else if (cityType === 'industrial') {
+          pushB('waterTank', cx, baseY + podH + cylH + 1.8, cz, 1.1, 1.1, 1.1);
+        } else {
+          pushB('cylGlass', cx, baseY + podH + cylH + 1.4, cz, diam * 0.62, 2.8, diam * 0.62, b.altColorHex);
+          pushB('spire', cx, baseY + podH + cylH + 7.2, cz, 1, 1, 1);
         }
+        pushB('crownNeon', cx, baseY + podH + 0.2, cz, bw * 0.96, 0.32, bw * 0.96);
+      } else if (arch === 'lshape') {
+        // ===== L-SHAPED COURTYARD BUILDING + CORNER PLAZA =====
+        const sgnX = (b.rot === 0 || b.rot === 3) ? -1 : 1;
+        const sgnZ = (b.rot === 0 || b.rot === 1) ? -1 : 1;
+        const wingT = bw * 0.44;
+        const h1 = h * 0.95;
+        const h2 = h * 0.72;
+        pushB('boxPrimary', cx + sgnX * (bw - wingT) * 0.5, baseY + h1 * 0.5, cz, wingT, h1, bw, b.colorHex);
+        pushB('boxPrimary', cx - sgnX * wingT * 0.5, baseY + h2 * 0.5, cz + sgnZ * (bw - wingT) * 0.5, bw - wingT, h2, wingT, b.altColorHex);
+        if (usePitched) {
+          pushB('pitchRoof', cx + sgnX * (bw - wingT) * 0.5, baseY + h1 + 2.0, cz, wingT * 1.04, 4.0, bw * 1.02);
+          pushB('pitchRoof', cx - sgnX * wingT * 0.5, baseY + h2 + 1.8, cz + sgnZ * (bw - wingT) * 0.5, (bw - wingT) * 1.04, 3.6, wingT * 1.04);
+        } else {
+          pushB('crownNeon', cx + sgnX * (bw - wingT) * 0.5, baseY + h1 + 0.2, cz, wingT + 0.25, 0.34, bw + 0.25);
+        }
+        // Open corner courtyard with fountain or plaza tree!
+        const ctyX = cx - sgnX * bw * 0.24;
+        const ctyZ = cz - sgnZ * bw * 0.24;
+        pushB('parkPad', ctyX, baseY + 0.1, ctyZ, bw * 0.48, 0.2, bw * 0.48);
+        if (b.subSeed > 0.45) {
+          pushB('fountainBase', ctyX, baseY + 0.7, ctyZ, 4.6, 1.0, 4.6);
+          pushB('fountainWater', ctyX, baseY + 1.6, ctyZ, 3.0, 1.2, 3.0);
+        } else {
+          addStreetFlora(ctyX, ctyZ);
+        }
+      } else if (arch === 'octagon') {
+        // ===== 8-SIDED CHAMFERED OCTAGONAL HIGH-RISE =====
+        const diam = bw * 0.88;
+        const h1 = h * 0.78;
+        const h2 = h * 0.32;
+        pushB('octTower', cx, baseY + h1 * 0.5, cz, diam, h1, diam, b.colorHex);
+        pushB('octTower', cx, baseY + h1 + h2 * 0.5, cz, diam * 0.68, h2, diam * 0.68, b.altColorHex);
+        if (useDomes) {
+          pushB('domeRoof', cx, baseY + h1 + h2, cz, diam * 0.64, diam * 0.4, diam * 0.64);
+        } else {
+          pushB('pitchRoof', cx, baseY + h1 + h2 + 2.8, cz, diam * 0.68, 5.6, diam * 0.68);
+        }
+        pushB('spire', cx, baseY + h1 + h2 + 8.5, cz, 0.85, 0.85, 0.85);
+      } else if (arch === 'wedge') {
+        // ===== MODERNIST SLANTED-ROOF WEDGE SKYSCRAPER =====
+        const w1 = bw * 0.84;
+        const mainH = h * 0.78;
+        const slH = Math.max(5.5, h * 0.34);
+        pushB('boxGlass', cx, baseY + mainH * 0.5, cz, w1, mainH, w1, b.colorHex);
+        pushB('wedgeRoof', cx, baseY + mainH + slH * 0.5, cz, w1, slH, w1, b.altColorHex, rotY);
+        pushB('crownNeon', cx, baseY + mainH + 0.16, cz, w1 + 0.35, 0.32, w1 + 0.35);
+      } else {
+        // ===== 3-TIER ART-DECO WEDDING-CAKE STEPPED SKYSCRAPER =====
+        const h1 = h * 0.48;
+        const h2 = h * 0.34;
+        const h3 = h * 0.28;
+        pushB('boxPrimary', cx, baseY + h1 * 0.5, cz, bw, h1, bw, b.colorHex);
+        pushB('boxPrimary', cx, baseY + h1 + h2 * 0.5, cz, bw * 0.72, h2, bw * 0.72, b.altColorHex);
+        pushB('boxGlass', cx, baseY + h1 + h2 + h3 * 0.5, cz, bw * 0.46, h3, bw * 0.46, b.colorHex);
+        pushB('crownNeon', cx, baseY + h1 + 0.18, cz, bw * 0.74, 0.32, bw * 0.74);
+        pushB('crownNeon', cx, baseY + h1 + h2 + h3 + 0.2, cz, bw * 0.48, 0.36, bw * 0.48);
+        if (cityType === 'industrial') {
+          pushB('waterTank', cx - bw * 0.22, baseY + h1 + 1.8, cz - bw * 0.22, 1, 1, 1);
+          pushB('spire', cx + bw * 0.2, baseY + h1 + h2 + 4.5, cz, 1.3, 0.9, 1.3);
+        } else if (useDomes) {
+          pushB('domeRoof', cx, baseY + h1 + h2 + h3, cz, bw * 0.44, bw * 0.32, bw * 0.44);
+        } else {
+          pushB('spire', cx, baseY + h1 + h2 + h3 + 4.8, cz, 1, 1, 1);
+        }
+      }
+
+      // Cyberpunk glowing vertical facade billboards on tall towers in Neo-Tokyo!
+      if (cityType === 'cyber' && arch !== 'park') {
+        pushB('billboard', cx - bw * 0.52, Math.min(h * 0.56, 16), cz, 0.7, 11.5, 3.4);
       }
 
       // Two corner streetlamps + two opposite-corner flora/props per city block!
@@ -1287,6 +1418,7 @@
         [cx + halfBlock, cz + halfBlock],
       ].forEach(([lx, lz], k) => {
         const li = idx * 2 + k;
+        dummy.rotation.set(0, 0, 0);
         dummy.position.set(lx, 4.1, lz);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
@@ -1301,39 +1433,71 @@
         coneInst.setMatrixAt(li, dummy.matrix);
       });
 
-      if (propTrunkInst && propTopInst) {
-        [
-          [cx + halfBlock, cz - halfBlock],
-          [cx - halfBlock, cz + halfBlock],
-        ].forEach(([px, pz], k) => {
-          const pi = idx * 2 + k;
-          dummy.scale.set(1, 1, 1);
-          if (cityType === 'suburbs' || cityType === 'europe') {
-            dummy.position.set(px, 2.4, pz); dummy.updateMatrix(); propTrunkInst.setMatrixAt(pi, dummy.matrix);
-            dummy.position.set(px, 5.6, pz); dummy.updateMatrix(); propTopInst.setMatrixAt(pi, dummy.matrix);
-          } else if (cityType === 'sunset') {
-            dummy.position.set(px, 4.5, pz); dummy.updateMatrix(); propTrunkInst.setMatrixAt(pi, dummy.matrix);
-            dummy.position.set(px, 8.6, pz); dummy.updateMatrix(); propTopInst.setMatrixAt(pi, dummy.matrix);
-            dummy.position.set(px, 9.6, pz); dummy.updateMatrix(); propAccentInst.setMatrixAt(pi, dummy.matrix);
-          } else if (cityType === 'winter') {
-            dummy.position.set(px, 1.5, pz); dummy.updateMatrix(); propTrunkInst.setMatrixAt(pi, dummy.matrix);
-            dummy.position.set(px, 5.2, pz); dummy.updateMatrix(); propTopInst.setMatrixAt(pi, dummy.matrix);
-            dummy.position.set(px, 7.1, pz); dummy.updateMatrix(); propAccentInst.setMatrixAt(pi, dummy.matrix);
-          } else if (cityType === 'cyber') {
-            dummy.position.set(px, 2.9, pz); dummy.updateMatrix(); propTrunkInst.setMatrixAt(pi, dummy.matrix);
-            dummy.position.set(px, 5.2, pz); dummy.updateMatrix(); propTopInst.setMatrixAt(pi, dummy.matrix);
-          } else if (cityType === 'industrial') {
-            dummy.position.set(px, 1.2, pz); dummy.updateMatrix(); propTrunkInst.setMatrixAt(pi, dummy.matrix);
-            dummy.position.set(px + (k === 0 ? -1.4 : 1.4), 1.2, pz); dummy.updateMatrix(); propTopInst.setMatrixAt(pi, dummy.matrix);
-          }
-        });
+      if (arch !== 'park' && cityType !== 'midtown' && cityType !== 'citadel') {
+        addStreetFlora(cx + halfBlock, cz - halfBlock);
+        addStreetFlora(cx - halfBlock, cz + halfBlock);
       }
     });
 
-    [swInst, bldInst, roofInst, roofExtraInst, spireInst, propTrunkInst, propTopInst, propAccentInst, lampInst, bulbInst, coneInst].forEach((inst) => {
-      if (!inst) return;
+    // Helper to flush any non-empty bucket into a single GPU-instanced draw call!
+    function flushBucket(arr, geo, mat, useColor) {
+      if (!arr.length) return;
+      const inst = new THREE.InstancedMesh(geo, mat, arr.length);
+      arr.forEach((it, i) => {
+        dummy.position.set(it.x, it.y, it.z);
+        dummy.rotation.set(0, it.ry || 0, 0);
+        dummy.scale.set(it.sx, it.sy, it.sz);
+        dummy.updateMatrix();
+        inst.setMatrixAt(i, dummy.matrix);
+        if (useColor && it.col != null) {
+          tmpCol.setHex(it.col);
+          inst.setColorAt(i, tmpCol);
+        }
+      });
       inst.instanceMatrix.needsUpdate = true;
       if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      worldGroup.add(inst);
+    }
+
+    flushBucket(B.boxPrimary, unitBoxGeo, bldMat, true);
+    flushBucket(B.boxGlass, unitBoxGeo, glassTowerMat, true);
+    flushBucket(B.cylGlass, unitCylGeo, glassTowerMat, true);
+    flushBucket(B.octTower, unitOctGeo, bldMat, true);
+    flushBucket(B.wedgeRoof, wedgeGeo, glassTowerMat, true);
+    flushBucket(B.pitchRoof, pitchRoofGeo, pitchMat, false);
+    flushBucket(B.domeRoof, domeGeo, domeMat, false);
+    flushBucket(B.crownNeon, unitBoxGeo, crownMat, false);
+    flushBucket(B.billboard, unitBoxGeo, billboardMat, false);
+    flushBucket(B.spire, spireGeo, spireMat, false);
+    flushBucket(B.waterTank, waterTankGeo, waterTankMat, false);
+    flushBucket(B.parkPad, unitBoxGeo, parkGroundMat, false);
+    flushBucket(B.fountainBase, unitCylGeo, stoneTrimMat, false);
+    flushBucket(B.fountainWater, unitCylGeo, fountainMat, false);
+
+    // Flush city-specific street flora / prop buckets
+    if (B.treeTrunk.length) {
+      if (cityType === 'sunset') {
+        flushBucket(B.treeTrunk, new THREE.CylinderGeometry(0.24, 0.42, 8.6, 7), gfx.pbrMat(0x92400e, 0.05, 0.9), false);
+        flushBucket(B.treeTop, new THREE.ConeGeometry(3.6, 2.2, 7), gfx.pbrMat(0x16a34a, 0.08, 0.78), false);
+        flushBucket(B.treeAccent, new THREE.ConeGeometry(2.6, 1.8, 7), gfx.pbrMat(0x22c55e, 0.08, 0.78), false);
+      } else if (cityType === 'winter') {
+        flushBucket(B.treeTrunk, new THREE.CylinderGeometry(0.28, 0.42, 2.6, 7), gfx.pbrMat(0x5c2d16, 0.05, 0.9), false);
+        flushBucket(B.treeTop, new THREE.ConeGeometry(2.4, 6.2, 7), gfx.pbrMat(0x14532d, 0.08, 0.85), false);
+        flushBucket(B.treeAccent, new THREE.ConeGeometry(1.75, 2.8, 7), gfx.pbrMat(0xf8fafc, 0.1, 0.75), false);
+      } else if (cityType === 'cyber') {
+        flushBucket(B.treeTrunk, new THREE.BoxGeometry(0.8, 5.4, 0.8), gfx.pbrMat(0x0f172a, 0.8, 0.25), false);
+        flushBucket(B.treeTop, new THREE.BoxGeometry(1.2, 3.6, 0.35), gfx.pbrMat(0x22d3ee, 0.1, 0.1, 0x06b6d4, 3.4), false);
+      } else if (cityType === 'industrial') {
+        flushBucket(B.treeTrunk, new THREE.CylinderGeometry(0.75, 0.75, 1.9, 8), gfx.pbrMat(0xb91c1c, 0.45, 0.55), false);
+        flushBucket(B.treeTop, new THREE.BoxGeometry(2.2, 1.8, 2.2), gfx.pbrMat(0x78350f, 0.2, 0.85), false);
+      } else {
+        flushBucket(B.treeTrunk, new THREE.CylinderGeometry(0.32, 0.45, 4.4, 7), gfx.pbrMat(0x713f12, 0.05, 0.9), false);
+        flushBucket(B.treeTop, new THREE.DodecahedronGeometry(2.5, 1), gfx.pbrMat(cityType === 'suburbs' ? 0x16a34a : 0x15803d, 0.05, 0.82), false);
+      }
+    }
+
+    [swInst, lampInst, bulbInst, coneInst].forEach((inst) => {
+      inst.instanceMatrix.needsUpdate = true;
       worldGroup.add(inst);
     });
 
