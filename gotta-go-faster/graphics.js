@@ -1,14 +1,14 @@
 // Gotta Go Faster 3D — AAA Graphics Engine (Three.js r147)
 // Features: Procedural Instancing, Hard-Surface Modeling, PBR Textures + PMREM Env,
 // Weathering Decals, Real-Time Planar Reflections, 3D Particle Rain, Volumetric Light,
-// Multi-Pass Emissive Bloom, Velocity Motion Blur, and Filmic Color Grading.
+// Multi-Pass Emissive Bloom and Filmic Color Grading.
 (function () {
   'use strict';
 
   function createGraphicsEngine(renderer, scene, camera) {
     let W = window.innerWidth;
     let H = window.innerHeight;
-    let ultraMode = true; // true = all 10 AAA effects, false = lighter high-FPS fallback
+    let ultraMode = true; // true = all AAA effects, false = lighter high-FPS fallback
 
     // ================= 1. PROCEDURAL PMREM ENVIRONMENT MAP (PBR Reflections) =================
     function buildCityEnvMap() {
@@ -1024,7 +1024,7 @@
       rainGeo.attributes.position.needsUpdate = true;
     }
 
-    // ================= 7. MULTI-PASS POST-PROCESSING: EMISSIVE BLOOM + MOTION BLUR + COLOR GRADING =================
+    // ================= 7. MULTI-PASS POST-PROCESSING: EMISSIVE BLOOM + COLOR GRADING =================
     const initDpr = Math.min(window.devicePixelRatio || 1, 2);
     let sceneRT = new THREE.WebGLRenderTarget(Math.max(256, Math.floor(W * initDpr)), Math.max(256, Math.floor(H * initDpr)), {
       minFilter: THREE.LinearFilter,
@@ -1087,13 +1087,11 @@
       `,
     });
 
-    // Pass D: Final Composite — Velocity Motion Blur + Additive Emissive Bloom + ACES Filmic Tone Mapping + Color Grading!
+    // Pass D: Final Composite — Additive Emissive Bloom + ACES Filmic Tone Mapping + Color Grading!
     const compositeMat = new THREE.ShaderMaterial({
       uniforms: {
         uSceneTex: { value: null },
         uBloomTex: { value: null },
-        uMotionStrength: { value: 0.0 },
-        uTurnBlur: { value: 0.0 },
         uBloomIntensity: { value: 0.85 },
         uShadowTint: { value: new THREE.Color(0x0b1a36) },
         uHighlightTint: { value: new THREE.Color(0xffe6b8) },
@@ -1104,8 +1102,6 @@
       fragmentShader: `
         uniform sampler2D uSceneTex;
         uniform sampler2D uBloomTex;
-        uniform float uMotionStrength;
-        uniform float uTurnBlur;
         uniform float uBloomIntensity;
         uniform vec3 uShadowTint;
         uniform vec3 uHighlightTint;
@@ -1125,30 +1121,17 @@
 
         void main() {
           vec2 center = vec2(0.5, 0.54);
-          vec2 toEdge = vUv - center;
-          float edgeDist = length(toEdge);
+          float edgeDist = length(vUv - center);
 
-          // 1. Velocity-Driven Radial + Directional Turn Motion Blur (keeps center car sharp!)
+          // 1. Sharp scene sample + Emissive Bloom composite
           vec3 col = texture2D(uSceneTex, vUv).rgb;
-          float blurAmt = uMotionStrength * smoothstep(0.14, 0.72, edgeDist);
-          if (blurAmt > 0.001 || abs(uTurnBlur) > 0.001) {
-            vec2 dir = toEdge * blurAmt * 0.036 + vec2(uTurnBlur * 0.016, 0.0);
-            vec3 acc = col * 0.34;
-            acc += texture2D(uSceneTex, clamp(vUv - dir * 0.35, 0.002, 0.998)).rgb * 0.24;
-            acc += texture2D(uSceneTex, clamp(vUv - dir * 0.70, 0.002, 0.998)).rgb * 0.20;
-            acc += texture2D(uSceneTex, clamp(vUv - dir * 1.10, 0.002, 0.998)).rgb * 0.13;
-            acc += texture2D(uSceneTex, clamp(vUv - dir * 1.55, 0.002, 0.998)).rgb * 0.09;
-            col = acc;
-          }
-
-          // 2. Emissive Bloom composite
           vec3 bloom = texture2D(uBloomTex, vUv).rgb;
           col += bloom * uBloomIntensity;
 
-          // 3. ACES Filmic Tone Mapping
+          // 2. ACES Filmic Tone Mapping
           col = acesFilm(col * 1.12);
 
-          // 4. Cinematic Split-Tone Color Grading (cool midnight shadows, warm golden highlights)
+          // 3. Cinematic Split-Tone Color Grading (cool midnight shadows, warm golden highlights)
           float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
           col = mix(col, col * (uShadowTint * 2.1 + 0.55), (1.0 - smoothstep(0.0, 0.45, luma)) * 0.26);
           col = mix(col, col * (uHighlightTint * 0.45 + 0.72), smoothstep(0.45, 1.0, luma) * 0.24);
@@ -1201,8 +1184,8 @@
       reflectionRT.setSize(Math.max(256, Math.floor(W * 0.5)), Math.max(256, Math.floor(H * 0.5)));
     }
 
-    // ================= 8. FULL RENDER PIPELINE (PLANAR REFLECTION -> SCENE -> BLOOM -> MOTION BLUR & COLOR GRADE) =================
-    function renderFrame({ time, camLookTarget, speedRatio, boosting, turnVelocity, groundObjectsToHide }) {
+    // ================= 8. FULL RENDER PIPELINE (PLANAR REFLECTION -> SCENE -> BLOOM -> COLOR GRADE) =================
+    function renderFrame({ time, camLookTarget, groundObjectsToHide }) {
       if (!ultraMode) {
         if (planarReflectMesh) planarReflectMesh.visible = false;
         renderer.setRenderTarget(null);
@@ -1268,12 +1251,9 @@
         renderer.render(postScene, postCamera);
       }
 
-      // STEP 5: Final Screen Composite (Velocity Motion Blur + Bloom + ACES Tone Mapping + Color Grading)
-      const motion = Math.max(0, (speedRatio - 0.52) * 0.9) + (boosting ? 0.65 : 0);
+      // STEP 5: Final Screen Composite (Bloom + ACES Tone Mapping + Color Grading)
       compositeMat.uniforms.uSceneTex.value = sceneRT.texture;
       compositeMat.uniforms.uBloomTex.value = bloomRT1.texture;
-      compositeMat.uniforms.uMotionStrength.value = Math.min(1.4, motion);
-      compositeMat.uniforms.uTurnBlur.value = Math.max(-1, Math.min(1, turnVelocity * 0.35));
       postQuad.material = compositeMat;
 
       renderer.setRenderTarget(null);

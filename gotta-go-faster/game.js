@@ -603,7 +603,7 @@
 
   const camera = new THREE.PerspectiveCamera(62, W / H, 0.5, 420);
 
-  // Initialize AAA Graphics Pipeline (PBR, Instancing, Planar Reflections, Rain, Bloom, Volumetrics, Motion Blur, Color Grading)
+  // Initialize AAA Graphics Pipeline (PBR, Instancing, Planar Reflections, Rain, Bloom, Volumetrics, Color Grading)
   const gfx = window.HeistGraphics.create(renderer, scene, camera);
 
   // Global lights
@@ -822,7 +822,6 @@
   let skidPoolIdx = 0;
   let particlePool = [];
   let groundObjectsToHide = [];
-  let playerTurnVel = 0;
 
   function clearWorldGroup() {
     while (worldGroup.children.length > 0) {
@@ -2159,9 +2158,6 @@
       const rate = handbrake ? stats.driftTurnRate : stats.turnRate;
       const dAng = steerInput * rate * steerFactor * revSign;
       player.heading += dAng * dt;
-      playerTurnVel += (dAng - playerTurnVel) * Math.min(1, dt * 8);
-    } else {
-      playerTurnVel *= Math.pow(0.08, dt);
     }
 
     const nfx = Math.cos(player.heading);
@@ -2941,15 +2937,9 @@
     lastTs = ts;
     update(dt);
 
-    const stats = getPlayerStats();
-    const speedRatio = state === 'chase' && player ? player.speed / Math.max(1, stats.maxSpeed) : 0;
-    const boosting = state === 'chase' && player ? (player.usingNitro || boostTimer > 0) : false;
     gfx.renderFrame({
       time: globalTime,
       camLookTarget: camLook,
-      speedRatio,
-      boosting,
-      turnVelocity: state === 'chase' ? playerTurnVel : 0,
       groundObjectsToHide,
     });
     requestAnimationFrame(loop);
