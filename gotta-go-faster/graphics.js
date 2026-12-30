@@ -1385,6 +1385,567 @@
       return g;
     }
 
+    // ================= 4B. 8 BESPOKE 3D GETAWAY DESTINATIONS =================
+    function createHazardStripeTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 64;
+      const g = c.getContext('2d');
+      g.fillStyle = '#facc15';
+      g.fillRect(0, 0, 256, 64);
+      g.fillStyle = '#0f172a';
+      for (let x = -64; x < 320; x += 32) {
+        g.beginPath();
+        g.moveTo(x, 0); g.lineTo(x + 16, 0); g.lineTo(x - 16, 64); g.lineTo(x - 32, 64);
+        g.closePath();
+        g.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    function createCorrugatedTexture(baseHex, ribHex) {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = baseHex;
+      g.fillRect(0, 0, 128, 128);
+      for (let x = 0; x < 128; x += 8) {
+        g.fillStyle = ribHex;
+        g.fillRect(x, 0, 3, 128);
+        g.fillStyle = 'rgba(255,255,255,0.08)';
+        g.fillRect(x + 3, 0, 2, 128);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 2);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    function createHelipadTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      g.fillStyle = '#1e293b';
+      g.fillRect(0, 0, 512, 512);
+      // Asphalt speckles
+      for (let i = 0; i < 900; i++) {
+        g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.08)';
+        g.fillRect(Math.random() * 512, Math.random() * 512, 4, 4);
+      }
+      g.strokeStyle = '#facc15';
+      g.lineWidth = 22;
+      g.beginPath();
+      g.arc(256, 256, 206, 0, Math.PI * 2);
+      g.stroke();
+      g.strokeStyle = '#4ade80';
+      g.lineWidth = 8;
+      g.setLineDash([28, 18]);
+      g.beginPath();
+      g.arc(256, 256, 232, 0, Math.PI * 2);
+      g.stroke();
+      g.setLineDash([]);
+      // Bold H
+      g.fillStyle = '#facc15';
+      g.fillRect(164, 134, 42, 244);
+      g.fillRect(306, 134, 42, 244);
+      g.fillRect(164, 234, 184, 44);
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    const hazardTex = createHazardStripeTexture();
+    const corrugatedMetalTex = createCorrugatedTexture('#475569', '#1e293b');
+    const corrugatedDoorTex = createCorrugatedTexture('#94a3b8', '#475569');
+    const helipadTex = createHelipadTexture();
+
+    function createChevronGeo() {
+      const sh = new THREE.Shape();
+      sh.moveTo(0, 1.35);
+      sh.lineTo(2.4, -0.55);
+      sh.lineTo(1.65, -1.15);
+      sh.lineTo(0, 0.2);
+      sh.lineTo(-1.65, -1.15);
+      sh.lineTo(-2.4, -0.55);
+      sh.closePath();
+      const g = new THREE.ShapeGeometry(sh);
+      g.rotateX(-Math.PI / 2);
+      return g;
+    }
+
+    function build3DSafehouse(heist) {
+      const group = new THREE.Group();
+      const concreteMat = pbrMat(0x475569, 0.12, 0.84);
+      const darkConcreteMat = pbrMat(0x1e293b, 0.15, 0.85);
+      const pitchBlackMat = new THREE.MeshBasicMaterial({ color: 0x020408 });
+      const steelMat = pbrMat(0x64748b, 0.82, 0.3);
+      const brickMat = pbrMat(0x7c2d12, 0.1, 0.88);
+      const woodMat = pbrMat(0x78350f, 0.08, 0.88);
+      const waterMat = pbrMat(0x0c4a6e, 0.72, 0.12, 0x0369a1, 0.35);
+      const greenGlowMat = pbrMat(0x4ade80, 0.15, 0.15, 0x22c55e, 3.0);
+      const amberGlowMat = pbrMat(0xfde047, 0.15, 0.15, 0xf59e0b, 2.8);
+      const redGlowMat = pbrMat(0xff2a2a, 0.15, 0.15, 0xef4444, 3.2);
+      const whiteGlowMat = pbrMat(0xf8fafc, 0.1, 0.1, 0xfef9c3, 2.6);
+      const hazardMat = new THREE.MeshStandardMaterial({ map: hazardTex, roughness: 0.45, metalness: 0.2 });
+      const corrMetalMat = new THREE.MeshStandardMaterial({ map: corrugatedMetalTex, roughness: 0.45, metalness: 0.65 });
+      const corrDoorMat = new THREE.MeshStandardMaterial({ map: corrugatedDoorTex, roughness: 0.4, metalness: 0.72 });
+
+      // Animated glowing emerald drive-in chevrons on the wet asphalt leading into the destination (replaces plain green circle!)
+      const chevGeo = createChevronGeo();
+      const chevrons = [];
+      for (let i = 0; i < 3; i++) {
+        const cm = new THREE.Mesh(chevGeo, pbrMat(0x4ade80, 0.1, 0.1, 0x22c55e, 2.6));
+        cm.position.set(0, 0.12, 4.6 - i * 3.1);
+        group.add(cm);
+        chevrons.push(cm);
+      }
+
+      // Tall translucent emerald sky-beam high above the destination so it's visible from across the city
+      const beamMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.2, 5.8, 115, 18, 1, true),
+        createVolumetricMaterial(0x4ade80, 0.30)
+      );
+      beamMesh.position.set(0, 62, -10);
+      group.add(beamMesh);
+
+      const anim = {
+        chevrons,
+        beacon: beamMesh,
+        rotors: [],
+        radar: null,
+        railLights: [],
+        bobbing: [],
+        strobes: [],
+        driveInZ: -11,
+      };
+
+      const id = heist.id;
+      let signY = 12.5;
+      let signZ = -6.5;
+
+      if (id === 4) {
+        // ===== HEIST 4: HIDDEN SUBWAY TUNNEL PORTAL =====
+        anim.driveInZ = -14.5;
+        signY = 11.4;
+        signZ = -6.2;
+
+        // Concrete arched portal face (thick extruded arch framing a wide 12m drive-in tunnel mouth!)
+        const archShape = new THREE.Shape();
+        archShape.moveTo(-9.6, 0);
+        archShape.lineTo(9.6, 0);
+        archShape.lineTo(9.6, 9.6);
+        archShape.lineTo(-9.6, 9.6);
+        archShape.closePath();
+        const tunnelHole = new THREE.Path();
+        tunnelHole.moveTo(-6.2, 0);
+        tunnelHole.lineTo(-6.2, 3.8);
+        tunnelHole.absarc(0, 3.8, 6.2, Math.PI, 0, true);
+        tunnelHole.lineTo(6.2, 0);
+        tunnelHole.closePath();
+        archShape.holes.push(tunnelHole);
+
+        const portalGeo = new THREE.ExtrudeGeometry(archShape, {
+          depth: 2.2,
+          bevelEnabled: true,
+          bevelThickness: 0.22,
+          bevelSize: 0.18,
+          bevelSegments: 3,
+          curveSegments: 18,
+        });
+        const portalMesh = new THREE.Mesh(portalGeo, concreteMat);
+        portalMesh.position.set(0, 0, -8.8);
+        group.add(portalMesh);
+
+        // Deep HOLLOW underground arched tunnel vault + flanking retaining walls + overhead roof slab (100% drive-through!)
+        const innerShellGeo = new THREE.CylinderGeometry(6.35, 6.35, 20.5, 20, 1, true, 0, Math.PI);
+        innerShellGeo.rotateZ(Math.PI / 2);
+        innerShellGeo.rotateY(Math.PI / 2);
+        const innerShell = new THREE.Mesh(innerShellGeo, new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9, side: THREE.BackSide }));
+        innerShell.position.set(0, 3.8, -19.0);
+        group.add(innerShell);
+
+        // Left & right hollow tunnel enclosure walls + top concrete deck above the arch (center x in [-6.2, 6.2] is 100% OPEN!)
+        addPbrBox(group, 3.4, 10.2, 20.5, darkConcreteMat, -7.9, 5.1, -19.0);
+        addPbrBox(group, 3.4, 10.2, 20.5, darkConcreteMat, 7.9, 5.1, -19.0);
+        addPbrBox(group, 19.2, 1.4, 20.5, darkConcreteMat, 0, 10.6, -19.0);
+        // Pitch-black back void wall far at the rear of the tunnel shaft (z = -29)
+        addPbrBox(group, 13.5, 10.2, 0.8, pitchBlackMat, 0, 5.1, -29.2);
+        // Dark underground tunnel roadway floor
+        addPbrBox(group, 12.6, 0.25, 22, pbrMat(0x090d16, 0.3, 0.6), 0, 0.08, -18.5);
+
+        // Curved concrete arch ribs & glowing emerald/amber tunnel ceiling strip lights marching deep inside!
+        const ribGeo = new THREE.TorusGeometry(6.05, 0.32, 8, 20, Math.PI);
+        for (let i = 0; i < 6; i++) {
+          const tz = -9.6 - i * 3.4;
+          const rib = new THREE.Mesh(ribGeo, concreteMat);
+          rib.position.set(0, 3.8, tz);
+          group.add(rib);
+          // Overhead glowing tunnel lamp + side guide strips receding into darkness
+          addPbrBox(group, 3.4, 0.26, 0.5, i % 2 === 0 ? greenGlowMat : amberGlowMat, 0, 9.3, tz);
+          addPbrBox(group, 0.22, 0.26, 1.8, greenGlowMat, -5.85, 2.2, tz);
+          addPbrBox(group, 0.22, 0.26, 1.8, greenGlowMat, 5.85, 2.2, tz);
+        }
+
+        // Weathered concrete angled wing walls + yellow/black hazard portal bumpers + overhead steel safety railing
+        [-1, 1].forEach((s) => {
+          addPbrBox(group, 1.6, 5.8, 5.2, concreteMat, s * 8.6, 2.9, -4.4);
+          addPbrBox(group, 1.5, 2.8, 1.4, hazardMat, s * 6.9, 1.4, -6.5);
+          addPbrBox(group, 0.35, 1.3, 0.35, steelMat, s * 8.4, 10.2, -7.0);
+        });
+        addPbrBox(group, 18.8, 0.25, 0.25, steelMat, 0, 10.7, -7.0);
+        addPbrBox(group, 18.8, 0.25, 0.25, steelMat, 0, 10.1, -7.0);
+        // Classic glowing green subway globe lanterns flanking the portal!
+        [-7.6, 7.6].forEach((lx) => {
+          addPart(group, new THREE.CylinderGeometry(0.14, 0.16, 4.4, 8), steelMat, lx, 2.2, -5.2);
+          const globe = addPart(group, new THREE.SphereGeometry(0.55, 12, 10), greenGlowMat.clone(), lx, 4.6, -5.2);
+          anim.strobes.push(globe);
+        });
+      } else if (id === 1) {
+        // ===== HEIST 1: ALLEY GARAGE (OPEN ROLL-UP BAY DOOR + WORKSHOP) =====
+        anim.driveInZ = -12;
+        signY = 11.2;
+        signZ = -6.8;
+
+        // HOLLOW 3D Brick & Concrete Garage Bay (left wall, right wall, back wall, upper front header, roof — 100% drive-in!)
+        addPbrBox(group, 3.8, 9.2, 16.5, brickMat, -7.6, 4.6, -15.5);
+        addPbrBox(group, 3.8, 9.2, 16.5, brickMat, 7.6, 4.6, -15.5);
+        addPbrBox(group, 19.0, 9.2, 1.0, brickMat, 0, 4.6, -23.5);
+        addPbrBox(group, 11.6, 2.8, 1.0, brickMat, 0, 7.8, -7.5);
+        addPbrBox(group, 19.6, 0.85, 17.2, darkConcreteMat, 0, 9.5, -15.5);
+        addPbrBox(group, 11.6, 0.2, 16.0, darkConcreteMat, 0, 0.1, -15.5); // dark concrete garage interior floor
+        // Half-raised corrugated steel roll-up garage door at top of bay!
+        addPbrBox(group, 11.6, 1.6, 0.45, corrDoorMat, 0, 5.7, -7.1);
+        addPbrBox(group, 12.2, 0.42, 0.65, greenGlowMat, 0, 6.75, -7.0); // neon green bay header!
+        // Warm overhead garage work lamps inside the hollow bay
+        [-3.2, 0, 3.2].forEach((lx) => {
+          addPbrBox(group, 1.8, 0.24, 0.6, amberGlowMat, lx, 8.6, -12.5);
+          addPbrBox(group, 1.8, 0.24, 0.6, amberGlowMat, lx, 8.6, -18.5);
+        });
+        // Hazard stripes threshold + stacked tires, red tool cabinet & oil drums flanking the bay!
+        addPbrBox(group, 12.2, 0.14, 1.1, hazardMat, 0, 0.08, -7.0);
+        [-7.6, 7.6].forEach((sx) => {
+          addPbrBox(group, 2.6, 6.4, 0.8, concreteMat, sx, 3.2, -7.1);
+          addPart(group, new THREE.CylinderGeometry(0.65, 0.65, 1.6, 12), pbrMat(0x2563eb, 0.4, 0.5), sx, 0.8, -5.8);
+          addPart(group, new THREE.TorusGeometry(0.55, 0.22, 8, 14), pbrMat(0x11151d, 0.1, 0.88), sx * 0.82, 0.28, -5.2, Math.PI / 2);
+          addPart(group, new THREE.TorusGeometry(0.55, 0.22, 8, 14), pbrMat(0x11151d, 0.1, 0.88), sx * 0.82, 0.72, -5.2, Math.PI / 2);
+        });
+        addPbrBox(group, 1.8, 2.2, 1.1, pbrMat(0xdc2626, 0.6, 0.3), -7.4, 1.1, -6.2); // red mechanic toolbox
+      } else if (id === 2) {
+        // ===== HEIST 2: RAIL YARD (TRAIN TRACKS, CROSSING GATES & FREIGHT LOCOMOTIVE + CAR RAMP) =====
+        anim.driveInZ = -9.5;
+        signY = 12.2;
+        signZ = -9.5;
+
+        // Gravel ballast bed + wooden sleepers + twin steel rails crossing east-west at z = -14
+        addPbrBox(group, 26, 0.28, 7.5, pbrMat(0x3f3f46, 0.05, 0.95), 0, 0.14, -14.5);
+        for (let tx = -12; tx <= 12; tx += 1.4) {
+          addPbrBox(group, 0.42, 0.18, 4.6, woodMat, tx, 0.3, -14.5);
+        }
+        addPbrBox(group, 26, 0.24, 0.24, steelMat, 0, 0.46, -12.9);
+        addPbrBox(group, 26, 0.24, 0.24, steelMat, 0, 0.46, -16.1);
+
+        // 3D Diesel Freight Locomotive parked on the left side of the siding (x = -8.5)
+        const loco = new THREE.Group();
+        loco.position.set(-9.2, 0.6, -14.5);
+        addPbrBox(loco, 11.5, 3.6, 3.9, pbrMat(0xb91c1c, 0.55, 0.35), 0, 2.3, 0);
+        addPbrBox(loco, 11.6, 0.65, 4.0, pbrMat(0xfacc15, 0.4, 0.3), 0, 1.3, 0); // yellow rail stripe
+        addPbrBox(loco, 3.6, 1.8, 3.8, pbrMat(0x1e293b, 0.6, 0.3), 3.4, 4.6, 0); // engineer cab
+        addPbrBox(loco, 0.3, 1.1, 3.2, pbrMat(0x38bdf8, 0.9, 0.1, 0x0ea5e9, 1.2), 5.2, 4.7, 0); // cab windshield
+        addPart(loco, new THREE.CylinderGeometry(0.45, 0.45, 0.3, 14), whiteGlowMat, 5.85, 3.2, 0, 0, 0, Math.PI / 2); // headlamp
+        addPart(loco, new THREE.CylinderGeometry(0.28, 0.32, 1.2, 10), darkConcreteMat, -1.5, 4.6, 0); // exhaust stack
+        group.add(loco);
+
+        // Open Steel Car-Carrier Flatcar right in the center (x = 2.8) + Lowered Steel Loading Ramp!
+        addPbrBox(group, 12.2, 0.75, 4.2, darkConcreteMat, 3.2, 1.2, -14.5);
+        addPbrBox(group, 12.2, 2.2, 0.28, steelMat, 3.2, 2.5, -16.5); // back safety rail
+        addPbrBox(group, 6.2, 0.28, 5.2, steelMat, 0, 0.68, -9.8, 0.24, 0, 0); // lowered drive-on vehicle ramp!
+        addPbrBox(group, 6.4, 0.14, 0.85, hazardMat, 0, 0.12, -7.2);
+
+        // Railroad Crossing Poles + Striped Gates + Alternating Flashing Red Warning Lights!
+        [-7.2, 7.2].forEach((gx, idx) => {
+          addPart(group, new THREE.CylinderGeometry(0.18, 0.22, 6.2, 8), steelMat, gx, 3.1, -6.5);
+          addPbrBox(group, 2.6, 0.35, 0.2, pbrMat(0xf8fafc, 0.2, 0.4), gx, 5.4, -6.3, 0, 0, 0.55);
+          addPbrBox(group, 2.6, 0.35, 0.2, pbrMat(0xf8fafc, 0.2, 0.4), gx, 5.4, -6.3, 0, 0, -0.55);
+          const l1 = addPart(group, new THREE.SphereGeometry(0.42, 10, 8), redGlowMat.clone(), gx - 0.65, 4.4, -6.1);
+          const l2 = addPart(group, new THREE.SphereGeometry(0.42, 10, 8), redGlowMat.clone(), gx + 0.65, 4.4, -6.1);
+          anim.railLights.push({ l1, l2, offset: idx * Math.PI });
+          // Raised crossing gate arm (open so you can drive through!)
+          addPbrBox(group, 0.22, 4.8, 0.22, hazardMat, gx + (idx === 0 ? 0.5 : -0.5), 4.6, -6.4, 0, 0, idx === 0 ? -0.35 : 0.35);
+        });
+      } else if (id === 3) {
+        // ===== HEIST 3: RIVER DOCKS (WATER BASIN, TIMBER PIER, CRANE, CONTAINERS & ESCAPE SPEEDBOAT) =====
+        anim.driveInZ = -7.5;
+        signY = 12.6;
+        signZ = -9.5;
+
+        // Shimmering dark-blue river water basin at north edge
+        addPbrBox(group, 28, 0.16, 22, waterMat, 0, 0.08, -22.5);
+        // Timber pier boardwalk & wooden pilings extending into water
+        addPbrBox(group, 18.8, 0.6, 7.6, woodMat, 0, 0.34, -8.5);
+        addPbrBox(group, 7.2, 0.55, 8.2, woodMat, 0, 0.32, -15.5); // central boat jetty
+        [-8.2, -3.8, 3.8, 8.2].forEach((px) => {
+          addPart(group, new THREE.CylinderGeometry(0.35, 0.38, 2.4, 10), woodMat, px, 0.9, -12.2);
+          addPart(group, new THREE.CylinderGeometry(0.28, 0.32, 0.9, 10), steelMat, px, 0.95, -6.2); // mooring bollards
+        });
+        // Stacked Corrugated Shipping Containers (crimson, cobalt, gold)
+        addPbrBox(group, 5.2, 3.2, 8.6, pbrMat(0xb91c1c, 0.5, 0.5), -8.2, 1.9, -11.2);
+        addPbrBox(group, 5.2, 3.2, 8.6, pbrMat(0x1d4ed8, 0.5, 0.5), -8.2, 5.1, -11.2);
+        addPbrBox(group, 5.2, 3.2, 8.6, pbrMat(0xd97706, 0.5, 0.5), 8.2, 1.9, -11.2);
+        // Towering Yellow Harbor Cargo Crane
+        addPbrBox(group, 1.1, 13.5, 1.1, pbrMat(0xfacc15, 0.5, 0.4), 8.4, 7.0, -15.5);
+        addPbrBox(group, 13.5, 1.0, 1.0, pbrMat(0xfacc15, 0.5, 0.4), 2.5, 13.2, -15.5);
+        addPart(group, new THREE.SphereGeometry(0.45, 10, 8), amberGlowMat, 8.4, 14.2, -15.5);
+
+        // Sleek 3D Escape Speedboat bobbing in the river right alongside the pier!
+        const boat = new THREE.Group();
+        boat.position.set(0, 0.65, -22.5);
+        addPbrBox(boat, 12.2, 1.35, 4.0, pbrMat(0xf8fafc, 0.6, 0.2), 0, 0.65, 0);
+        addPbrBox(boat, 12.4, 0.42, 4.1, pbrMat(0x0284c7, 0.6, 0.2), 0, 0.95, 0);
+        addPbrBox(boat, 4.2, 1.15, 3.1, pbrMat(0x081120, 0.9, 0.08), 0.8, 1.75, 0); // tinted speedboat windshield
+        addPbrBox(boat, 2.8, 0.24, 3.4, greenGlowMat, -2.2, 1.4, 0); // glowing deck light
+        addPart(boat, new THREE.ConeGeometry(2.0, 3.8, 4), pbrMat(0xf8fafc, 0.6, 0.2), 7.9, 0.65, 0, Math.PI / 4, 0, -Math.PI / 2);
+        group.add(boat);
+        anim.bobbing.push({ obj: boat, baseY: 0.65, speed: 2.2, amp: 0.22 });
+      } else if (id === 5) {
+        // ===== HEIST 5: OLD WAREHOUSE (SAWTOOTH FACTORY + OPEN LOADING BAY) =====
+        anim.driveInZ = -12.5;
+        signY = 13.4;
+        signZ = -6.8;
+
+        // HOLLOW 3D Corrugated Metal Warehouse (left/right/back walls, upper front fascia, roof — wide-open 12.4m bay!)
+        addPbrBox(group, 3.6, 11.2, 18.5, corrMetalMat, -8.0, 5.6, -16.5);
+        addPbrBox(group, 3.6, 11.2, 18.5, corrMetalMat, 8.0, 5.6, -16.5);
+        addPbrBox(group, 19.6, 11.2, 1.0, corrMetalMat, 0, 5.6, -25.4);
+        addPbrBox(group, 12.6, 3.8, 1.0, corrMetalMat, 0, 9.3, -7.5);
+        addPbrBox(group, 19.6, 0.7, 18.5, darkConcreteMat, 0, 11.2, -16.5);
+        addPbrBox(group, 12.6, 0.2, 18.0, darkConcreteMat, 0, 0.1, -16.5);
+        // Sawtooth factory skylights along the roof + warm interior ceiling lights
+        for (let i = 0; i < 3; i++) {
+          addPbrBox(group, 19.4, 2.2, 4.2, corrMetalMat, 0, 12.4, -10.5 - i * 5.6, 0.35, 0, 0);
+          addPbrBox(group, 17.8, 1.4, 0.25, amberGlowMat, 0, 12.5, -8.5 - i * 5.6);
+          addPbrBox(group, 4.2, 0.24, 0.6, amberGlowMat, 0, 10.4, -11.5 - i * 4.8);
+        }
+        // Raised steel roll-up shutter at top of open bay
+        addPbrBox(group, 12.6, 1.4, 0.45, corrDoorMat, 0, 6.7, -7.1);
+        addPbrBox(group, 13.2, 0.42, 0.6, greenGlowMat, 0, 7.6, -7.0);
+        // Steel I-beam pillars, wooden cargo crates & pallets flanking entrance
+        [-7.8, 7.8].forEach((sx) => {
+          addPbrBox(group, 1.0, 11.2, 1.0, steelMat, sx, 5.6, -7.2);
+          addPbrBox(group, 2.2, 2.0, 2.2, woodMat, sx * 0.92, 1.0, -5.6);
+          addPbrBox(group, 1.8, 1.6, 1.8, woodMat, sx * 0.92, 2.8, -5.7, 0, 0.25, 0);
+          addPart(group, new THREE.CylinderGeometry(0.22, 0.22, 1.4, 8), hazardMat, sx * 0.78, 0.7, -4.6);
+        });
+        addPbrBox(group, 12.8, 0.14, 1.2, hazardMat, 0, 0.08, -7.0);
+      } else if (id === 6) {
+        // ===== HEIST 6: HARBOR FERRY (DRIVE-ON VEHICLE RAMP + MASSIVE DOUBLE-DECK FERRY) =====
+        anim.driveInZ = -13.5;
+        signY = 14.5;
+        signZ = -9.5;
+
+        // Shimmering harbor water basin
+        addPbrBox(group, 30, 0.16, 24, waterMat, 0, 0.08, -22.5);
+        // Lowered checkered steel vehicle boarding ramp bridging road to ferry car deck!
+        addPbrBox(group, 10.6, 0.36, 7.4, steelMat, 0, 0.55, -8.5, 0.1, 0, 0);
+        addPbrBox(group, 10.8, 0.15, 0.9, hazardMat, 0, 0.14, -4.9);
+        [-5.1, 5.1].forEach((rx) => {
+          addPbrBox(group, 0.24, 1.2, 7.4, greenGlowMat, rx, 1.15, -8.5);
+        });
+
+        // Massive 3D Double-Deck Harbor Ferry bobbing gently in the harbor!
+        const ferry = new THREE.Group();
+        ferry.position.set(0, 0.4, -21.5);
+        // HOLLOW Open Drive-On Car Deck on the Double-Deck Harbor Ferry!
+        addPbrBox(ferry, 16.5, 0.85, 18.0, pbrMat(0x0369a1, 0.55, 0.3), 0, 0.25, 0); // lower hull & steel car deck floor
+        addPbrBox(ferry, 3.1, 4.9, 18.0, pbrMat(0x0369a1, 0.55, 0.3), -6.7, 3.1, 0); // left hull side wall
+        addPbrBox(ferry, 3.1, 4.9, 18.0, pbrMat(0x0369a1, 0.55, 0.3), 6.7, 3.1, 0);  // right hull side wall
+        addPbrBox(ferry, 16.5, 4.9, 1.0, pbrMat(0x0369a1, 0.55, 0.3), 0, 3.1, -8.6); // rear hull bulkhead
+        addPbrBox(ferry, 16.8, 0.75, 18.2, pbrMat(0xf8fafc, 0.5, 0.25), 0, 5.5, 0);  // upper deck ceiling slab
+        addPbrBox(ferry, 10.6, 0.35, 0.5, greenGlowMat, 0, 5.7, 9.1);
+        // Interior ceiling lights inside the open ferry car deck
+        [-4, 0, 4].forEach((fz) => {
+          addPbrBox(ferry, 4.4, 0.22, 0.5, whiteGlowMat, 0, 5.0, fz);
+        });
+        // Upper white passenger cabin deck + glowing cabin window bands
+        addPbrBox(ferry, 15.8, 3.4, 16.2, pbrMat(0xf8fafc, 0.45, 0.25), 0, 7.3, -0.5);
+        addPbrBox(ferry, 16.0, 1.1, 14.2, amberGlowMat, 0, 7.5, -0.5);
+        // Elevated Glass Wheelhouse Bridge + Twin Red/White Smokestacks!
+        addPbrBox(ferry, 9.2, 2.6, 5.4, pbrMat(0xf8fafc, 0.5, 0.25), 0, 10.2, 2.2);
+        addPbrBox(ferry, 8.6, 1.3, 5.6, pbrMat(0x0ea5e9, 0.9, 0.08, 0x38bdf8, 1.2), 0, 10.4, 2.2);
+        [-3.4, 3.4].forEach((fx) => {
+          addPart(ferry, new THREE.CylinderGeometry(0.95, 1.1, 3.6, 12), pbrMat(0xdc2626, 0.45, 0.35), fx, 10.6, -4.5);
+          addPart(ferry, new THREE.CylinderGeometry(1.0, 1.0, 0.65, 12), pbrMat(0x0f172a, 0.4, 0.4), fx, 12.2, -4.5);
+        });
+        group.add(ferry);
+        anim.bobbing.push({ obj: ferry, baseY: 0.4, speed: 1.4, amp: 0.16 });
+      } else if (id === 7) {
+        // ===== HEIST 7: AIRSTRIP HANGAR (CURVED QUONSET HANGAR + GETAWAY PRIVATE JET!) =====
+        anim.driveInZ = -10.5;
+        signY = 13.6;
+        signZ = -7.2;
+
+        // Curved Quonset-Arch Steel Aircraft Hangar!
+        const hangarRoofGeo = new THREE.CylinderGeometry(9.6, 9.6, 22.5, 20, 1, false, 0, Math.PI);
+        hangarRoofGeo.rotateZ(Math.PI / 2);
+        hangarRoofGeo.rotateY(Math.PI / 2);
+        const hangarRoof = new THREE.Mesh(hangarRoofGeo, corrMetalMat);
+        hangarRoof.position.set(0, 2.2, -19.0);
+        group.add(hangarRoof);
+        // Side walls + back wall + dark hangar interior floor
+        addPbrBox(group, 1.0, 2.4, 22.5, concreteMat, -9.2, 1.2, -19.0);
+        addPbrBox(group, 1.0, 2.4, 22.5, concreteMat, 9.2, 1.2, -19.0);
+        addPbrBox(group, 18.6, 11.4, 1.0, darkConcreteMat, 0, 5.7, -30.0);
+        // Parted giant sliding steel hangar doors on left & right!
+        addPbrBox(group, 4.2, 8.8, 0.65, corrDoorMat, -7.8, 4.4, -7.7);
+        addPbrBox(group, 4.2, 8.8, 0.65, corrDoorMat, 7.8, 4.4, -7.7);
+        addPbrBox(group, 12.2, 0.42, 0.55, greenGlowMat, 0, 9.8, -7.6);
+        // Glowing blue/green runway taxiway edge lights leading into the hangar!
+        for (let i = 0; i < 4; i++) {
+          const lz = -1.2 - i * 2.4;
+          [-5.6, 5.6].forEach((lx) => {
+            const rl = addPart(group, new THREE.SphereGeometry(0.35, 8, 8), pbrMat(0x38bdf8, 0.1, 0.1, 0x0ea5e9, 3.0), lx, 0.35, lz);
+            anim.strobes.push(rl);
+          });
+        }
+        // Sleek 3D Twin-Engine Getaway Private Jet parked inside the open hangar ready for boarding!
+        const jet = new THREE.Group();
+        jet.position.set(2.4, 2.1, -21.8);
+        jet.rotation.y = -0.22;
+        addPart(jet, new THREE.CylinderGeometry(1.15, 1.05, 13.5, 16), pbrMat(0xf8fafc, 0.72, 0.18), 0, 0.4, 0, Math.PI / 2); // fuselage
+        addPart(jet, new THREE.ConeGeometry(1.15, 3.2, 16), pbrMat(0xf8fafc, 0.72, 0.18), 0, 0.4, 8.3, Math.PI / 2); // pointed nose
+        addPbrBox(jet, 14.5, 0.22, 3.2, pbrMat(0xe2e8f0, 0.75, 0.2), 0, -0.1, -0.5); // swept wings
+        addPbrBox(jet, 0.28, 3.6, 2.6, pbrMat(0xdc2626, 0.6, 0.25), 0, 2.4, -5.8); // vertical T-tail fin
+        addPbrBox(jet, 5.2, 0.22, 1.4, pbrMat(0xf8fafc, 0.7, 0.2), 0, 4.1, -6.2); // horizontal tailplane
+        [-2.2, 2.2].forEach((ex) => {
+          addPart(jet, new THREE.CylinderGeometry(0.55, 0.52, 2.6, 12), steelMat, ex, 0.5, -4.2, Math.PI / 2); // twin jet engines
+        });
+        addPbrBox(jet, 1.5, 0.55, 1.4, pbrMat(0x0ea5e9, 0.9, 0.08, 0x38bdf8, 1.6), 0, 0.85, 6.4); // cockpit glass
+        group.add(jet);
+      } else {
+        // ===== HEIST 8: SECRET HELIPAD (OCTAGONAL H-PAD + SPINNING ESCAPE HELICOPTER + RADAR) =====
+        anim.driveInZ = -6.5;
+        signY = 12.6;
+        signZ = -10.5;
+
+        // Elevated octagonal tactical extraction pad with crisp "H" texture!
+        const padMat = new THREE.MeshStandardMaterial({ map: helipadTex, roughness: 0.55, metalness: 0.25 });
+        const padCyl = new THREE.Mesh(
+          new THREE.CylinderGeometry(9.2, 9.8, 0.55, 8),
+          [darkConcreteMat, padMat, darkConcreteMat]
+        );
+        padCyl.position.set(0, 0.28, -11.5);
+        group.add(padCyl);
+        // Sloped concrete vehicle ramp up onto the helipad
+        addPbrBox(group, 8.2, 0.3, 3.6, concreteMat, 0, 0.2, -1.8, 0.14, 0, 0);
+
+        // 8 Pulsing Emerald Perimeter Strobe Beacons around the pad!
+        for (let i = 0; i < 8; i++) {
+          const ang = (i * Math.PI * 2) / 8;
+          const bx = Math.cos(ang) * 9.0;
+          const bz = -11.5 + Math.sin(ang) * 9.0;
+          const st = addPart(group, new THREE.SphereGeometry(0.42, 10, 8), greenGlowMat.clone(), bx, 0.85, bz);
+          anim.strobes.push(st);
+        }
+
+        // Fortified tactical blast barriers + spinning radar dish tower on back edge
+        [-6.5, 6.5].forEach((bx) => {
+          addPbrBox(group, 4.2, 1.6, 1.2, concreteMat, bx, 0.8, -20.8);
+          addPbrBox(group, 4.0, 0.26, 1.24, hazardMat, bx, 1.45, -20.8);
+        });
+        addPart(group, new THREE.CylinderGeometry(0.32, 0.45, 7.2, 10), steelMat, 8.4, 3.6, -18.5);
+        const radarGroup = new THREE.Group();
+        radarGroup.position.set(8.4, 7.5, -18.5);
+        addPbrBox(radarGroup, 3.8, 1.1, 0.32, pbrMat(0xe2e8f0, 0.8, 0.25), 0, 0, 0);
+        addPart(radarGroup, new THREE.SphereGeometry(0.28, 8, 8), redGlowMat, 0, 0.8, 0);
+        group.add(radarGroup);
+        anim.radar = radarGroup;
+
+        // 3D Tactical Extraction Helicopter idling right on the pad with spinning main & tail rotors!
+        const heli = new THREE.Group();
+        heli.position.set(0, 1.45, -13.5);
+        heli.rotation.y = 0.45;
+        addRoundedBox(heli, 6.8, 2.3, 2.8, pbrMat(0x0f172a, 0.65, 0.26), 0, 0.9, 0, 0.45, 0.22); // rounded fuselage
+        addRoundedBox(heli, 2.4, 1.4, 2.4, pbrMat(0x38bdf8, 0.92, 0.08, 0x0ea5e9, 1.5), 2.3, 1.1, 0, 0.3, 0.14); // cockpit canopy
+        addPbrBox(heli, 6.8, 0.72, 0.68, pbrMat(0x1e293b, 0.65, 0.3), -6.2, 1.15, 0); // tail boom
+        addPbrBox(heli, 0.9, 2.3, 0.32, pbrMat(0x4ade80, 0.3, 0.3, 0x22c55e, 1.4), -9.3, 1.75, 0); // green extraction tail fin
+        // Landing skids
+        [-1.35, 1.35].forEach((sz) => {
+          addPart(heli, new THREE.CylinderGeometry(0.12, 0.12, 6.6, 8), steelMat, 0.2, -0.7, sz, 0, 0, Math.PI / 2);
+          addPart(heli, new THREE.CylinderGeometry(0.1, 0.1, 1.2, 8), steelMat, 1.6, -0.1, sz);
+          addPart(heli, new THREE.CylinderGeometry(0.1, 0.1, 1.2, 8), steelMat, -1.4, -0.1, sz);
+        });
+        // Spinning Main Rotor + Tail Rotor!
+        const mainRotor = new THREE.Group();
+        mainRotor.position.set(0, 2.45, 0);
+        addPbrBox(mainRotor, 14.5, 0.1, 0.45, pbrMat(0xe2e8f0, 0.8, 0.2), 0, 0, 0);
+        addPbrBox(mainRotor, 0.45, 0.1, 14.5, pbrMat(0xe2e8f0, 0.8, 0.2), 0, 0, 0);
+        heli.add(mainRotor);
+        anim.rotors.push({ obj: mainRotor, axis: 'y', speed: 15 });
+
+        const tailRotor = new THREE.Group();
+        tailRotor.position.set(-9.3, 1.9, 0.38);
+        addPbrBox(tailRotor, 0.16, 2.2, 0.1, pbrMat(0xfacc15, 0.6, 0.3), 0, 0, 0);
+        addPbrBox(tailRotor, 2.2, 0.16, 0.1, pbrMat(0xfacc15, 0.6, 0.3), 0, 0, 0);
+        heli.add(tailRotor);
+        anim.rotors.push({ obj: tailRotor, axis: 'z', speed: 22 });
+        group.add(heli);
+      }
+
+      // Crisp illuminated destination marquee sign mounted right above the entrance!
+      const shSignTex = createSignTexture(heist.destination.toUpperCase(), 'ESCAPE POINT — DRIVE IN!', '#052e16', '#4ade80', '#4ade80');
+      const shSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(14.5, 4.4),
+        new THREE.MeshBasicMaterial({ map: shSignTex, side: THREE.DoubleSide })
+      );
+      shSign.position.set(0, signY, signZ);
+      group.add(shSign);
+      anim.sign = shSign;
+
+      group.userData = anim;
+      return group;
+    }
+
+    function animateSafehouse(shGroup, time, dt) {
+      if (!shGroup || !shGroup.userData) return;
+      const d = shGroup.userData;
+      // Sequential emerald wave on the 3 drive-in asphalt chevrons!
+      if (d.chevrons) {
+        d.chevrons.forEach((cm, i) => {
+          const pulse = 0.5 + 0.5 * Math.sin(time * 7.5 - i * 1.4);
+          cm.material.emissiveIntensity = 1.2 + pulse * 2.8;
+        });
+      }
+      if (d.beacon && d.beacon.material && d.beacon.material.uniforms) {
+        d.beacon.material.uniforms.uOpacity.value = 0.24 + Math.sin(time * 4.5) * 0.08;
+      }
+      if (d.rotors) {
+        d.rotors.forEach((r) => { r.obj.rotation[r.axis] += dt * r.speed; });
+      }
+      if (d.radar) {
+        d.radar.rotation.y += dt * 2.4;
+      }
+      if (d.railLights) {
+        d.railLights.forEach((rl) => {
+          const flash = Math.sin(time * 9 + rl.offset) > 0;
+          rl.l1.material.emissiveIntensity = flash ? 4.2 : 0.2;
+          rl.l2.material.emissiveIntensity = flash ? 0.2 : 4.2;
+        });
+      }
+      if (d.bobbing) {
+        d.bobbing.forEach((b) => {
+          b.obj.position.y = b.baseY + Math.sin(time * b.speed) * b.amp;
+          b.obj.rotation.z = Math.sin(time * b.speed * 0.7) * 0.025;
+        });
+      }
+      if (d.strobes) {
+        d.strobes.forEach((st, i) => {
+          st.material.emissiveIntensity = 1.4 + 2.4 * (0.5 + 0.5 * Math.sin(time * 6 + i * 0.9));
+        });
+      }
+    }
+
     // ================= 5. REAL-TIME PLANAR REFLECTION SYSTEM =================
     const reflectCamera = new THREE.PerspectiveCamera(62, W / H, 0.5, 380);
     const reflectMatrix = new THREE.Matrix4();
@@ -1906,6 +2467,8 @@
       build3DPoliceCar,
       build3DCrewPerson,
       build3DChopper,
+      build3DSafehouse,
+      animateSafehouse,
       updateRain,
       setColorGradeForHeist,
       onResize,

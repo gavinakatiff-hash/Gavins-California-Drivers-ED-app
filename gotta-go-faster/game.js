@@ -800,6 +800,8 @@
       if (c1 < minCol || c1 > maxCol || c2 < minCol || c2 > maxCol) return false;
       if (r1 < minRow || r1 > maxRow || r2 < minRow || r2 > maxRow) return false;
       if (c1 === 0 && c2 === 0 && Math.max(r1, r2) >= 1) return false;
+      // Keep the north mouth of the safehouse clear for the 3D getaway tunnel / garage / ferry / hangar!
+      if (c1 === safeCol && c2 === safeCol && Math.min(r1, r2) === safeRow - 1 && Math.max(r1, r2) === safeRow) return false;
       const key = edgeKey(c1, r1, c2, r2);
       if (blockedEdges.has(key)) return false;
       if (openDegree(c1, r1) <= 2 || openDegree(c2, r2) <= 2) return false;
@@ -863,8 +865,7 @@
   }
 
   // ================= BUILD 3D CITY SCENE FOR CURRENT HEIST =================
-  let safehouseBeacon = null;
-  let safehouseSignMesh = null;
+  let safehouse3D = null;
   let compassArrow3D = null;
   let chopper3D = null;
   let roadblockStrobes = [];
@@ -887,8 +888,7 @@
     skidPoolIdx = 0;
     particlePool = [];
     groundObjectsToHide = [];
-    safehouseBeacon = null;
-    safehouseSignMesh = null;
+    safehouse3D = null;
     compassArrow3D = null;
     chopper3D = null;
   }
@@ -1124,43 +1124,10 @@
 
     robberyAlarmLight.position.set(robCx - 15, 7, robCz);
 
-    // 5. Custom 3D SAFEHOUSE PLAZA + VOLUMETRIC EMERALD SKY-BEAM!
-    const shGroup = new THREE.Group();
-    shGroup.position.set(city.safehouse.x * S, 0, city.safehouse.y * S);
-
-    const padMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(8.6, 8.6, 0.25, 24),
-      gfx.pbrMat(0x22c55e, 0.2, 0.3, 0x22c55e, 1.8)
-    );
-    padMesh.position.y = 0.14;
-    shGroup.add(padMesh);
-
-    const ringMesh = new THREE.Mesh(
-      new THREE.RingGeometry(8.8, 10.2, 28),
-      new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide })
-    );
-    ringMesh.rotation.x = -Math.PI / 2;
-    ringMesh.position.y = 0.18;
-    shGroup.add(ringMesh);
-
-    // Volumetric emerald sky-beam pillar piercing the rainy night sky!
-    const beamMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.2, 7.6, 115, 20, 1, true),
-      gfx.createVolumetricMaterial(0x4ade80, 0.36)
-    );
-    beamMesh.position.y = 57.5;
-    shGroup.add(beamMesh);
-    safehouseBeacon = beamMesh;
-
-    const shSignTex = gfx.createSignTexture(heist.destination.toUpperCase(), 'SAFEHOUSE — DRIVE IN!', '#052e16', '#4ade80', '#4ade80');
-    const shSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(18, 5.6),
-      new THREE.MeshBasicMaterial({ map: shSignTex, side: THREE.DoubleSide })
-    );
-    shSign.position.y = 14;
-    shGroup.add(shSign);
-    safehouseSignMesh = shSign;
-    worldGroup.add(shGroup);
+    // 5. BESPOKE 3D GETAWAY DESTINATION (Subway Tunnel, Alley Garage, Rail Yard, River Docks, Warehouse, Ferry, Hangar, Helipad!)
+    safehouse3D = gfx.build3DSafehouse(heist);
+    safehouse3D.position.set(city.safehouse.x * S, 0, city.safehouse.y * S);
+    worldGroup.add(safehouse3D);
 
     // 6. 3D PBR FULL-STREET POLICE ROADBLOCKS WITH EMISSIVE STROBES
     const rbBarGeo = new THREE.BoxGeometry(ROAD_W * S - 0.8, 1.85, 1.4);
@@ -2071,11 +2038,8 @@
       st.mat.color.setHex(red ? 0xff2a2a : 0xfbbf24);
       if (st.mat.emissive) st.mat.emissive.setHex(red ? 0xff1e1e : 0xf59e0b);
     });
-    if (safehouseBeacon && safehouseBeacon.material.uniforms) {
-      safehouseBeacon.material.uniforms.uOpacity.value = 0.28 + Math.sin(globalTime * 5) * 0.1;
-    }
-    if (safehouseSignMesh) {
-      safehouseSignMesh.lookAt(camera.position.x, safehouseSignMesh.position.y, camera.position.z);
+    if (safehouse3D) {
+      gfx.animateSafehouse(safehouse3D, globalTime, dt);
     }
 
     // Update 3D Particle Rain around the active camera!
@@ -2801,11 +2765,15 @@
     window.HeistAudio.stopContinuousLoops();
     showBanner('SAFEHOUSE REACHED!', `Pulling into ${currentHeist.destination} — Crew safe!`);
 
+    const driveInZ = (safehouse3D && safehouse3D.userData && safehouse3D.userData.driveInZ) || -11;
+    const goalX = city.safehouse.x;
+    const goalY = city.safehouse.y + driveInZ / S;
+
     crewMembers.forEach((m, idx) => {
       m.x = player.x;
       m.y = player.y;
-      m.targetX = city.safehouse.x + (idx - 1) * 44;
-      m.targetY = city.safehouse.y - 45 + (idx % 2) * 18;
+      m.targetX = goalX + (idx - 1) * 34;
+      m.targetY = city.safehouse.y - 25 + (idx % 2) * 16;
       m.state = 'celebrating';
       if (m.mesh) {
         m.mesh.position.set(m.x * S, 0, m.y * S);
@@ -2814,19 +2782,27 @@
     });
 
     ['#22c55e', '#fde047', '#38bdf8', '#f97316'].forEach((col) => {
-      spawnParticles(city.safehouse.x, city.safehouse.y, col, 12, 220, 5, 10);
+      spawnParticles(city.safehouse.x, city.safehouse.y - 60, col, 12, 220, 5, 10);
     });
   }
 
   function updateArriving(dt) {
     arrivalTimer += dt;
     window.HeistAudio.updateChaseLoop(dt, { active: false, idling: false, speedRatio: 0, nitro: false, policeProximity: 0, driftIntensity: 0 });
+    const driveInZ = (safehouse3D && safehouse3D.userData && safehouse3D.userData.driveInZ) || -11;
+    const targetX = city.safehouse.x;
+    const targetY = city.safehouse.y + driveInZ / S;
+
     player.vx *= Math.pow(0.08, dt);
     player.vy *= Math.pow(0.08, dt);
-    player.x += (city.safehouse.x - player.x) * Math.min(1, dt * 3.5);
-    player.y += (city.safehouse.y - player.y) * Math.min(1, dt * 3.5);
+    player.x += (targetX - player.x) * Math.min(1, dt * 2.6);
+    player.y += (targetY - player.y) * Math.min(1, dt * 2.6);
+    // Smoothly align car nose straight into the tunnel / garage / ferry / hangar (-PI/2 = North)!
+    const dh = normAngle(-Math.PI / 2 - player.heading);
+    player.heading += dh * Math.min(1, dt * 5.0);
     if (player.mesh) {
       player.mesh.position.set(player.x * S, 0, player.y * S);
+      player.mesh.rotation.y = -player.heading;
       if (player.mesh.userData.nitroMesh) player.mesh.userData.nitroMesh.visible = false;
     }
 
@@ -2849,18 +2825,18 @@
       });
     }
 
-    // Orbit victory camera around safehouse!
-    const va = globalTime * 1.2;
-    camPos.lerp(new THREE.Vector3(city.safehouse.x * S + Math.cos(va) * 20, 11, city.safehouse.y * S + Math.sin(va) * 20), Math.min(1, dt * 4));
-    camLook.lerp(new THREE.Vector3(city.safehouse.x * S, 2, city.safehouse.y * S), Math.min(1, dt * 5));
+    // Cinematic victory camera positioned in front of the 3D destination portal watching you drive straight inside!
+    const sweep = Math.sin(arrivalTimer * 1.4) * 9.5;
+    camPos.lerp(new THREE.Vector3(city.safehouse.x * S + sweep, 9.5, city.safehouse.y * S + 16.5), Math.min(1, dt * 4));
+    camLook.lerp(new THREE.Vector3(city.safehouse.x * S, 3.6, city.safehouse.y * S + driveInZ * 0.65), Math.min(1, dt * 5));
     camera.position.copy(camPos);
     camera.lookAt(camLook);
 
     if (Math.random() < 0.25) {
-      spawnParticles(city.safehouse.x + (Math.random() - 0.5) * 140, city.safehouse.y + (Math.random() - 0.5) * 140, '#fde047', 4, 140, 4, 10);
+      spawnParticles(city.safehouse.x + (Math.random() - 0.5) * 140, city.safehouse.y - 40 + (Math.random() - 0.5) * 120, '#fde047', 4, 140, 4, 10);
     }
 
-    if (arrivalTimer >= 1.4) openWinScreen();
+    if (arrivalTimer >= 1.55) openWinScreen();
   }
 
   function updateBusted(dt) {
