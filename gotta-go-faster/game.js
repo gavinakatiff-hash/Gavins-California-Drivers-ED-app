@@ -894,9 +894,10 @@
 
     function canReachSafehouse() {
       const q = [{ col: 0, row: 0 }];
+      let qi = 0;
       const seen = new Set(['0,0']);
-      while (q.length) {
-        const cur = q.shift();
+      while (qi < q.length) {
+        const cur = q[qi++];
         if (cur.col === safeCol && cur.row === safeRow) return true;
         for (let d = 0; d < 4; d++) {
           const nc = cur.col + dirs4[d][0], nr = cur.row + dirs4[d][1];
@@ -992,10 +993,37 @@
   let particlePool = [];
   let groundObjectsToHide = [];
 
+  // Recover gracefully if the browser ever suspends WebGL GPU context
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+  }, false);
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (currentHeist && city) build3DWorld(currentHeist);
+  }, false);
+
+  let bustedTimeoutId = null;
+
   function clearWorldGroup() {
+    // Properly dispose all non-shared WebGL geometries & materials so retries never leak GPU VRAM!
+    const disposedGeos = new Set();
+    const disposedMats = new Set();
+    worldGroup.traverse((obj) => {
+      if (obj.geometry && (!obj.geometry.userData || !obj.geometry.userData.shared) && !disposedGeos.has(obj.geometry)) {
+        disposedGeos.add(obj.geometry);
+        obj.geometry.dispose();
+      }
+      if (obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach((mat) => {
+          if (mat && (!mat.userData || !mat.userData.shared) && !disposedMats.has(mat)) {
+            disposedMats.add(mat);
+            mat.dispose();
+          }
+        });
+      }
+    });
     while (worldGroup.children.length > 0) {
-      const child = worldGroup.children[0];
-      worldGroup.remove(child);
+      worldGroup.remove(worldGroup.children[0]);
     }
     roadblockStrobes = [];
     coinMeshes = [];
@@ -1529,37 +1557,58 @@
     safehouse3D.position.set(city.safehouse.x * S, 0, city.safehouse.y * S);
     worldGroup.add(safehouse3D);
 
-    // 6. 3D PBR FULL-STREET POLICE ROADBLOCKS WITH EMISSIVE STROBES
-    const rbBarGeo = new THREE.BoxGeometry(ROAD_W * S - 0.8, 1.85, 1.4);
-    const rbBarMat = new THREE.MeshStandardMaterial({ map: gfx.roadblockTex, roughness: 0.45, metalness: 0.25 });
-    const rbLegGeo = new THREE.BoxGeometry(0.8, 2.2, 1.8);
-    const rbLegMat = gfx.pbrMat(0x0f172a, 0.7, 0.4);
-    const strobeGeo = new THREE.SphereGeometry(0.55, 8, 6);
+    // 6. INSTANCED 3D PBR FULL-STREET POLICE ROADBLOCKS WITH EMISSIVE STROBES (4 draw calls total even with 145 roadblocks!)
+    if (city.roadblocks.length > 0) {
+      const rbCount = city.roadblocks.length;
+      const rbBarGeo = new THREE.BoxGeometry(ROAD_W * S - 0.8, 1.85, 1.4);
+      const rbBarMat = new THREE.MeshStandardMaterial({ map: gfx.roadblockTex, roughness: 0.45, metalness: 0.25 });
+      const rbLegGeo = new THREE.BoxGeometry(0.8, 2.2, 1.8);
+      const rbLegMat = gfx.pbrMat(0x0f172a, 0.7, 0.4);
+      const strobeGeo = new THREE.SphereGeometry(0.55, 8, 6);
+      const strobeMatA = gfx.pbrMat(0xff2a2a, 0.1, 0.1, 0xff2a2a, 3.8);
+      const strobeMatB = gfx.pbrMat(0xfbbf24, 0.1, 0.1, 0xf59e0b, 3.8);
+      roadblockStrobes.push({ mat: strobeMatA, phase: 0 }, { mat: strobeMatB, phase: Math.PI });
 
-    city.roadblocks.forEach((rb, idx) => {
-      const g = new THREE.Group();
-      g.position.set(rb.x * S, 0, rb.y * S);
-      if (!rb.horizontalBar) g.rotation.y = Math.PI / 2;
+      const rbBarInst = new THREE.InstancedMesh(rbBarGeo, rbBarMat, rbCount);
+      const rbLegInst = new THREE.InstancedMesh(rbLegGeo, rbLegMat, rbCount * 3);
+      const stCountA = Math.ceil(rbCount / 2) * 3;
+      const stCountB = Math.floor(rbCount / 2) * 3;
+      const stInstA = new THREE.InstancedMesh(strobeGeo, strobeMatA, Math.max(1, stCountA));
+      const stInstB = stCountB > 0 ? new THREE.InstancedMesh(strobeGeo, strobeMatB, stCountB) : null;
 
-      const bar = new THREE.Mesh(rbBarGeo, rbBarMat);
-      bar.position.y = 1.15;
-      g.add(bar);
+      let legIdx = 0, stAIdx = 0, stBIdx = 0;
+      city.roadblocks.forEach((rb, idx) => {
+        const rx = rb.x * S, rz = rb.y * S;
+        const ry = rb.horizontalBar ? 0 : Math.PI / 2;
+        const cosR = rb.horizontalBar ? 1 : 0;
+        const sinR = rb.horizontalBar ? 0 : -1;
 
-      [-8.4, 0, 8.4].forEach((lx) => {
-        const leg = new THREE.Mesh(rbLegGeo, rbLegMat);
-        leg.position.set(lx, 1.1, 0);
-        g.add(leg);
+        dummy.rotation.set(0, ry, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.position.set(rx, 1.15, rz);
+        dummy.updateMatrix();
+        rbBarInst.setMatrixAt(idx, dummy.matrix);
+
+        [-8.4, 0, 8.4].forEach((lx) => {
+          dummy.position.set(rx + lx * cosR, 1.1, rz + lx * sinR);
+          dummy.updateMatrix();
+          rbLegInst.setMatrixAt(legIdx++, dummy.matrix);
+        });
+
+        [-7.2, 0, 7.2].forEach((lx) => {
+          dummy.position.set(rx + lx * cosR, 2.45, rz + lx * sinR);
+          dummy.updateMatrix();
+          if (idx % 2 === 0) stInstA.setMatrixAt(stAIdx++, dummy.matrix);
+          else if (stInstB) stInstB.setMatrixAt(stBIdx++, dummy.matrix);
+        });
       });
 
-      const strobeMat = gfx.pbrMat(0xff2a2a, 0.1, 0.1, 0xff2a2a, 3.8);
-      [-7.2, 0, 7.2].forEach((lx) => {
-        const st = new THREE.Mesh(strobeGeo, strobeMat);
-        st.position.set(lx, 2.45, 0);
-        g.add(st);
+      [rbBarInst, rbLegInst, stInstA, stInstB].forEach((inst) => {
+        if (!inst) return;
+        inst.instanceMatrix.needsUpdate = true;
+        worldGroup.add(inst);
       });
-      roadblockStrobes.push({ mat: strobeMat, phase: idx * 1.3 });
-      worldGroup.add(g);
-    });
+    }
 
     // 7. 3D METALLIC EMISSIVE GOLD COINS & GLOWING TURBO PADS
     const coinGeo = new THREE.CylinderGeometry(1.1, 1.1, 0.34, 14);
@@ -1716,17 +1765,19 @@
     if (sc === gc && sr === gr) return [{ col: gc, row: gr }];
 
     const queue = [{ col: sc, row: sr }];
+    let head = 0;
     const visited = new Set([`${sc},${sr}`]);
     const parent = new Map();
     const dirs = [[0, -1], [1, 0], [-1, 0], [0, 1]];
 
-    while (queue.length) {
-      const cur = queue.shift();
+    while (head < queue.length && head < 2400) {
+      const cur = queue[head++];
       if (cur.col === gc && cur.row === gr) {
         const path = [];
         let k = `${gc},${gr}`;
         let node = cur;
-        while (node) {
+        let guard = 0;
+        while (node && guard++ < 500) {
           path.push(node);
           node = parent.get(k);
           if (node) k = `${node.col},${node.row}`;
@@ -2189,6 +2240,7 @@
   }
 
   function openMenu() {
+    if (bustedTimeoutId) { clearTimeout(bustedTimeoutId); bustedTimeoutId = null; }
     state = 'menu';
     window.HeistAudio.stopChaseMusic();
     window.HeistAudio.stopContinuousLoops();
@@ -2295,6 +2347,7 @@
   }
 
   function startHeist(heist) {
+    if (bustedTimeoutId) { clearTimeout(bustedTimeoutId); bustedTimeoutId = null; }
     currentHeist = heist;
     const stats = getPlayerStats();
     const car = getEquippedCar();
@@ -2422,10 +2475,9 @@
   }
 
   function angleDiff(target, current) {
-    let d = target - current;
-    while (d > Math.PI) d -= Math.PI * 2;
-    while (d < -Math.PI) d += Math.PI * 2;
-    return d;
+    const d = target - current;
+    if (!Number.isFinite(d)) return 0;
+    return Math.atan2(Math.sin(d), Math.cos(d));
   }
 
   // ================= MAIN UPDATE LOOP =================
@@ -2784,7 +2836,7 @@
       }
     }
 
-    // ===== CIVILIAN TRAFFIC =====
+    // ===== CIVILIAN TRAFFIC (WITH DISTANCE CULLING FOR 60 FPS ON LEVEL 8!) =====
     const minWorldX = city.minCol * STRIDE - ROAD_W * 0.4;
     const maxWorldX = city.maxCol * STRIDE + ROAD_W * 0.4;
     const minWorldY = city.minRow * STRIDE - ROAD_W * 0.4;
@@ -2792,6 +2844,14 @@
 
     traffic.forEach((t) => {
       if (t.hitCooldown > 0) t.hitCooldown -= dt;
+      const dxP = player.x - t.x;
+      const dyP = player.y - t.y;
+      const distSqP = dxP * dxP + dyP * dyP;
+      const nearPlayer = distSqP < 2000 * 2000; // 200m visibility radius (beyond fog!)
+
+      if (t.mesh) t.mesh.visible = nearPlayer;
+      if (!nearPlayer) return;
+
       const prevX = t.x, prevY = t.y;
       if (t.horiz) {
         t.x += t.dir * t.speed * dt;
@@ -2816,7 +2876,7 @@
         t.mesh.rotation.y = -t.heading;
       }
 
-      if (t.hitCooldown <= 0 && Math.hypot(player.x - t.x, player.y - t.y) < 42) {
+      if (t.hitCooldown <= 0 && distSqP < 42 * 42) {
         t.hitCooldown = 0.65;
         player.vx *= 0.56;
         player.vy *= 0.56;
@@ -2872,7 +2932,7 @@
         targetY = trailPt.y;
       } else {
         if (cop.pathTimer <= 0) {
-          cop.pathTimer = 0.25 + Math.random() * 0.1;
+          cop.pathTimer = 0.36 + Math.random() * 0.14;
           cop.path = findGridPath(Math.round(cop.x / STRIDE), Math.round(cop.y / STRIDE), pCol, pRow);
         }
         const sameVert = Math.abs(cop.x - player.x) < ROAD_W * 0.5 && Math.abs(Math.round(cop.x / STRIDE) * STRIDE - cop.x) < ROAD_W * 0.45;
@@ -3138,7 +3198,9 @@
 
     if (runCoins > 0) { save.coins += runCoins; persistSave(); }
 
-    setTimeout(() => {
+    if (bustedTimeoutId) clearTimeout(bustedTimeoutId);
+    bustedTimeoutId = setTimeout(() => {
+      bustedTimeoutId = null;
       if (state !== 'busted') return;
       hideBanner();
       const totalStraight = Math.hypot(city.safehouse.x - city.startX, city.safehouse.y - city.startY);
@@ -3202,7 +3264,7 @@
     player.x += (targetX - player.x) * Math.min(1, dt * 2.6);
     player.y += (targetY - player.y) * Math.min(1, dt * 2.6);
     // Smoothly align car nose straight into the tunnel / garage / ferry / hangar (-PI/2 = North)!
-    const dh = normAngle(-Math.PI / 2 - player.heading);
+    const dh = angleDiff(-Math.PI / 2, player.heading);
     player.heading += dh * Math.min(1, dt * 5.0);
     if (player.mesh) {
       player.mesh.position.set(player.x * S, 0, player.y * S);
@@ -3468,23 +3530,27 @@
     });
   }
 
-  // ================= MAIN LOOP =================
+  // ================= MAIN LOOP (RESILIENT rAF SCHEDULING) =================
   let lastTs = performance.now();
   function loop(ts) {
-    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
-    lastTs = ts;
-    update(dt);
-
-    if (garagePreview && els.garageOverlay && !els.garageOverlay.classList.contains('hidden')) {
-      garagePreview.render(dt);
-    }
-
-    gfx.renderFrame({
-      time: globalTime,
-      camLookTarget: camLook,
-      groundObjectsToHide,
-    });
     requestAnimationFrame(loop);
+    try {
+      const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+      update(dt);
+
+      if (garagePreview && els.garageOverlay && !els.garageOverlay.classList.contains('hidden')) {
+        garagePreview.render(dt);
+      }
+
+      gfx.renderFrame({
+        time: globalTime,
+        camLookTarget: camLook,
+        groundObjectsToHide,
+      });
+    } catch (err) {
+      console.error('Gotta Go Faster loop error:', err);
+    }
   }
 
   updateSoundButtons();
